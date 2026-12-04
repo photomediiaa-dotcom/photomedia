@@ -1,0 +1,104 @@
+import { NextResponse } from "next/server";
+import { execSql, queryOne, type StudentRecord } from "@/lib/db";
+import { createSignedToken, STUDENT_COOKIE } from "@/lib/auth";
+
+function normalizeArabic(text: string): string {
+  return text
+    .trim()
+    .replace(/[أإآ]/g, "ا")
+    .replace(/ة/g, "ه")
+    .replace(/ى/g, "ي")
+    .replace(/\s+/g, " ")
+    .toLowerCase();
+}
+
+export async function POST(request: Request) {
+  try {
+    const body = (await request.json()) as {
+      accessCode?: string;
+      fullName?: string;
+      phone?: string;
+    };
+
+    const code = (body.accessCode || "").trim().toUpperCase();
+    const fullName = (body.fullName || "").trim();
+    const phone = (body.phone || "").trim();
+
+    if (!code) {
+      return NextResponse.json({ error: "يرجى إدخال رمز الدخول الخاص بك." }, { status: 400 });
+    }
+    if (!fullName || fullName.length < 2) {
+      return NextResponse.json(
+        { error: "يرجى إدخال اسمك الثلاثي أو الرباعي لتأكيد الهوية." },
+        { status: 400 }
+      );
+    }
+    if (!phone || phone.replace(/\D/g, "").length < 7) {
+      return NextResponse.json(
+        { error: "يرجى إدخال رقم هاتفك الصحيح لتأكيد الدخول." },
+        { status: 400 }
+      );
+    }
+
+    const student = await queryOne<StudentRecord>(
+      "SELECT * FROM students WHERE UPPER(access_code) = ?",
+      [code]
+    );
+
+    if (!student) {
+      return NextResponse.json(
+        { error: "رمز الدخول غير صحيح. تأكد من الرمز أو قدّم طلب توثيق جديد." },
+        { status: 401 }
+      );
+    }
+
+    const normInput = normalizeArabic(fullName);
+    const normStored = normalizeArabic(student.full_name);
+    const firstToken = normStored.split(" ")[0] || "";
+    const matchesName =
+      normStored.includes(normInput) ||
+      normInput.includes(firstToken) ||
+      normInput.split(" ").some((t) => t.length >= 3 && normStored.includes(t));
+
+    if (!matchesName) {
+      return NextResponse.json(
+        { error: "الاسم المدخل لا يطابق صاحب رمز الدخول. يرجى التحقق من الاسم الثلاثي." },
+        { status: 401 }
+      );
+    }
+
+    if (!student.activated_at) {
+      await execSql(
+        `UPDATE students
+         SET activated_name = ?, phone = COALESCE(NULLIF(?, ''), phone), activated_at = datetime('now'), verified = 1
+         WHERE id = ?`,
+        [fullName, phone, Number(student.id)]
+      );
+    }
+
+    const token = createSignedToken({
+      studentId: Number(student.id),
+      archiveId: Number(student.archive_id),
+      code: student.access_code,
+      iat: Date.now(),
+    });
+
+    const response = NextResponse.json({ ok: true });
+    response.cookies.set(STUDENT_COOKIE, token, {
+      httpOnly: true,
+      sameSite: "lax",
+      path: "/",
+      maxAge: 60 * 60 * 24 * 7,
+    });
+    return response;
+  } catch (err) {
+    console.error("Portal login error:", err);
+    return NextResponse.json({ error: "حدث خطأ أثناء تسجيل الدخول." }, { status: 500 });
+  }
+}
+
+export async function DELETE() {
+  const response = NextResponse.json({ ok: true });
+  response.cookies.delete(STUDENT_COOKIE);
+  return response;
+}

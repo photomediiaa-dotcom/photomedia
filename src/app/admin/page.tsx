@@ -1,0 +1,999 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import {
+  Check,
+  CheckCircle2,
+  Copy,
+  Download,
+  ExternalLink,
+  FolderOpen,
+  Heart,
+  Lock,
+  LogOut,
+  MessageCircle,
+  Palette,
+  QrCode,
+  RefreshCw,
+  Save,
+  Search,
+  ShieldCheck,
+  Sliders,
+  Star,
+  UserCheck,
+  XCircle,
+} from "lucide-react";
+import { Navbar, type NavSectionItem } from "@/components/Navbar";
+
+interface AdminStudent {
+  id: number;
+  archive_id: number;
+  full_name: string;
+  gender: "boys" | "girls";
+  drive_folder_id: string;
+  access_code: string;
+  university_id: string | null;
+  phone: string | null;
+  verified: number;
+  can_access_details: number;
+  can_access_honors: number;
+}
+
+interface ArchiveInfo {
+  id: number;
+  title: string;
+  category: string;
+  drive_folder_url: string;
+  location: string | null;
+  student_count: number;
+  details_granted_count: number;
+  honors_granted_count: number;
+}
+
+interface VerificationReq {
+  id: number;
+  submitted_name: string;
+  batch_name: string | null;
+  major: string | null;
+  university: string | null;
+  university_id: string;
+  phone: string;
+  proof_image_path: string | null;
+  requested_details: number;
+  requested_honors: number;
+  status: "pending" | "approved" | "rejected";
+  access_code?: string;
+}
+
+interface ReviewItem {
+  id: number;
+  author_name: string;
+  author_role: string;
+  stars: number;
+  comment: string;
+  is_published: number;
+}
+
+interface FavoriteItem {
+  id: number;
+  student_name: string;
+  archive_title: string;
+  files_json: string;
+  created_at: string;
+}
+
+interface AdminSessionItem {
+  id: string;
+  device_label: string;
+  ip_address: string;
+  created_at: string;
+}
+
+interface ContactItem {
+  label: string;
+  value: string;
+  url: string;
+}
+
+export default function AdminPage() {
+  const [checked, setChecked] = useState(false);
+  const [authed, setAuthed] = useState(false);
+  const [password, setPassword] = useState("");
+  const [authError, setAuthError] = useState("");
+  const [authBusy, setAuthBusy] = useState(false);
+
+  const [tab, setTab] = useState<"cms" | "archives" | "requests" | "reviews" | "theme" | "sessions">("cms");
+  const [toast, setToast] = useState("");
+
+  // Data
+  const [archives, setArchives] = useState<ArchiveInfo[]>([]);
+  const [openArchiveId, setOpenArchiveId] = useState<number | null>(null);
+  const [students, setStudents] = useState<AdminStudent[]>([]);
+  const [requests, setRequests] = useState<VerificationReq[]>([]);
+  const [reviews, setReviews] = useState<ReviewItem[]>([]);
+  const [favorites, setFavorites] = useState<FavoriteItem[]>([]);
+  const [sessions, setSessions] = useState<AdminSessionItem[]>([]);
+
+  // CMS Settings
+  const [splashEnabled, setSplashEnabled] = useState(true);
+  const [primaryColor, setPrimaryColor] = useState("#5569f5");
+  const [sections, setSections] = useState<NavSectionItem[]>([]);
+  const [contacts, setContacts] = useState<ContactItem[]>([]);
+  const [newCLabel, setNewCLabel] = useState("");
+  const [newCValue, setNewCValue] = useState("");
+  const [newCUrl, setNewCUrl] = useState("");
+
+  // Students filters & QR
+  const [query, setQuery] = useState("");
+  const [genderFilter, setGenderFilter] = useState<"all" | "boys" | "girls">("all");
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [copiedId, setCopiedId] = useState<number | null>(null);
+  const [qrStudent, setQrStudent] = useState<AdminStudent | null>(null);
+
+  const showToast = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(""), 3200);
+  };
+
+  const loadAll = useCallback(async () => {
+    const [aRes, sRes, vRes, eRes, setRes] = await Promise.all([
+      fetch("/api/admin/archives", { cache: "no-store" }),
+      fetch("/api/admin/students", { cache: "no-store" }),
+      fetch("/api/admin/verifications", { cache: "no-store" }),
+      fetch("/api/admin/extras", { cache: "no-store" }),
+      fetch("/api/admin/settings", { cache: "no-store" }),
+    ]);
+
+    if (aRes.ok) setArchives(((await aRes.json()) as { archives: ArchiveInfo[] }).archives);
+    if (sRes.ok) setStudents(((await sRes.json()) as { students: AdminStudent[] }).students);
+    if (vRes.ok) setRequests(((await vRes.json()) as { requests: VerificationReq[] }).requests);
+    if (eRes.ok) {
+      const ex = (await eRes.json()) as {
+        reviews: ReviewItem[];
+        favorites: FavoriteItem[];
+        sessions: AdminSessionItem[];
+      };
+      setReviews(ex.reviews);
+      setFavorites(ex.favorites);
+      setSessions(ex.sessions);
+    }
+    if (setRes.ok) {
+      const st = ((await setRes.json()) as { settings: Record<string, string> }).settings;
+      setSplashEnabled(st.splash_enabled !== "0");
+      if (st.primary_color) setPrimaryColor(st.primary_color);
+      try {
+        if (st.sections_json) setSections(JSON.parse(st.sections_json));
+        if (st.contacts_json) setContacts(JSON.parse(st.contacts_json));
+      } catch {
+        // ignore parse fallback
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    async function check() {
+      const res = await fetch("/api/admin/auth", { cache: "no-store" });
+      if (res.ok) {
+        const d = (await res.json()) as { authenticated: boolean };
+        setAuthed(d.authenticated);
+        if (d.authenticated) await loadAll();
+      }
+      setChecked(true);
+    }
+    void check();
+  }, [loadAll]);
+
+  async function handleLogin(e: React.FormEvent) {
+    e.preventDefault();
+    setAuthError("");
+    setAuthBusy(true);
+    try {
+      const res = await fetch("/api/admin/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password }),
+      });
+      const d = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setAuthError(d.error || "كلمة المرور غير صحيحة.");
+      } else {
+        setAuthed(true);
+        setPassword("");
+        await loadAll();
+      }
+    } finally {
+      setAuthBusy(false);
+    }
+  }
+
+  async function saveCmsSettings(patch: Record<string, unknown>, msg = "تم حفظ التغييرات بنجاح.") {
+    const res = await fetch("/api/admin/settings", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(patch),
+    });
+    if (res.ok) showToast(msg);
+  }
+
+  async function toggleStudentField(
+    student: AdminStudent,
+    field: "can_access_details" | "can_access_honors" | "verified"
+  ) {
+    const nextVal = !Boolean(student[field]);
+    const res = await fetch("/api/admin/students", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ studentId: student.id, [field]: nextVal }),
+    });
+    if (res.ok) {
+      setStudents((prev) =>
+        prev.map((s) => (s.id === student.id ? { ...s, [field]: nextVal ? 1 : 0 } : s))
+      );
+      showToast(`تم تحديث صلاحيات ${student.full_name}`);
+    }
+  }
+
+  async function bulkUpdate(payload: { can_access_details?: boolean; can_access_honors?: boolean }) {
+    if (selectedIds.length === 0) return;
+    const res = await fetch("/api/admin/students", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ studentIds: selectedIds, ...payload }),
+    });
+    if (res.ok) {
+      await loadAll();
+      setSelectedIds([]);
+      showToast(`تم تحديث ${selectedIds.length} طالب بنجاح.`);
+    }
+  }
+
+  async function regenerateCode(student: AdminStudent) {
+    const res = await fetch("/api/admin/students", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ studentId: student.id, regenerateCode: true }),
+    });
+    if (res.ok) {
+      const d = (await res.json()) as { student: AdminStudent };
+      setStudents((prev) => prev.map((s) => (s.id === student.id ? d.student : s)));
+      showToast("تم تجديد الرمز بنجاح.");
+    }
+  }
+
+  async function reviewReq(req: VerificationReq, action: "approve" | "reject") {
+    const res = await fetch("/api/admin/verifications", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        requestId: req.id,
+        action,
+        grantDetails: req.requested_details === 1,
+        grantHonors: req.requested_honors === 1,
+      }),
+    });
+    if (res.ok) {
+      await loadAll();
+      showToast(action === "approve" ? "تم اعتماد الطلب بنجاح." : "تم رفض الطلب.");
+    }
+  }
+
+  async function toggleReviewPub(r: ReviewItem) {
+    const next = !Boolean(r.is_published);
+    const res = await fetch("/api/admin/extras", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "toggleReview", reviewId: r.id, isPublished: next }),
+    });
+    if (res.ok) {
+      setReviews((prev) => prev.map((x) => (x.id === r.id ? { ...x, is_published: next ? 1 : 0 } : x)));
+      showToast(next ? "تم نشر التقييم في الصفحة الرئيسية." : "تم إخفاء التقييم.");
+    }
+  }
+
+  async function revokeSession(id: string) {
+    const res = await fetch("/api/admin/extras", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "revokeSession", sessionId: id }),
+    });
+    if (res.ok) {
+      setSessions((prev) => prev.filter((s) => s.id !== id));
+      showToast("تم إنهاء الجلسة.");
+    }
+  }
+
+  function exportCsv() {
+    const header = ["الاسم", "القسم", "رمز الدخول", "التفاصيل", "التكريم العام", "رابط درايف"];
+    const rows = filteredStudents.map((s) => [
+      `"${s.full_name.replace(/"/g, '""')}"`,
+      s.gender === "boys" ? "أولاد" : "بنات",
+      s.access_code,
+      s.can_access_details ? "نعم" : "لا",
+      s.can_access_honors ? "نعم" : "لا",
+      `https://drive.google.com/drive/folders/${s.drive_folder_id}`,
+    ]);
+    const csv = "\uFEFF" + [header.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "photomedia-codes.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  const filteredStudents = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return students.filter((s) => {
+      if (openArchiveId && s.archive_id !== openArchiveId) return false;
+      if (genderFilter !== "all" && s.gender !== genderFilter) return false;
+      if (!q) return true;
+      return s.full_name.toLowerCase().includes(q) || s.access_code.toLowerCase().includes(q);
+    });
+  }, [students, openArchiveId, genderFilter, query]);
+
+  const pendingReqCount = requests.filter((r) => r.status === "pending").length;
+
+  return (
+    <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)]">
+      <Navbar solid />
+
+      <div className="bg-[#000a19] pt-28 pb-10 text-white">
+        <div className="mx-auto flex max-w-[1280px] flex-wrap items-end justify-between gap-4 px-4 sm:px-8">
+          <div>
+            <div className="text-xs font-bold text-[#93a0f9]">لوحة تحكم الإدارة المخفية</div>
+            <h1 className="mt-1 text-3xl font-extrabold sm:text-4xl">إدارة فوتوميديا الشاملة</h1>
+          </div>
+          {authed && (
+            <div className="flex gap-2">
+              <Link href="/" className="inline-flex h-10 items-center rounded-full bg-[var(--primary)] px-5 text-xs font-bold text-white">
+                معاينة الموقع ←
+              </Link>
+              <button
+                type="button"
+                onClick={async () => {
+                  await fetch("/api/admin/auth", { method: "DELETE" });
+                  setAuthed(false);
+                }}
+                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-white/25 px-4 text-xs font-bold text-white"
+              >
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>خروج</span>
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <main id="main-content" className="mx-auto max-w-[1280px] px-4 py-10 sm:px-8">
+        {!checked ? (
+          <p className="py-16 text-center text-sm text-[var(--muted-fg)]">جارٍ التحقق…</p>
+        ) : !authed ? (
+          <div className="mx-auto max-w-md rounded-2xl border border-[var(--border)] bg-[var(--card)] p-8 shadow-sm">
+            <ShieldCheck className="h-9 w-9 text-[var(--primary)]" aria-hidden="true" />
+            <h2 className="mt-4 text-xl font-extrabold">دخول لوحة الإدارة</h2>
+            <p className="mt-1 text-xs text-[var(--muted-fg)]">مدخل مخفي خاص بفريق فوتوميديا فقط.</p>
+            <form onSubmit={handleLogin} className="mt-5 space-y-4">
+              <div>
+                <label htmlFor="admPw" className="mb-1.5 block text-xs font-bold">
+                  كلمة مرور الإدارة
+                </label>
+                <input
+                  id="admPw"
+                  type="password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="أدخل كلمة المرور…"
+                  className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 text-sm"
+                />
+              </div>
+              {authError && <p role="alert" className="text-xs font-semibold text-red-600">{authError}</p>}
+              <button
+                type="submit"
+                disabled={authBusy}
+                className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[var(--primary)] text-sm font-bold text-white"
+              >
+                <Lock className="h-4 w-4" aria-hidden="true" />
+                <span>{authBusy ? "جارٍ الدخول…" : "فتح لوحة التحكم"}</span>
+              </button>
+            </form>
+            <p className="mt-4 rounded-xl bg-[var(--muted)] px-3.5 py-2.5 text-xs text-[var(--muted-fg)]">
+              كلمة المرور الافتراضية: <code className="font-mono font-bold text-[var(--primary)]">photomedia2026</code>
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+            {/* Sidebar */}
+            <aside className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-xs lg:col-span-3">
+              <div className="flex flex-col gap-1.5">
+                {[
+                  { id: "cms", label: "الافتتاحية والأقسام", icon: Sliders },
+                  { id: "archives", label: `الأرشيف بالمجلد (${archives.length})`, icon: FolderOpen },
+                  { id: "requests", label: `التوثيق والمختارات (${pendingReqCount})`, icon: UserCheck },
+                  { id: "reviews", label: `تقييمات العملاء (${reviews.length})`, icon: Star },
+                  { id: "theme", label: "الألوان والتواصل", icon: Palette },
+                  { id: "sessions", label: `جلسات الإدارة (${sessions.length})`, icon: ShieldCheck },
+                ].map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setTab(item.id as typeof tab)}
+                      className={`flex h-11 items-center gap-2.5 rounded-xl px-3.5 text-right text-xs font-bold transition-colors ${
+                        tab === item.id
+                          ? "bg-[var(--accent)] text-[var(--primary)]"
+                          : "text-[var(--muted-fg)] hover:bg-[var(--muted)]"
+                      }`}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </aside>
+
+            {/* Main Panel */}
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 shadow-xs lg:col-span-9">
+              {/* TAB 1: SPLASH & CMS SECTIONS */}
+              {tab === "cms" && (
+                <div className="space-y-5">
+                  <h2 className="text-xl font-extrabold">التحكم بالواجهة الافتتاحية وأقسام الموقع</h2>
+
+                  <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--primary)]/30 bg-[var(--accent)] p-4">
+                    <div>
+                      <div className="text-sm font-bold">الواجهة الافتتاحية التلفزيونية (Multiviewer Splash)</div>
+                      <div className="text-xs text-[var(--muted-fg)]">
+                        {splashEnabled
+                          ? "مفعّلة — تظهر عند فتح الصفحة الرئيسية"
+                          : "مخفية — يدخل الزائر مباشرة إلى الصفحة الرئيسية"}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = !splashEnabled;
+                        setSplashEnabled(next);
+                        void saveCmsSettings(
+                          { splash_enabled: next ? "1" : "0" },
+                          next ? "تم تفعيل الواجهة الافتتاحية." : "تم إخفاء الواجهة الافتتاحية."
+                        );
+                      }}
+                      className={`rounded-full px-5 py-2 text-xs font-bold text-white ${
+                        splashEnabled ? "bg-[var(--primary)]" : "bg-slate-500"
+                      }`}
+                    >
+                      {splashEnabled ? "ظاهرة (اضغط للإخفاء)" : "مخفية (اضغط للإظهار)"}
+                    </button>
+                  </div>
+
+                  <div className="space-y-2.5">
+                    {sections.map((sec, idx) => (
+                      <div
+                        key={sec.id}
+                        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--muted)] px-4 py-3"
+                      >
+                        <input
+                          value={sec.navLabel}
+                          aria-label={`اسم قائمة ${sec.id}`}
+                          onChange={(e) => {
+                            const next = [...sections];
+                            next[idx] = { ...sec, navLabel: e.target.value };
+                            setSections(next);
+                          }}
+                          className="h-9 w-52 rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 text-xs font-bold"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = [...sections];
+                            next[idx] = { ...sec, visible: !sec.visible };
+                            setSections(next);
+                          }}
+                          className={`rounded-full px-4 py-1.5 text-xs font-bold ${
+                            sec.visible
+                              ? "bg-[var(--primary)] text-white"
+                              : "bg-[var(--card)] text-[var(--muted-fg)] border border-[var(--border)]"
+                          }`}
+                        >
+                          {sec.visible ? "ظاهر" : "مخفي"}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => void saveCmsSettings({ sections_json: sections })}
+                    className="inline-flex h-10 items-center gap-2 rounded-full bg-[var(--primary)] px-6 text-xs font-bold text-white"
+                  >
+                    <Save className="h-4 w-4" aria-hidden="true" />
+                    <span>حفظ ترتيب وظهور الأقسام</span>
+                  </button>
+                </div>
+              )}
+
+              {/* TAB 2: ARCHIVES BY FOLDER */}
+              {tab === "archives" && (
+                <div>
+                  {!openArchiveId ? (
+                    <div>
+                      <h2 className="text-xl font-extrabold">مجلدات الأرشيف</h2>
+                      <p className="mt-1 text-xs text-[var(--muted-fg)]">
+                        اختر مجلد الدفعة أو المناسبة للدخول إلى تفاصيل الطلاب والصلاحيات.
+                      </p>
+                      <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        {archives.map((a) => (
+                          <button
+                            key={a.id}
+                            type="button"
+                            onClick={() => setOpenArchiveId(a.id)}
+                            className="rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] p-5 text-right transition-colors hover:border-[var(--primary)]"
+                          >
+                            <span className="rounded-full bg-[var(--accent)] px-3 py-1 text-[11px] font-bold text-[var(--primary)]">
+                              {a.category === "graduation" ? "تخرجات" : a.category}
+                            </span>
+                            <h3 className="mt-3 text-base font-extrabold">{a.title}</h3>
+                            <p className="mt-1 text-xs text-[var(--muted-fg)]">
+                              {a.student_count} مجلد طالب · {a.details_granted_count} صلاحية تفاصيل ·{" "}
+                              {a.honors_granted_count} تكريم عام
+                            </p>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <div>
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <button
+                          type="button"
+                          onClick={() => setOpenArchiveId(null)}
+                          className="rounded-full border border-[var(--border)] px-4 py-1.5 text-xs font-bold"
+                        >
+                          → العودة للمجلدات
+                        </button>
+                        <button
+                          type="button"
+                          onClick={exportCsv}
+                          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--primary)] px-4 text-xs font-bold text-white"
+                        >
+                          <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>تصدير CSV</span>
+                        </button>
+                      </div>
+
+                      <div className="mt-4 flex flex-wrap items-center gap-3">
+                        <div className="relative flex-1 min-w-[220px]">
+                          <Search className="pointer-events-none absolute top-3 right-3 h-4 w-4 text-[var(--muted-fg)]" />
+                          <input
+                            type="search"
+                            value={query}
+                            onChange={(e) => setQuery(e.target.value)}
+                            placeholder="ابحث بالاسم أو الرمز…"
+                            className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] pr-9 pl-3 text-xs"
+                          />
+                        </div>
+                        <div className="inline-flex gap-1 rounded-full bg-[var(--muted)] p-1">
+                          {[
+                            { id: "all", label: "الكل" },
+                            { id: "boys", label: "أولاد" },
+                            { id: "girls", label: "بنات" },
+                          ].map((g) => (
+                            <button
+                              key={g.id}
+                              type="button"
+                              onClick={() => setGenderFilter(g.id as typeof genderFilter)}
+                              className={`rounded-full px-3 py-1 text-xs font-bold ${
+                                genderFilter === g.id ? "bg-[var(--primary)] text-white" : "text-[var(--muted-fg)]"
+                              }`}
+                            >
+                              {g.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {selectedIds.length > 0 && (
+                        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-xs font-bold">
+                          <span>محدد: {selectedIds.length}</span>
+                          <div className="flex gap-2">
+                            <button type="button" onClick={() => void bulkUpdate({ can_access_details: true })} className="rounded-full bg-[var(--primary)] px-3 py-1 text-white">
+                              منح التفاصيل
+                            </button>
+                            <button type="button" onClick={() => void bulkUpdate({ can_access_honors: true })} className="rounded-full bg-[var(--primary)] px-3 py-1 text-white">
+                              منح التكريم
+                            </button>
+                            <button type="button" onClick={() => void bulkUpdate({ can_access_details: false, can_access_honors: false })} className="rounded-full border border-[var(--border)] bg-[var(--card)] px-3 py-1">
+                              سحب المشترك
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="mt-4 overflow-x-auto rounded-xl border border-[var(--border)]">
+                        <table className="w-full min-w-[700px] text-right text-xs">
+                          <thead className="border-b border-[var(--border)] bg-[var(--muted)] text-[var(--muted-fg)]">
+                            <tr>
+                              <th className="p-3">
+                                <input
+                                  type="checkbox"
+                                  aria-label="تحديد الكل"
+                                  checked={filteredStudents.length > 0 && selectedIds.length === filteredStudents.length}
+                                  onChange={(e) => setSelectedIds(e.target.checked ? filteredStudents.map((s) => s.id) : [])}
+                                />
+                              </th>
+                              <th className="p-3">الطالب</th>
+                              <th className="p-3">الرمز</th>
+                              <th className="p-3">التفاصيل</th>
+                              <th className="p-3">تكريم عام</th>
+                              <th className="p-3">QR / درايف</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[var(--border)]">
+                            {filteredStudents.map((s) => (
+                              <tr key={s.id}>
+                                <td className="p-3">
+                                  <input
+                                    type="checkbox"
+                                    aria-label={`تحديد ${s.full_name}`}
+                                    checked={selectedIds.includes(s.id)}
+                                    onChange={(e) =>
+                                      setSelectedIds((prev) =>
+                                        e.target.checked ? [...prev, s.id] : prev.filter((x) => x !== s.id)
+                                      )
+                                    }
+                                  />
+                                </td>
+                                <td className="p-3 font-bold">{s.full_name}</td>
+                                <td className="p-3">
+                                  <div className="flex items-center gap-1">
+                                    <code className="rounded bg-[var(--muted)] px-2 py-0.5 font-mono text-[var(--primary)]">{s.access_code}</code>
+                                    <button
+                                      type="button"
+                                      aria-label={`نسخ رمز ${s.full_name}`}
+                                      onClick={() => {
+                                        void navigator.clipboard.writeText(s.access_code);
+                                        setCopiedId(s.id);
+                                        setTimeout(() => setCopiedId(null), 1400);
+                                      }}
+                                      className="p-1"
+                                    >
+                                      {copiedId === s.id ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+                                    </button>
+                                    <button type="button" aria-label={`تجديد رمز ${s.full_name}`} onClick={() => void regenerateCode(s)} className="p-1">
+                                      <RefreshCw className="h-3.5 w-3.5" />
+                                    </button>
+                                  </div>
+                                </td>
+                                <td className="p-3">
+                                  <button
+                                    type="button"
+                                    onClick={() => void toggleStudentField(s, "can_access_details")}
+                                    className={`rounded-full px-3 py-1 font-bold ${
+                                      s.can_access_details ? "bg-[var(--primary)] text-white" : "bg-[var(--muted)] text-[var(--muted-fg)]"
+                                    }`}
+                                  >
+                                    {s.can_access_details ? "مسموح" : "مقفل"}
+                                  </button>
+                                </td>
+                                <td className="p-3">
+                                  <button
+                                    type="button"
+                                    onClick={() => void toggleStudentField(s, "can_access_honors")}
+                                    className={`rounded-full px-3 py-1 font-bold ${
+                                      s.can_access_honors ? "bg-[var(--primary)] text-white" : "bg-[var(--muted)] text-[var(--muted-fg)]"
+                                    }`}
+                                  >
+                                    {s.can_access_honors ? "مسموح" : "مقفل"}
+                                  </button>
+                                </td>
+                                <td className="p-3">
+                                  <div className="flex items-center gap-1.5">
+                                    <button
+                                      type="button"
+                                      aria-label={`بطاقة QR لـ ${s.full_name}`}
+                                      onClick={() => setQrStudent(s)}
+                                      className="rounded-lg border border-[var(--border)] p-1.5 hover:border-[var(--primary)]"
+                                    >
+                                      <QrCode className="h-3.5 w-3.5" />
+                                    </button>
+                                    <a
+                                      href={`https://drive.google.com/drive/folders/${s.drive_folder_id}`}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      aria-label={`فتح مجلد ${s.full_name} على درايف`}
+                                      className="rounded-lg border border-[var(--border)] p-1.5 hover:border-[var(--primary)]"
+                                    >
+                                      <ExternalLink className="h-3.5 w-3.5" />
+                                    </a>
+                                  </div>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* TAB 3: VERIFICATIONS & ALBUM FAVORITES */}
+              {tab === "requests" && (
+                <div className="space-y-6">
+                  <div>
+                    <h2 className="text-xl font-extrabold">طلبات التوثيق وإثبات الهوية</h2>
+                    <div className="mt-4 space-y-3">
+                      {requests.length === 0 ? (
+                        <p className="text-xs text-[var(--muted-fg)]">لا توجد طلبات حالياً.</p>
+                      ) : (
+                        requests.map((r) => (
+                          <div key={r.id} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[var(--border)] bg-[var(--muted)] p-4">
+                            <div className="text-xs space-y-1">
+                              <div className="text-sm font-bold">
+                                {r.submitted_name}{" "}
+                                <span className="text-xs text-[var(--primary)]">
+                                  ({r.status === "pending" ? "معلّق" : r.status === "approved" ? "معتمد" : "مرفوض"})
+                                </span>
+                              </div>
+                              <div className="text-[var(--muted-fg)]">
+                                {r.batch_name || "دفعة تخرج"} · {r.university || "عدن"} · قيد: {r.university_id} · جوال:{" "}
+                                <span dir="ltr">{r.phone}</span>
+                              </div>
+                              {r.proof_image_path && (
+                                <a href={r.proof_image_path} target="_blank" rel="noopener noreferrer" className="inline-block font-bold text-[var(--primary)] underline">
+                                  معاينة صورة الإثبات
+                                </a>
+                              )}
+                            </div>
+                            <div className="flex gap-2">
+                              {r.status === "pending" && (
+                                <>
+                                  <button type="button" onClick={() => void reviewReq(r, "approve")} className="inline-flex h-9 items-center gap-1 rounded-full bg-emerald-600 px-4 text-xs font-bold text-white">
+                                    <CheckCircle2 className="h-3.5 w-3.5" /> اعتماد
+                                  </button>
+                                  <button type="button" onClick={() => void reviewReq(r, "reject")} className="inline-flex h-9 items-center gap-1 rounded-full border border-red-400 px-3 text-xs font-bold text-red-600">
+                                    <XCircle className="h-3.5 w-3.5" /> رفض
+                                  </button>
+                                </>
+                              )}
+                              {r.access_code && (
+                                <a
+                                  href={`https://wa.me/967${r.phone.replace(/\D/g, "")}?text=${encodeURIComponent(`مرحباً ${r.submitted_name}، رمز دخولك لأرشيف فوتوميديا: ${r.access_code}`)}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex h-9 items-center gap-1 rounded-full bg-[var(--primary)] px-4 text-xs font-bold text-white"
+                                >
+                                  <MessageCircle className="h-3.5 w-3.5" /> واتساب
+                                </a>
+                              )}
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="border-t border-[var(--border)] pt-5">
+                    <h3 className="flex items-center gap-2 text-base font-extrabold">
+                      <Heart className="h-4 w-4 text-rose-500" aria-hidden="true" />
+                      <span>قوائم الصور المفضلة للألبوم المرسلة من العملاء</span>
+                    </h3>
+                    <div className="mt-3 space-y-2">
+                      {favorites.length === 0 ? (
+                        <p className="text-xs text-[var(--muted-fg)]">لم يرسل أي عميل مختارات بعد.</p>
+                      ) : (
+                        favorites.map((f) => {
+                          let list: string[] = [];
+                          try {
+                            list = JSON.parse(f.files_json);
+                          } catch {
+                            list = [];
+                          }
+                          return (
+                            <div key={f.id} className="rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-3.5 text-xs">
+                              <strong>{f.student_name}</strong> ({f.archive_title}):{" "}
+                              <span className="text-[var(--muted-fg)]">{list.join(" · ")}</span>
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* TAB 4: REVIEWS */}
+              {tab === "reviews" && (
+                <div className="space-y-4">
+                  <h2 className="text-xl font-extrabold">تقييمات وملاحظات العملاء</h2>
+                  {reviews.map((r) => (
+                    <div key={r.id} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[var(--border)] bg-[var(--muted)] p-4">
+                      <div>
+                        <div className="text-sm font-bold">
+                          {r.author_name} <span className="text-amber-500">{"★".repeat(r.stars)}</span>
+                        </div>
+                        <p className="mt-1 text-xs text-[var(--muted-fg)]">{r.comment}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => void toggleReviewPub(r)}
+                        className={`rounded-full px-4 py-1.5 text-xs font-bold ${
+                          r.is_published ? "bg-[var(--primary)] text-white" : "border border-[var(--border)] bg-[var(--card)]"
+                        }`}
+                      >
+                        {r.is_published ? "منشور بالموقع" : "نشر بالموقع"}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* TAB 5: COLORS & DYNAMIC CONTACTS */}
+              {tab === "theme" && (
+                <div className="space-y-6">
+                  <h2 className="text-xl font-extrabold">ألوان الهوية وقنوات التواصل</h2>
+                  <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[var(--border)] bg-[var(--muted)] p-4">
+                    <div>
+                      <div className="text-sm font-bold">اللون الرئيسي للموقع</div>
+                      <div className="text-xs text-[var(--muted-fg)]">
+                        مقترح بالم ميديا: <code>#5569f5</code> · نحاسي فوتوميديا: <code>#d96b14</code>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button type="button" onClick={() => { setPrimaryColor("#5569f5"); document.documentElement.style.setProperty("--primary", "#5569f5"); }} className="h-8 w-8 rounded-full bg-[#5569f5]" aria-label="أزرق بالم ميديا" />
+                      <button type="button" onClick={() => { setPrimaryColor("#d96b14"); document.documentElement.style.setProperty("--primary", "#d96b14"); }} className="h-8 w-8 rounded-full bg-[#d96b14]" aria-label="نحاسي فوتوميديا" />
+                      <input
+                        type="color"
+                        value={primaryColor}
+                        aria-label="اختر لوناً مخصصاً"
+                        onChange={(e) => {
+                          setPrimaryColor(e.target.value);
+                          document.documentElement.style.setProperty("--primary", e.target.value);
+                        }}
+                        className="h-9 w-12 cursor-pointer rounded border-0 bg-transparent"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <h3 className="mb-2 text-sm font-bold">قنوات التواصل في التذييل</h3>
+                    <div className="space-y-2">
+                      {contacts.map((c, idx) => (
+                        <div key={idx} className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--muted)] px-4 py-2.5 text-xs">
+                          <span>
+                            <strong>{c.label}:</strong> <span dir="ltr">{c.value}</span>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setContacts((prev) => prev.filter((_, i) => i !== idx))}
+                            className="rounded-full border border-[var(--border)] bg-[var(--card)] px-3 py-1 font-bold"
+                          >
+                            حذف
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                      <input value={newCLabel} onChange={(e) => setNewCLabel(e.target.value)} placeholder="المنصة (تيك توك)…" className="h-10 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 text-xs" />
+                      <input value={newCValue} onChange={(e) => setNewCValue(e.target.value)} dir="ltr" placeholder="@photomedia.aden" className="h-10 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 text-xs" />
+                      <input value={newCUrl} onChange={(e) => setNewCUrl(e.target.value)} dir="ltr" placeholder="https://..." className="h-10 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 text-xs" />
+                    </div>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!newCLabel.trim() || !newCValue.trim()) return;
+                          setContacts([...contacts, { label: newCLabel.trim(), value: newCValue.trim(), url: newCUrl.trim() || "#" }]);
+                          setNewCLabel("");
+                          setNewCValue("");
+                          setNewCUrl("");
+                        }}
+                        className="rounded-full border border-[var(--border)] px-4 py-2 text-xs font-bold"
+                      >
+                        + إضافة قناة
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void saveCmsSettings({ primary_color: primaryColor, contacts_json: contacts })}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-[var(--primary)] px-6 py-2 text-xs font-bold text-white"
+                      >
+                        <Save className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>حفظ الألوان وقنوات التواصل</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* TAB 6: ADMIN SESSIONS */}
+              {tab === "sessions" && (
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-xl font-extrabold">جلسات الإدارة النشطة ({sessions.length})</h2>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await fetch("/api/admin/extras", {
+                          method: "PATCH",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ action: "revokeAllOtherSessions" }),
+                        });
+                        await loadAll();
+                        showToast("تم إنهاء جميع الجلسات الأخرى.");
+                      }}
+                      className="rounded-full border border-[var(--border)] px-4 py-1.5 text-xs font-bold"
+                    >
+                      إنهاء الجلسات الأخرى
+                    </button>
+                  </div>
+                  <div className="space-y-2.5">
+                    {sessions.map((s, idx) => (
+                      <div key={s.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--muted)] p-4 text-xs">
+                        <div>
+                          <div className="font-bold">{s.device_label}</div>
+                          <div className="text-[var(--muted-fg)]">
+                            IP: {s.ip_address} · {s.created_at}
+                          </div>
+                        </div>
+                        {idx === 0 ? (
+                          <span className="font-bold text-emerald-600">الجلسة الحالية</span>
+                        ) : (
+                          <button type="button" onClick={() => void revokeSession(s.id)} className="rounded-full border border-[var(--border)] bg-[var(--card)] px-3 py-1 font-bold">
+                            إنهاء الجلسة
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </main>
+
+      {/* QR Card Modal */}
+      {qrStudent && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setQrStudent(null)}
+          className="fixed inset-0 z-50 grid place-items-center bg-black/75 p-4 backdrop-blur-sm"
+        >
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-2xl bg-[var(--card)] p-6 text-center shadow-2xl">
+            <span className="inline-block rounded-full bg-[#000a19] px-4 py-1.5">
+              <img src="/brand/photomedia-logo.png" alt="فوتوميديا" width={90} height={26} className="h-6 w-auto" />
+            </span>
+            <h3 className="mt-3 text-lg font-extrabold">{qrStudent.full_name}</h3>
+            <p className="mt-1 font-mono text-lg font-bold text-[var(--primary)]">{qrStudent.access_code}</p>
+            <p className="mt-2 text-xs text-[var(--muted-fg)]">
+              رابط الدخول: <span dir="ltr">/portal</span>
+            </p>
+            <div className="mt-5 flex justify-center gap-2">
+              <a
+                href={`https://wa.me/967${(qrStudent.phone || "").replace(/\D/g, "")}?text=${encodeURIComponent(`مرحباً ${qrStudent.full_name}، رمز دخولك إلى أرشيف فوتوميديا هو: ${qrStudent.access_code}`)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-10 items-center rounded-full bg-[var(--primary)] px-5 text-xs font-bold text-white"
+              >
+                إرسال عبر واتساب
+              </a>
+              <button type="button" onClick={() => setQrStudent(null)} className="inline-flex h-10 items-center rounded-full border border-[var(--border)] px-4 text-xs font-bold">
+                إغلاق
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {toast && (
+        <div role="status" aria-live="polite" className="fixed right-6 bottom-6 z-50 rounded-xl border border-[var(--primary)] bg-[#000a19] px-5 py-3 text-xs font-bold text-white shadow-xl">
+          {toast}
+        </div>
+      )}
+    </div>
+  );
+}

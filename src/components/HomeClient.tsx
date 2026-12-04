@@ -1,0 +1,1199 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ArrowUp, Pause, Play } from "lucide-react";
+import { Navbar, type NavSectionItem } from "./Navbar";
+
+export interface ContactItem {
+  label: string;
+  value: string;
+  url: string;
+}
+
+export interface PublishedReview {
+  id: number;
+  author_name: string;
+  author_role: string;
+  stars: number;
+  comment: string;
+}
+
+interface HomeClientProps {
+  splashEnabled: boolean;
+  sections: NavSectionItem[];
+  contacts: ContactItem[];
+  reviews: PublishedReview[];
+  studentCount: number;
+  detailsCount: number;
+  whatsappClean: string;
+  instagramUrl: string;
+}
+
+const IM = {
+  a: "/portfolio/hero-cinema.jpg",
+  b: "/portfolio/graduation-editorial.jpg",
+  c: "/portfolio/commercial-studio.jpg",
+  d: "/portfolio/event-documentary.jpg",
+};
+
+const HERO_SHOTS = [
+  {
+    img: IM.a,
+    label: "الإنتاج السينمائي",
+    title: "لا ننتظر أن يأتي الكادر جميلاً… بل نصمّمه.",
+    sub: "فوتوميديا عدن — إنتاج سينمائي، تغطية تخرجات وأعراس، وأرشيف سحابي آمن.",
+  },
+  {
+    img: IM.b,
+    label: "حفلات التخرج",
+    title: "نوثّق لحظات التخرج… بأرشيف خاص لكل خريج.",
+    sub: "رمز دخول مستقل لكل طالب مع صلاحيات اختيارية للتفاصيل والتكريم العام.",
+  },
+  {
+    img: IM.d,
+    label: "الأعراس والفعاليات",
+    title: "اللحظات المفصلية تستحق تغطية تليق بها.",
+    sub: "تغطية متعددة الكاميرات للأعراس والمؤتمرات الكبرى في عدن.",
+  },
+  {
+    img: IM.c,
+    label: "التصوير التجاري",
+    title: "صورة فاخرة تليق بهوية علامتك.",
+    sub: "إضاءة استوديو دقيقة وتصوير منتجات وريلز بدقة 4K.",
+  },
+  {
+    img: IM.a,
+    label: "الأرشفة السحابية",
+    title: "من أول لقطة… إلى آخر ملف في الأرشيف.",
+    sub: "بوابة عملاء بتفعيل أول دخول، اختيار مفضلات الألبوم، وبطاقات QR.",
+  },
+];
+
+const WORKS = [
+  { title: "حفل تخرج علوم الحاسوب", sub: "جامعة عدن — كلية الحاسب الآلي", img: IM.b },
+  { title: "فيلم وثائقي تعريفي 4K", sub: "إخراج وتلوين سينمائي — فوتوميديا", img: IM.a },
+  { title: "حملة منتجات وعطور فاخرة", sub: "إنتاج تجاري وإضاءة استوديو", img: IM.c },
+  { title: "مؤتمر وفعاليات عدن", sub: "تغطية متعددة الكاميرات + أرشيف", img: IM.d },
+  { title: "تغطية أعراس ومناسبات", sub: "خصوصية قصوى + رمز عائلي", img: IM.d },
+  { title: "ريلز التخرج 4K", sub: "محتوى عمودي سريع لمنصات التواصل", img: IM.b },
+];
+
+const NLE_SERVICES = [
+  { name: "حفلات التخرج", desc: "توثيق كامل مع مجلد مستقل لكل خريج برمز دخول خاص.", img: IM.b },
+  { name: "الأعراس والمناسبات", desc: "أرشفة بخصوصية قصوى ورمز منفصل للضيوف.", img: IM.d },
+  { name: "المؤتمرات والفعاليات", desc: "تغطية متعددة الكاميرات ومجلد صحفي سريع.", img: IM.d },
+  { name: "التصوير التجاري", desc: "إضاءة وتكوينات للحملات والمتاجر الإلكترونية.", img: IM.c },
+  { name: "الأفلام الوثائقية", desc: "تصوير وتلوين سينمائي بدقة 4K وهندسة صوت.", img: IM.a },
+  { name: "تصوير المنتجات", desc: "صور منتجات بخلفيات ومقاسات جاهزة للنشر.", img: IM.c },
+  { name: "الريلز والسوشيال", desc: "مقاطع عمودية سريعة بإيقاع بصري جذّاب.", img: IM.b },
+  { name: "التصوير الجوي", desc: "لقطات درون جوية تضيف بعداً للمشهد.", img: IM.a },
+  { name: "المونتاج والتلوين", desc: "معالجة لونية سينمائية تحكي القصة بإيقاع.", img: IM.a },
+  { name: "الألبومات والطباعة", desc: "اختيار الصور المفضلة مباشرة للطباعة الفاخرة.", img: IM.b },
+  { name: "الأرشفة السحابية", desc: "تسليم عبر رموز دخول وبطاقات QR مرتبطة بدرايف.", img: IM.a },
+  { name: "استوديو التصوير", desc: "جلسات بورتريه ومنتجات داخل استوديو مجهّز.", img: IM.c },
+];
+
+const PIPELINE = [
+  { n: "01", title: "التواصل", desc: "نستمع لتفاصيل مناسبتك ونحدد نوع التغطية في عدن." },
+  { n: "02", title: "العرض", desc: "نقدّم الباقة والمعدات وعدد الكاميرات المناسب." },
+  { n: "03", title: "الاتفاق", desc: "نثبّت الموعد والتفاصيل ونبدأ التجهيز الميداني." },
+  { n: "04", title: "المهام", desc: "نوزّع المصورين والعدسات والإضاءة حسب الجدول." },
+  { n: "05", title: "التنفيذ", desc: "تصوير ميداني بدقة 4K متعدد الكاميرات." },
+  { n: "06", title: "التسليم", desc: "فرز المجلدات والمونتاج وإصدار رموز الدخول." },
+  { n: "07", title: "الأرشيف", desc: "حفظ سحابي آمن وبوابة عملاء دائمة." },
+];
+
+const LIVE_CAMS = [
+  { title: "المنصة والتكريم", lens: "50mm f/1.4", img: IM.b },
+  { title: "العدسة السينمائية", lens: "35mm f/1.8", img: IM.a },
+  { title: "الجمهور والتفاصيل", lens: "85mm f/1.2", img: IM.d },
+  { title: "البورتريه والمنتجات", lens: "135mm f/2", img: IM.c },
+];
+
+const STUDIO_CORNERS = [
+  { name: "ركن البورتريه", img: IM.b },
+  { name: "ركن المنتجات", img: IM.c },
+  { name: "ركن الحوار", img: IM.d },
+  { name: "ركن الأفلام", img: IM.a },
+];
+
+const STUDIO_SHOTS = [
+  { label: "المشهد", pos: "center", scale: 1, needle: 56 },
+  { label: "الزاوية", pos: "25% 30%", scale: 1.45, needle: 30 },
+  { label: "التفصيلة", pos: "80% 75%", scale: 2.1, needle: 10 },
+];
+
+const STORY_YEARS = [
+  { year: 2021, title: "نقطة الانطلاق", text: "بدأت الحكاية بكاميرا واحدة وشغف بتوثيق اللحظات في عدن." },
+  { year: 2022, title: "أول تغطيات", text: "تغطية أول المناسبات الجامعية وبناء ثقة الدفع والجهات." },
+  { year: 2023, title: "توسّع الفريق", text: "انضمام مصورين ومونتيرين وتطوير معدات السينما والإضاءة." },
+  { year: 2024, title: "هوية فوتوميديا", text: "تبلور الأسلوب السينمائي الخاص بفريق فوتوميديا عدن." },
+  { year: 2025, title: "الأرشفة الذكية", text: "تنظيم ملفات كل دفعة ومناسبة داخل أرشيف سحابي منظم." },
+  { year: 2026, title: "بوابة العملاء", text: "إطلاق بوابة عملاء برموز دخول فردية وصلاحيات مشتركة دقيقة." },
+];
+
+export function HomeClient({
+  splashEnabled,
+  sections,
+  contacts,
+  reviews,
+  studentCount,
+  detailsCount,
+  whatsappClean,
+  instagramUrl,
+}: HomeClientProps) {
+  const router = useRouter();
+  const [showSplash, setShowSplash] = useState(splashEnabled);
+  const [splashCam, setSplashCam] = useState(0);
+  const [scrollPct, setScrollPct] = useState(0);
+  const [showTop, setShowTop] = useState(false);
+  const [tc, setTc] = useState("00:00:02:14");
+
+  // Interactive section states
+  const [heroIdx, setHeroIdx] = useState(0);
+  const [heroProg, setHeroProg] = useState(0);
+  const [heroPaused, setHeroPaused] = useState(false);
+
+  const [svcIdx, setSvcIdx] = useState(0);
+  const [svcProg, setSvcProg] = useState(0);
+  const [svcPaused, setSvcPaused] = useState(false);
+
+  const [flowIdx, setFlowIdx] = useState(0);
+  const [flowPaused, setFlowPaused] = useState(false);
+
+  const [liveCam, setLiveCam] = useState(0);
+  const [cornerIdx, setCornerIdx] = useState(0);
+  const [shotIdx, setShotIdx] = useState(0);
+
+  const [yearIdx, setYearIdx] = useState(0);
+  const [yearPaused, setYearPaused] = useState(false);
+
+  const secMap = new Map(sections.map((s) => [s.id, s]));
+  const isVisible = (id: string) => secMap.get(id)?.visible !== false;
+
+  // Scroll progress & reveal observer
+  useEffect(() => {
+    const onScroll = () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      setScrollPct(max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0);
+      setShowTop(window.scrollY > 550);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+
+    const obs = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => {
+          if (e.isIntersecting) e.target.classList.add("in");
+        });
+      },
+      { threshold: 0.1 }
+    );
+    document.querySelectorAll(".pm-reveal").forEach((el) => obs.observe(el));
+
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      obs.disconnect();
+    };
+  }, []);
+
+  // Splash multiviewer auto-dismiss & cam switch
+  useEffect(() => {
+    if (!showSplash) return;
+    const camInt = setInterval(() => setSplashCam((c) => (c + 1) % 6), 850);
+    const hideTimer = setTimeout(() => setShowSplash(false), 4000);
+    return () => {
+      clearInterval(camInt);
+      clearTimeout(hideTimer);
+    };
+  }, [showSplash]);
+
+  // Live broadcast timecode
+  useEffect(() => {
+    let f = 14;
+    let s = 2;
+    const id = setInterval(() => {
+      if (document.hidden) return;
+      f = (f + 1) % 25;
+      if (f === 0) s = (s + 1) % 60;
+      setTc(`00:00:${String(s).padStart(2, "0")}:${String(f).padStart(2, "0")}`);
+    }, 80);
+    return () => clearInterval(id);
+  }, []);
+
+  // Hero auto-advance
+  useEffect(() => {
+    if (heroPaused) return;
+    const id = setInterval(() => {
+      if (document.hidden) return;
+      setHeroProg((p) => {
+        if (p >= 100) {
+          setHeroIdx((i) => (i + 1) % HERO_SHOTS.length);
+          return 0;
+        }
+        return p + 1.6;
+      });
+    }, 80);
+    return () => clearInterval(id);
+  }, [heroPaused]);
+
+  // Services NLE playhead auto-scrub
+  useEffect(() => {
+    if (svcPaused) return;
+    const id = setInterval(() => {
+      if (document.hidden) return;
+      setSvcProg((p) => {
+        if (p >= 100) {
+          setSvcIdx((i) => (i + 1) % NLE_SERVICES.length);
+          return 0;
+        }
+        return p + 2.2;
+      });
+    }, 80);
+    return () => clearInterval(id);
+  }, [svcPaused]);
+
+  // Workflow, Live Cams, Studio, Story loops
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (document.hidden) return;
+      if (!flowPaused) setFlowIdx((i) => (i + 1) % PIPELINE.length);
+      setLiveCam((c) => (c + 1) % LIVE_CAMS.length);
+      setShotIdx((s) => (s + 1) % STUDIO_SHOTS.length);
+      if (!yearPaused) setYearIdx((y) => (y + 1) % STORY_YEARS.length);
+    }, 3600);
+    return () => clearInterval(id);
+  }, [flowPaused, yearPaused]);
+
+  const activeHero = HERO_SHOTS[heroIdx];
+  const activeSvc = NLE_SERVICES[svcIdx];
+  const activeFlow = PIPELINE[flowIdx];
+  const activeCorner = STUDIO_CORNERS[cornerIdx];
+  const activeShot = STUDIO_SHOTS[shotIdx];
+  const activeYear = STORY_YEARS[yearIdx];
+  const whatsappUrl = `https://wa.me/967${whatsappClean}`;
+  const playheadPct = ((svcIdx + svcProg / 100) / NLE_SERVICES.length) * 100;
+
+  // Secret copyright click counter (single click navigates to /admin)
+  const splashRef = useRef<HTMLDivElement>(null);
+
+  return (
+    <div>
+      {/* Top Scroll Progress Line */}
+      <div className="fixed inset-x-0 top-0 z-[120] h-[3px] pointer-events-none">
+        <div
+          className="h-full bg-[var(--primary)] origin-right transition-transform duration-75"
+          style={{ transform: `scaleX(${scrollPct / 100})` }}
+        />
+      </div>
+
+      {/* 0. OPENING MULTIVIEWER BROADCAST SPLASH */}
+      {showSplash && (
+        <div
+          ref={splashRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label="افتتاح الموقع"
+          className="fixed inset-0 z-[200] grid place-items-center bg-[#00060f] p-4 text-white"
+        >
+          <div className="relative w-full max-w-[820px] rounded-[20px] border-2 border-[var(--primary)] bg-[#04101f] p-4 shadow-2xl">
+            <div className="mb-3 flex items-center justify-between border-b border-white/15 pb-3 font-mono text-xs" dir="ltr">
+              <span className="inline-flex items-center gap-2 rounded-full border border-red-500/50 bg-red-500/20 px-3 py-1 font-sans text-xs font-bold text-red-200">
+                <span className="anim-blink inline-block h-2 w-2 rounded-full bg-[#ef4444]" />
+                ON AIR · ADEN
+              </span>
+              <span>{tc} · 4K 25P</span>
+            </div>
+            <div className="relative grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {[IM.a, IM.b, IM.c, IM.d, IM.b, IM.a].map((src, idx) => (
+                <div
+                  key={idx}
+                  className={`relative aspect-[16/10] overflow-hidden rounded-lg border-2 transition-colors ${
+                    idx === splashCam
+                      ? "border-[#ef4444]"
+                      : idx === (splashCam + 1) % 6
+                        ? "border-[#22c55e]"
+                        : "border-white/10"
+                  }`}
+                >
+                  <img
+                    src={src}
+                    alt=""
+                    width={400}
+                    height={250}
+                    className="h-full w-full object-cover opacity-80"
+                  />
+                  <span className="absolute right-1.5 bottom-1.5 rounded bg-black/75 px-1.5 py-0.5 font-mono text-[10px]" dir="ltr">
+                    CAM {idx + 1}
+                  </span>
+                </div>
+              ))}
+              <div className="absolute inset-0 m-auto flex h-fit w-fit flex-col items-center gap-2.5 rounded-2xl border border-white/20 bg-black/85 px-6 py-5 text-center backdrop-blur-md">
+                <div className="rounded-full border border-white/15 bg-[#000a19] px-4 py-1.5">
+                  <img
+                    src="/brand/photomedia-logo.png"
+                    alt="فوتوميديا"
+                    width={100}
+                    height={30}
+                    className="h-7 w-auto"
+                  />
+                </div>
+                <strong className="text-sm">على الهواء من عدن</strong>
+                <button
+                  type="button"
+                  onClick={() => setShowSplash(false)}
+                  className="anim-halo rounded-full bg-[#ef4444] px-6 py-2 font-mono text-xs font-bold tracking-widest text-white transition-transform hover:scale-105"
+                >
+                  TAKE
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 1. STICKY HEADER */}
+      <Navbar sections={sections} />
+
+      <main id="main-content">
+        {/* 2. HERO VIEWFINDER */}
+        {isVisible("hero") && (
+          <section
+            id="hero"
+            aria-label="الواجهة"
+            className="relative min-h-[100svh] bg-[#000a19] px-3 pt-[76px] pb-3.5 text-white select-none sm:px-4"
+          >
+            <div className="relative h-[calc(100svh-90px)] min-h-[560px] overflow-hidden rounded-[26px] bg-black">
+              <img
+                src={activeHero.img}
+                alt={activeHero.label}
+                width={1440}
+                height={900}
+                fetchPriority="high"
+                className="anim-kb absolute inset-0 h-full w-full object-cover"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#000a19]/95 via-[#000a19]/30 to-[#000a19]/50"
+              />
+
+              {/* Viewfinder corner brackets */}
+              <span aria-hidden="true" className="pointer-events-none absolute top-5 right-5 h-7 w-7 border-t-2 border-r-2 border-white/80" />
+              <span aria-hidden="true" className="pointer-events-none absolute top-5 left-5 h-7 w-7 border-t-2 border-l-2 border-white/80" />
+              <span aria-hidden="true" className="pointer-events-none absolute bottom-5 right-5 h-7 w-7 border-b-2 border-r-2 border-white/80" />
+              <span aria-hidden="true" className="pointer-events-none absolute bottom-5 left-5 h-7 w-7 border-b-2 border-l-2 border-white/80" />
+
+              {/* HUD Top */}
+              <div className="absolute inset-x-8 top-8 z-10 flex items-center justify-between font-mono text-xs" dir="ltr">
+                <div className="inline-flex items-center gap-2 rounded-lg bg-black/55 px-3 py-1.5 backdrop-blur-sm">
+                  <span className="anim-blink inline-block h-2.5 w-2.5 rounded-full bg-[#ef4444]" />
+                  <span>REC {tc}</span>
+                </div>
+                <div className="hidden items-center gap-3 rounded-lg bg-black/55 px-3 py-1.5 backdrop-blur-sm sm:inline-flex">
+                  <span>4K 25P · ISO 800</span>
+                </div>
+              </div>
+
+              {/* Audio VU Meter Bottom Left */}
+              <div className="absolute bottom-9 left-8 z-10 hidden items-center gap-2 rounded-lg bg-black/55 px-3 py-2 font-mono text-[11px] sm:flex" dir="ltr">
+                <span>CH1/CH2</span>
+                <div className="flex h-3.5 items-end gap-0.5">
+                  {[0, 1, 2, 3, 4].map((b) => (
+                    <span
+                      key={b}
+                      className="anim-vu w-[3px] rounded-sm bg-[#22c55e]"
+                      style={{ animationDelay: `${b * 0.12}s` }}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              {/* Lower-Third Headline Overlay */}
+              <div className="absolute right-6 bottom-24 z-10 max-w-2xl sm:right-10 lg:right-12">
+                <h1 className="inline-block rounded-xl bg-[var(--primary)] px-4 py-2 text-2xl font-extrabold leading-snug text-white shadow-xl sm:text-4xl lg:text-[42px]">
+                  {activeHero.title}
+                </h1>
+                <p className="mt-3 max-w-xl rounded-full border border-white/20 bg-black/65 px-4 py-2 text-xs text-white/95 backdrop-blur-md sm:text-sm">
+                  {activeHero.sub}
+                </p>
+              </div>
+
+              {/* Vertical Shot Strip (Left side in RTL) */}
+              <div className="absolute top-24 bottom-28 left-5 z-10 hidden w-36 flex-col gap-2.5 lg:flex">
+                <span className="text-[11px] font-medium text-white/80">لقطات من خدماتنا</span>
+                {HERO_SHOTS.map((shot, idx) => (
+                  <button
+                    key={shot.label}
+                    type="button"
+                    onClick={() => {
+                      setHeroIdx(idx);
+                      setHeroProg(0);
+                    }}
+                    className={`relative flex-1 overflow-hidden rounded-xl border-2 text-right transition-transform ${
+                      idx === heroIdx
+                        ? "scale-[1.03] border-[var(--primary)]"
+                        : "border-transparent opacity-75 hover:opacity-100"
+                    }`}
+                  >
+                    <img
+                      src={shot.img}
+                      alt={shot.label}
+                      width={160}
+                      height={90}
+                      className="h-full w-full object-cover"
+                    />
+                    <span className="absolute inset-x-2 bottom-1.5 text-[11px] font-bold text-white drop-shadow">
+                      {shot.label}
+                    </span>
+                  </button>
+                ))}
+              </div>
+
+              {/* Hero Actions Bottom Right */}
+              <div className="absolute right-6 bottom-8 z-10 flex flex-wrap gap-2.5 sm:right-10 lg:right-12">
+                <Link
+                  href="/portal"
+                  className="inline-flex h-11 items-center rounded-full bg-[var(--primary)] px-6 text-sm font-bold text-white shadow-lg transition-transform hover:-translate-y-0.5"
+                >
+                  دخول أرشيف العملاء ←
+                </Link>
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-11 items-center rounded-full border border-white/25 bg-white/10 px-5 text-sm font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/20"
+                >
+                  احجز تغطية
+                </a>
+              </div>
+
+              {/* Pause button */}
+              <button
+                type="button"
+                onClick={() => setHeroPaused((v) => !v)}
+                aria-label={heroPaused ? "تشغيل الحركة" : "إيقاف الحركة"}
+                className="absolute bottom-8 left-24 z-10 hidden h-10 w-10 items-center justify-center rounded-full border border-white/30 bg-black/60 text-white sm:inline-flex"
+              >
+                {heroPaused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
+              </button>
+
+              {/* Shot Progress Line */}
+              <div className="absolute inset-x-0 bottom-0 z-10 h-1 bg-white/15">
+                <div
+                  className="h-full origin-right bg-[var(--primary)]"
+                  style={{ transform: `scaleX(${heroProg / 100})` }}
+                />
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* 3. WORKS INFINITE REEL */}
+        {isVisible("works") && (
+          <section id="works" className="py-20 lg:py-28">
+            <div className="pm-reveal mx-auto max-w-[1280px] px-4 sm:px-8">
+              <div className="mb-9 flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <div className="text-xs font-bold text-[var(--primary)]">أعمالنا</div>
+                  <h2 className="mt-1 text-3xl font-extrabold sm:text-4xl">
+                    أعمالنا
+                    <span className="mt-1 block text-xl font-bold text-[var(--primary)] sm:text-2xl">
+                      أعمالنا تتحدّث عن نفسها.
+                    </span>
+                  </h2>
+                </div>
+                <a
+                  href={instagramUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-11 items-center rounded-full border border-[var(--border)] bg-[var(--card)] px-5 text-sm font-bold shadow-xs transition-colors hover:border-[var(--primary)]"
+                >
+                  كل الأعمال ←
+                </a>
+              </div>
+            </div>
+
+            <div className="reel-mask">
+              <div className="anim-reel flex w-max gap-5">
+                {[...WORKS, ...WORKS].map((w, idx) => (
+                  <article
+                    key={idx}
+                    className="w-[330px] shrink-0 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] shadow-sm transition-transform duration-300 hover:-translate-y-1.5 sm:w-[370px]"
+                  >
+                    <div className="aspect-[16/10] overflow-hidden bg-[var(--muted)]">
+                      <img
+                        src={w.img}
+                        alt={w.title}
+                        width={400}
+                        height={250}
+                        loading="lazy"
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                    <div className="p-4">
+                      <h3 className="text-base font-bold">{w.title}</h3>
+                      <p className="mt-1 text-xs font-semibold text-[var(--primary)]">{w.sub}</p>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* 4. SERVICES + NLE TIMELINE */}
+        {isVisible("services") && (
+          <section id="services" className="bg-[var(--muted)] py-20 lg:py-28">
+            <div className="pm-reveal mx-auto max-w-[1280px] px-4 sm:px-8">
+              <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <div className="text-xs font-bold text-[var(--primary)]">خدماتنا</div>
+                  <h2 className="mt-1 text-3xl font-extrabold sm:text-4xl">
+                    خدماتنا
+                    <span className="mt-1 block text-xl font-bold text-[var(--primary)] sm:text-2xl">
+                      من الفكرة إلى الأرشيف.
+                    </span>
+                  </h2>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSvcPaused((v) => !v)}
+                    aria-label={svcPaused ? "تشغيل الشريط" : "إيقاف الشريط"}
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--card)]"
+                  >
+                    {svcPaused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
+                  </button>
+                  <a
+                    href={whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex h-10 items-center rounded-full border border-[var(--border)] bg-[var(--card)] px-5 text-sm font-bold"
+                  >
+                    اطلب خدمة ←
+                  </a>
+                </div>
+              </div>
+
+              <div className="mb-4 flex gap-2 overflow-x-auto pb-2">
+                {NLE_SERVICES.map((s, idx) => (
+                  <button
+                    key={s.name}
+                    type="button"
+                    onClick={() => {
+                      setSvcIdx(idx);
+                      setSvcProg(0);
+                    }}
+                    className={`h-10 shrink-0 rounded-full border px-4 text-xs font-bold transition-colors sm:text-sm ${
+                      idx === svcIdx
+                        ? "border-[var(--primary)] bg-[var(--primary)] text-white"
+                        : "border-[var(--border)] bg-[var(--card)] text-[var(--muted-fg)] hover:border-[var(--primary)]"
+                    }`}
+                  >
+                    {s.name}
+                  </button>
+                ))}
+              </div>
+
+              <div className="relative h-[340px] overflow-hidden rounded-2xl bg-black sm:h-[460px]">
+                <img
+                  src={activeSvc.img}
+                  alt={activeSvc.name}
+                  width={1200}
+                  height={500}
+                  loading="lazy"
+                  className="anim-kb h-full w-full object-cover"
+                />
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 bg-gradient-to-t from-[#000a19]/90 via-transparent to-transparent"
+                />
+                <span className="absolute top-4 left-4 rounded-lg bg-black/70 px-3 py-1.5 font-mono text-xs text-white" dir="ltr">
+                  {tc}
+                </span>
+                <div className="absolute right-6 bottom-6 max-w-xl">
+                  <div className="inline-block rounded-lg bg-[var(--primary)] px-4 py-1.5 text-lg font-extrabold text-white sm:text-2xl">
+                    {activeSvc.name}
+                  </div>
+                  <p className="mt-2 rounded-xl bg-black/75 px-4 py-2.5 text-sm text-white backdrop-blur-md">
+                    {activeSvc.desc}
+                  </p>
+                </div>
+              </div>
+
+              {/* NLE Timeline Scrubber */}
+              <div className="relative mt-3.5 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
+                <div className="flex justify-between border-b border-[var(--border)] pb-2 font-mono text-[11px] text-[var(--muted-fg)]" dir="ltr">
+                  <span>00:00</span>
+                  <span>00:03</span>
+                  <span>00:07</span>
+                  <span>00:11</span>
+                  <span>00:15</span>
+                  <span>00:19</span>
+                </div>
+                <div className="relative mt-2.5 grid grid-cols-6 gap-1.5 sm:grid-cols-12">
+                  {NLE_SERVICES.map((s, idx) => (
+                    <button
+                      key={s.name}
+                      type="button"
+                      aria-label={s.name}
+                      onClick={() => {
+                        setSvcIdx(idx);
+                        setSvcProg(0);
+                      }}
+                      className={`h-12 overflow-hidden rounded-lg border-2 transition-opacity ${
+                        idx === svcIdx ? "border-[var(--primary)] opacity-100" : "border-transparent opacity-65"
+                      }`}
+                    >
+                      <img src={s.img} alt="" width={100} height={50} className="h-full w-full object-cover" />
+                    </button>
+                  ))}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-[-6px] bottom-[-6px] w-[2.5px] bg-[#ef4444] shadow-[0_0_10px_#ef4444]"
+                    style={{ right: `${Math.min(98, playheadPct)}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* 5. WORKFLOW 7-STEP PIPELINE + SYSTEM HUB */}
+        {isVisible("workflow") && (
+          <section id="workflow" className="py-20 lg:py-28">
+            <div className="pm-reveal mx-auto max-w-[1280px] px-4 sm:px-8">
+              <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
+                <div className="lg:col-span-6">
+                  <div className="text-xs font-bold text-[var(--primary)]">آلية عملنا</div>
+                  <h2 className="mt-1 text-3xl font-extrabold sm:text-4xl">
+                    آلية عملنا
+                    <span className="mt-1 block text-xl font-bold text-[var(--primary)] sm:text-2xl">
+                      من أول رسالة… إلى آخر ملف في الأرشيف.
+                    </span>
+                  </h2>
+                </div>
+                <div className="grid grid-cols-3 gap-3 lg:col-span-6">
+                  <div className="rounded-2xl border border-[var(--primary)]/20 bg-[var(--p50)] p-5">
+                    <div className="font-mono text-2xl font-extrabold text-[var(--primary)] tabular-nums sm:text-3xl">
+                      {studentCount}
+                    </div>
+                    <div className="mt-1 text-xs font-semibold text-[var(--muted-fg)]">خريجاً مؤرشفاً</div>
+                  </div>
+                  <div className="rounded-2xl border border-[var(--primary)]/20 bg-[var(--p50)] p-5">
+                    <div className="font-mono text-2xl font-extrabold text-[var(--primary)] tabular-nums sm:text-3xl">
+                      {detailsCount}
+                    </div>
+                    <div className="mt-1 text-xs font-semibold text-[var(--muted-fg)]">صورة تفاصيل</div>
+                  </div>
+                  <div className="rounded-2xl border border-[var(--primary)]/20 bg-[var(--p50)] p-5">
+                    <div className="font-mono text-2xl font-extrabold text-[var(--primary)] tabular-nums sm:text-3xl">
+                      100%
+                    </div>
+                    <div className="mt-1 text-xs font-semibold text-[var(--muted-fg)]">أرشفة خاصة آمنة</div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-9 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+                {PIPELINE.map((step, idx) => (
+                  <button
+                    key={step.n}
+                    type="button"
+                    onClick={() => setFlowIdx(idx)}
+                    className={`rounded-xl border p-3.5 text-center transition-transform ${
+                      idx === flowIdx
+                        ? "-translate-y-1 border-[var(--primary)] bg-[var(--primary)] text-white shadow-lg"
+                        : "border-[var(--border)] bg-[var(--card)]"
+                    }`}
+                  >
+                    <div className="font-mono text-[11px] opacity-75">{step.n}</div>
+                    <div className="mt-1 text-sm font-bold">{step.title}</div>
+                  </button>
+                ))}
+              </div>
+              <div className="mt-4 h-1 overflow-hidden rounded-full bg-[var(--border)]">
+                <div
+                  className="h-full bg-[var(--primary)] transition-all duration-500"
+                  style={{ width: `${((flowIdx + 1) / PIPELINE.length) * 100}%` }}
+                />
+              </div>
+
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5">
+                <div>
+                  <div className="font-mono text-xs font-bold text-[var(--primary)]">
+                    {flowIdx + 1} / {PIPELINE.length}
+                  </div>
+                  <h3 className="text-lg font-bold">{activeFlow.title}</h3>
+                  <p className="text-sm text-[var(--muted-fg)]">{activeFlow.desc}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setFlowPaused((v) => !v)}
+                  aria-label={flowPaused ? "تشغيل الخطوات" : "إيقاف الخطوات"}
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--muted)]"
+                >
+                  {flowPaused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* 6. LIVE MULTI-CAM */}
+        {isVisible("live") && (
+          <section id="live" className="bg-[var(--muted)] py-20 lg:py-28">
+            <div className="pm-reveal mx-auto max-w-[1280px] px-4 sm:px-8">
+              <div className="mb-8">
+                <div className="text-xs font-bold text-[var(--primary)]">التغطية المباشرة</div>
+                <h2 className="mt-1 text-3xl font-extrabold sm:text-4xl">
+                  البث المباشر
+                  <span className="mt-1 block text-xl font-bold text-[var(--primary)] sm:text-2xl">
+                    كل كاميرا… زاوية جديدة للحكاية.
+                  </span>
+                </h2>
+              </div>
+
+              <div className="flex flex-col gap-3 sm:h-[340px] sm:flex-row">
+                {LIVE_CAMS.map((cam, idx) => {
+                  const isLive = idx === liveCam;
+                  const isNext = idx === (liveCam + 1) % LIVE_CAMS.length;
+                  return (
+                    <button
+                      key={cam.title}
+                      type="button"
+                      onClick={() => setLiveCam(idx)}
+                      className={`relative min-h-[160px] overflow-hidden rounded-2xl border-2 text-right transition-all duration-500 ${
+                        isLive
+                          ? "flex-[2.6] border-[#ef4444]"
+                          : isNext
+                            ? "flex-1 border-[#16a34a]"
+                            : "flex-1 border-[var(--border)]"
+                      }`}
+                    >
+                      <img
+                        src={cam.img}
+                        alt={cam.title}
+                        width={600}
+                        height={360}
+                        loading="lazy"
+                        className="h-full w-full object-cover"
+                      />
+                      <span
+                        className={`absolute top-3 right-3 rounded-full px-3 py-1 text-[11px] font-bold text-white ${
+                          isLive ? "bg-[#ef4444]" : isNext ? "bg-[#16a34a]" : "bg-black/65"
+                        }`}
+                      >
+                        {isLive ? `مباشر · CAM ${idx + 1}` : isNext ? `التالي · CAM ${idx + 1}` : `CAM ${idx + 1}`}
+                      </span>
+                      <div className="absolute inset-x-3 bottom-3 flex justify-between text-xs font-bold text-white drop-shadow">
+                        <span>{cam.title}</span>
+                        <span dir="ltr">{cam.lens}</span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* 7. STUDIO + LENS FOCUS SCALE */}
+        {isVisible("studio") && (
+          <section id="studio" className="py-20 lg:py-28">
+            <div className="pm-reveal mx-auto max-w-[1280px] px-4 sm:px-8">
+              <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <div className="text-xs font-bold text-[var(--primary)]">الاستوديو</div>
+                  <h2 className="mt-1 text-3xl font-extrabold sm:text-4xl">
+                    الاستوديو
+                    <span className="mt-1 block text-xl font-bold text-[var(--primary)] sm:text-2xl">
+                      فكرتك، مرسومة بكل تفاصيلها.
+                    </span>
+                  </h2>
+                </div>
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-11 items-center rounded-full bg-[var(--primary)] px-6 text-sm font-bold text-white"
+                >
+                  احجز الاستوديو ←
+                </a>
+              </div>
+
+              <div className="mb-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                {STUDIO_CORNERS.map((c, idx) => (
+                  <button
+                    key={c.name}
+                    type="button"
+                    onClick={() => {
+                      setCornerIdx(idx);
+                      setShotIdx(0);
+                    }}
+                    className={`flex items-center gap-3 rounded-xl border p-2 text-right transition-colors ${
+                      idx === cornerIdx
+                        ? "border-[var(--primary)] bg-[var(--accent)]"
+                        : "border-[var(--border)] bg-[var(--card)]"
+                    }`}
+                  >
+                    <img src={c.img} alt="" width={54} height={40} className="h-10 w-14 rounded-lg object-cover" />
+                    <span className="text-xs font-bold sm:text-sm">{c.name}</span>
+                  </button>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-4 sm:h-[360px]">
+                {STUDIO_SHOTS.map((sh, idx) => (
+                  <button
+                    key={sh.label}
+                    type="button"
+                    onClick={() => setShotIdx(idx)}
+                    className={`relative h-56 overflow-hidden rounded-2xl bg-black sm:h-full ${
+                      idx === shotIdx ? "ring-3 ring-[var(--primary)]" : "opacity-75"
+                    }`}
+                  >
+                    <img
+                      src={activeCorner.img}
+                      alt={sh.label}
+                      width={400}
+                      height={360}
+                      className="h-full w-full object-cover transition-transform duration-700"
+                      style={{ objectPosition: sh.pos, transform: `scale(${sh.scale})` }}
+                    />
+                    <span className="absolute right-3 bottom-3 text-xs font-bold text-white drop-shadow">
+                      {sh.label}
+                    </span>
+                  </button>
+                ))}
+                <div className="flex flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5">
+                  <div>
+                    <div className="text-xs font-bold text-[var(--primary)]">
+                      {activeCorner.name} · اللقطة {shotIdx + 1} من 3
+                    </div>
+                    <h3 className="mt-2 text-xl font-extrabold">لكل تفصيلة حسابها.</h3>
+                  </div>
+                  <div className="mt-4 flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShotIdx((s) => (s + 2) % 3)}
+                      aria-label="اللقطة السابقة"
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border)]"
+                    >
+                      →
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShotIdx((s) => (s + 1) % 3)}
+                      aria-label="اللقطة التالية"
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border)]"
+                    >
+                      ←
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Lens Focus Distance Scale */}
+              <div className="relative mt-5 rounded-xl border border-[var(--border)] bg-[var(--card)] px-5 py-3.5">
+                <div className="flex justify-between font-mono text-xs font-semibold text-[var(--muted-fg)]" dir="ltr">
+                  <span>0.5</span>
+                  <span>0.7</span>
+                  <span>1</span>
+                  <span>1.5</span>
+                  <span>2</span>
+                  <span>3</span>
+                  <span>5</span>
+                  <span>∞ م</span>
+                </div>
+                <div
+                  aria-hidden="true"
+                  className="absolute top-1.5 bottom-1.5 w-[3px] rounded-full bg-[#ef4444] shadow-[0_0_10px_#ef4444] transition-all duration-500"
+                  style={{ right: `${activeShot.needle}%` }}
+                />
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* 8. CLIENT PORTAL SHOWCASE */}
+        {isVisible("portalshow") && (
+          <section id="portalshow" className="bg-[var(--muted)] py-20 lg:py-28">
+            <div className="pm-reveal mx-auto max-w-[1280px] px-4 sm:px-8">
+              <div className="mb-8">
+                <div className="text-xs font-bold text-[var(--primary)]">بوابة العملاء</div>
+                <h2 className="mt-1 text-3xl font-extrabold sm:text-4xl">
+                  أرشيفك الخاص
+                  <span className="mt-1 block text-xl font-bold text-[var(--primary)] sm:text-2xl">
+                    صورك وفيديوهاتك… برمز دخول لك وحدك.
+                  </span>
+                </h2>
+              </div>
+
+              <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] shadow-xl">
+                <div className="flex items-center gap-2 border-b border-[var(--border)] bg-[var(--muted)] px-4 py-2.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-[var(--border-strong)]" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-[var(--border-strong)]" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-[var(--border-strong)]" />
+                  <span className="mx-auto rounded-full bg-[var(--card)] px-4 py-1 font-mono text-xs text-[var(--muted-fg)]" dir="ltr">
+                    photomedia / portal
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 items-center gap-8 bg-gradient-to-l from-[var(--p50)] to-[var(--card)] p-6 sm:p-12 lg:grid-cols-12">
+                  <div className="space-y-4 lg:col-span-7">
+                    <h3 className="text-2xl font-extrabold leading-snug sm:text-3xl">
+                      رمز دخول لكل خريج وعميل، وصلاحيات تُمنح بقرارك.
+                    </h3>
+                    <p className="text-sm text-[var(--muted-fg)] sm:text-base">
+                      فعّل رمزك لأول مرة بالاسم ورقم الهاتف، تصفّح صورك وفيديوهاتك بدقة 4K، اختر
+                      المفضلة للألبوم، وقيّم الخدمة مباشرة.
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {["تفعيل أول دخول", "صور وفيديو 4K", "مجلد التفاصيل", "تكريم عام ومشترك", "المفضلة للألبوم"].map(
+                        (chip) => (
+                          <span
+                            key={chip}
+                            className="rounded-full border border-[var(--border)] bg-[var(--card)] px-3.5 py-1.5 text-xs font-bold text-[var(--primary)]"
+                          >
+                            {chip}
+                          </span>
+                        )
+                      )}
+                    </div>
+                    <div className="pt-2">
+                      <Link
+                        href="/portal"
+                        className="inline-flex h-11 items-center rounded-full bg-[var(--primary)] px-6 text-sm font-bold text-white"
+                      >
+                        افتح بوابة العملاء ←
+                      </Link>
+                    </div>
+                  </div>
+                  <div className="relative flex items-center justify-center py-4 lg:col-span-5">
+                    <div aria-hidden="true" className="anim-spin-slow absolute h-64 w-64 rounded-full border-2 border-dashed border-[var(--border-strong)]" />
+                    <div className="anim-float relative w-64 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-xl">
+                      <div className="mb-2 text-xs font-bold">مجلدي الخاص</div>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        <img src={IM.b} alt="" width={120} height={90} className="aspect-[4/3] rounded-lg object-cover" />
+                        <img src={IM.a} alt="" width={120} height={90} className="aspect-[4/3] rounded-lg object-cover" />
+                        <img src={IM.d} alt="" width={120} height={90} className="aspect-[4/3] rounded-lg object-cover" />
+                        <img src={IM.c} alt="" width={120} height={90} className="aspect-[4/3] rounded-lg object-cover" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* 9. STORY (من نحن) + PUBLISHED REVIEWS */}
+        {isVisible("story") && (
+          <section id="story" className="py-20 lg:py-28">
+            <div className="pm-reveal mx-auto max-w-[1280px] px-4 sm:px-8">
+              <div className="mb-6 flex items-end justify-between gap-4">
+                <div>
+                  <div className="text-xs font-bold text-[var(--primary)]">من نحن</div>
+                  <h2 className="mt-1 text-3xl font-extrabold sm:text-4xl">
+                    لسنا نعدّ الأعوام
+                    <span className="mt-1 block text-xl font-bold text-[var(--primary)] sm:text-2xl">
+                      بل نترك فيها أثراً يُروى.
+                    </span>
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setYearPaused((v) => !v)}
+                  aria-label={yearPaused ? "تشغيل الأعوام" : "إيقاف الأعوام"}
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--card)]"
+                >
+                  {yearPaused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
+                </button>
+              </div>
+
+              <div className="font-mono text-7xl font-extrabold leading-none text-[var(--primary)] opacity-15 tabular-nums sm:text-9xl">
+                {activeYear.year}
+              </div>
+
+              <div className="mt-4 grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
+                <div className="lg:col-span-6">
+                  <span className="inline-block -rotate-1 rounded-xl bg-[var(--primary)] px-5 py-2 text-sm font-bold text-white shadow-lg">
+                    {activeYear.title}
+                  </span>
+                  <p className="mt-4 max-w-lg text-base text-[var(--muted-fg)] sm:text-lg">
+                    {activeYear.text}
+                  </p>
+                  <div className="mt-6 flex flex-wrap gap-2">
+                    {STORY_YEARS.map((y, idx) => (
+                      <button
+                        key={y.year}
+                        type="button"
+                        onClick={() => setYearIdx(idx)}
+                        className={`rounded-full border px-4 py-1.5 font-mono text-xs font-bold ${
+                          idx === yearIdx
+                            ? "border-[var(--primary)] bg-[var(--primary)] text-white"
+                            : "border-[var(--border)] bg-[var(--card)]"
+                        }`}
+                      >
+                        {y.year}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[var(--border)] bg-[var(--muted)] p-5 lg:col-span-6">
+                  {[
+                    { img: IM.a, cap: "الكادر الأول", rot: "-rotate-2" },
+                    { img: IM.b, cap: "أول تخرج", rot: "rotate-2 mt-4" },
+                    { img: IM.d, cap: "عدن", rot: "rotate-1" },
+                    { img: IM.c, cap: "الاستوديو", rot: "-rotate-2 -mt-2" },
+                  ].map((p) => (
+                    <div key={p.cap} className={`rounded-md bg-white p-2 pb-6 shadow-md transition-transform hover:rotate-0 ${p.rot}`}>
+                      <img src={p.img} alt={p.cap} width={280} height={210} className="aspect-[4/3] w-full object-cover" />
+                      <span className="mt-1.5 block text-[11px] font-bold text-[#0a1b3d]">{p.cap}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {reviews.length > 0 && (
+                <div className="mt-16 grid grid-cols-1 gap-4 md:grid-cols-2">
+                  {reviews.slice(0, 4).map((r) => (
+                    <article key={r.id} className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 shadow-xs">
+                      <div className="text-base text-amber-500" aria-label={`${r.stars} من 5 نجوم`}>
+                        {"★".repeat(r.stars)}
+                      </div>
+                      <p className="mt-2 text-sm leading-relaxed">“{r.comment}”</p>
+                      <div className="mt-4 text-xs font-bold">
+                        {r.author_name}{" "}
+                        <span className="font-normal text-[var(--muted-fg)]">· {r.author_role}</span>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </div>
+          </section>
+        )}
+
+        {/* 10. DUAL 50/50 CTA CARD */}
+        {isVisible("contact") && (
+          <section id="contact" className="pb-16">
+            <div className="pm-reveal mx-auto max-w-[1280px] px-4 sm:px-8">
+              <div className="grid grid-cols-1 overflow-hidden rounded-[28px] border border-[var(--border)] shadow-lg md:grid-cols-2">
+                <div className="flex flex-col justify-between gap-6 bg-[var(--p50)] p-8 sm:p-12">
+                  <div>
+                    <h2 className="text-2xl font-extrabold sm:text-3xl">تواصل معنا</h2>
+                    <p className="mt-2 text-sm text-[var(--muted-fg)]">
+                      احجز تغطيتك القادمة في عدن مباشرة عبر واتساب.
+                    </p>
+                  </div>
+                  <div className="font-mono text-xl font-bold text-[var(--primary)]" dir="ltr">
+                    +967 {whatsappClean}
+                  </div>
+                  <div>
+                    <a
+                      href={whatsappUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex h-11 items-center rounded-full bg-[var(--primary)] px-6 text-sm font-bold text-white"
+                    >
+                      راسلنا ←
+                    </a>
+                  </div>
+                </div>
+
+                <div className="flex flex-col justify-between gap-6 bg-[var(--card)] p-8 sm:p-12">
+                  <div>
+                    <h2 className="text-2xl font-extrabold sm:text-3xl">أرشيف العملاء</h2>
+                    <p className="mt-2 text-sm text-[var(--muted-fg)]">
+                      افتح مجلد صورك وفيديوهاتك برمزك الخاص أو قدّم طلب توثيق.
+                    </p>
+                  </div>
+                  <div>
+                    <Link
+                      href="/portal"
+                      className="inline-flex h-11 items-center rounded-full bg-[var(--primary)] px-6 text-sm font-bold text-white"
+                    >
+                      بوابة العملاء ←
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+      </main>
+
+      {/* ROUNDED BRAND FOOTER WITH HIDDEN ADMIN COPYRIGHT TRIGGER */}
+      <footer className="mx-auto mb-6 max-w-[1280px] px-4 sm:px-8">
+        <div className="rounded-[30px] bg-[var(--primary)] px-6 py-12 text-white sm:px-12">
+          <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <span className="inline-block rounded-full bg-[#000a19] px-4 py-2">
+                <img src="/brand/photomedia-logo.png" alt="فوتوميديا" width={96} height={28} className="h-7 w-auto" />
+              </span>
+              <p className="mt-3 text-sm text-white/90">
+                فريق إنتاج مرئي وتغطية تخرجات وأعراس وفعاليات في عدن، مع أرشيف سحابي خاص لكل عميل.
+              </p>
+            </div>
+            <div>
+              <h3 className="mb-3 text-sm font-bold">صفحات</h3>
+              <div className="flex flex-col gap-2 text-sm text-white/85">
+                <Link href="/#hero" className="hover:text-white">الرئيسية</Link>
+                <Link href="/#works" className="hover:text-white">أعمالنا</Link>
+                <Link href="/#services" className="hover:text-white">خدماتنا</Link>
+                <Link href="/#studio" className="hover:text-white">الاستوديو</Link>
+                <Link href="/#story" className="hover:text-white">من نحن</Link>
+              </div>
+            </div>
+            <div>
+              <h3 className="mb-3 text-sm font-bold">الخدمات السحابية</h3>
+              <div className="flex flex-col gap-2 text-sm text-white/85">
+                <Link href="/portal" className="hover:text-white">بوابة العملاء</Link>
+                <Link href="/#workflow" className="hover:text-white">آلية عملنا</Link>
+                <Link href="/#contact" className="hover:text-white">تواصل</Link>
+              </div>
+            </div>
+            <div>
+              <h3 className="mb-3 text-sm font-bold">تواصل معنا</h3>
+              <div className="flex flex-col gap-2 text-sm text-white/85">
+                {contacts.map((c) => (
+                  <a key={c.label + c.value} href={c.url} target={c.url.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer" className="hover:text-white">
+                    {c.label}: <span dir="ltr">{c.value}</span>
+                  </a>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-white/25 pt-5 text-xs text-white/90">
+            {/* Hidden Admin Entry inside Copyright Text */}
+            <button
+              type="button"
+              onClick={() => router.push("/admin")}
+              className="cursor-default select-none text-right hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            >
+              © 2026 فوتوميديا — عدن، اليمن. جميع الحقوق محفوظة.
+            </button>
+            <span>عدن · اليمن</span>
+          </div>
+        </div>
+      </footer>
+
+      {/* Back to Top */}
+      {showTop && (
+        <button
+          type="button"
+          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          aria-label="العودة للأعلى"
+          className="fixed bottom-6 left-6 z-40 inline-flex h-12 w-12 items-center justify-center rounded-full bg-[var(--primary)] text-white shadow-lg transition-transform hover:-translate-y-1"
+        >
+          <ArrowUp className="h-5 w-5" aria-hidden="true" />
+        </button>
+      )}
+    </div>
+  );
+}

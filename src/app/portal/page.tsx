@@ -1,0 +1,926 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  CheckCircle2,
+  Download,
+  ExternalLink,
+  Heart,
+  Lock,
+  LogOut,
+  Send,
+  ShieldCheck,
+  Star,
+  Upload,
+  Video,
+  X,
+} from "lucide-react";
+import { Navbar } from "@/components/Navbar";
+
+interface DriveFile {
+  fileId: string;
+  name: string;
+  mimeType: string;
+  sizeBytes: number;
+  thumbnailUrl: string;
+  previewUrl: string;
+  downloadUrl: string;
+  isVideo: boolean;
+}
+
+interface PortalSessionData {
+  authenticated: boolean;
+  student: {
+    id: number;
+    full_name: string;
+    gender: "boys" | "girls";
+    access_code: string;
+    can_access_details: boolean;
+    can_access_honors: boolean;
+    personalDriveUrl: string;
+  };
+  archive: {
+    id: number;
+    title: string;
+    detailsDriveUrl: string | null;
+    honorsDriveUrl: string | null;
+  };
+  folders: {
+    personal: { files: DriveFile[] };
+    details: { files: DriveFile[] } | null;
+    honors: { files: DriveFile[] } | null;
+  };
+}
+
+interface MatchStudent {
+  id: number;
+  full_name: string;
+  gender: string;
+}
+
+function formatBytes(bytes: number): string {
+  if (!bytes) return "—";
+  const mb = bytes / (1024 * 1024);
+  return mb >= 1 ? `${mb.toFixed(1)} MB` : `${Math.round(bytes / 1024)} KB`;
+}
+
+export default function PortalPage() {
+  const [loading, setLoading] = useState(true);
+  const [session, setSession] = useState<PortalSessionData | null>(null);
+  const [authTab, setAuthTab] = useState<"login" | "verify">("login");
+
+  // First-time activation login
+  const [accessCode, setAccessCode] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [loginPhone, setLoginPhone] = useState("");
+  const [loginError, setLoginError] = useState("");
+  const [loginBusy, setLoginBusy] = useState(false);
+
+  // Manual verification request + privacy autocomplete
+  const [batchName, setBatchName] = useState("");
+  const [major, setMajor] = useState("");
+  const [university, setUniversity] = useState("");
+  const [gradDate, setGradDate] = useState("2026-11-15");
+  const [submittedName, setSubmittedName] = useState("");
+  const [selectedStudentId, setSelectedStudentId] = useState<number | null>(null);
+  const [matches, setMatches] = useState<MatchStudent[]>([]);
+  const [universityId, setUniversityId] = useState("");
+  const [phone, setPhone] = useState("");
+  const [requestedDetails, setRequestedDetails] = useState(false);
+  const [requestedHonors, setRequestedHonors] = useState(false);
+  const [proofFile, setProofFile] = useState<File | null>(null);
+  const [proofPreview, setProofPreview] = useState<string | null>(null);
+  const [verifyBusy, setVerifyBusy] = useState(false);
+  const [verifyMsg, setVerifyMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  // Authenticated Vault state
+  const [folderTab, setFolderTab] = useState<"personal" | "details" | "honors">("personal");
+  const [mediaFilter, setMediaFilter] = useState<"all" | "photo" | "video">("all");
+  const [visibleCount, setVisibleCount] = useState(24);
+  const [lightbox, setLightbox] = useState<DriveFile | null>(null);
+  const [favorites, setFavorites] = useState<string[]>([]);
+  const [stars, setStars] = useState(5);
+  const [reviewComment, setReviewComment] = useState("");
+  const [toastMsg, setToastMsg] = useState("");
+
+  const showToast = (m: string) => {
+    setToastMsg(m);
+    setTimeout(() => setToastMsg(""), 3400);
+  };
+
+  const fetchSession = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetch("/api/portal/me", { cache: "no-store" });
+      if (res.ok) {
+        setSession((await res.json()) as PortalSessionData);
+      } else {
+        setSession(null);
+      }
+    } catch {
+      setSession(null);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void fetchSession();
+  }, [fetchSession]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setLightbox(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  // Privacy-first search (only queries API when >= 3 chars)
+  async function handleNameInput(val: string) {
+    setSubmittedName(val);
+    setSelectedStudentId(null);
+    if (val.trim().length < 3) {
+      setMatches([]);
+      return;
+    }
+    try {
+      const res = await fetch(`/api/portal/roster?q=${encodeURIComponent(val.trim())}`);
+      if (res.ok) {
+        const d = (await res.json()) as { students: MatchStudent[] };
+        setMatches(d.students);
+      }
+    } catch {
+      setMatches([]);
+    }
+  }
+
+  async function handleLogin(e: React.FormEvent) {
+    e.preventDefault();
+    setLoginError("");
+    setLoginBusy(true);
+    try {
+      const res = await fetch("/api/portal/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ accessCode, fullName, phone: loginPhone }),
+      });
+      const d = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setLoginError(d.error || "تعذر تسجيل الدخول.");
+      } else {
+        await fetchSession();
+        showToast("تم تفعيل رمزك وتأكيد هويتك بنجاح.");
+      }
+    } finally {
+      setLoginBusy(false);
+    }
+  }
+
+  async function handleLogout() {
+    await fetch("/api/portal/login", { method: "DELETE" });
+    setSession(null);
+    setFavorites([]);
+  }
+
+  async function handleVerifySubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setVerifyMsg(null);
+    setVerifyBusy(true);
+    try {
+      const fd = new FormData();
+      fd.append("archiveId", "1");
+      if (selectedStudentId) fd.append("studentId", String(selectedStudentId));
+      fd.append("submittedName", submittedName);
+      fd.append("batchName", batchName);
+      fd.append("major", major);
+      fd.append("university", university);
+      fd.append("gradDate", gradDate);
+      fd.append("universityId", universityId);
+      fd.append("phone", phone);
+      fd.append("requestedDetails", String(requestedDetails));
+      fd.append("requestedHonors", String(requestedHonors));
+      if (proofFile) fd.append("proofImage", proofFile);
+
+      const res = await fetch("/api/portal/verify", { method: "POST", body: fd });
+      const d = (await res.json()) as { message?: string; error?: string };
+      if (!res.ok) {
+        setVerifyMsg({ ok: false, text: d.error || "تعذر إرسال الطلب." });
+      } else {
+        setVerifyMsg({ ok: true, text: d.message || "تم إرسال طلب التوثيق بنجاح." });
+        setSubmittedName("");
+        setUniversityId("");
+        setPhone("");
+        setProofFile(null);
+        setProofPreview(null);
+        setMatches([]);
+      }
+    } finally {
+      setVerifyBusy(false);
+    }
+  }
+
+  async function submitFavorites() {
+    if (favorites.length === 0) return showToast("اختر صورة أو فيديو بالقلب أولاً.");
+    const res = await fetch("/api/portal/feedback", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ type: "favorites", files: favorites }),
+    });
+    const d = (await res.json()) as { message?: string; error?: string };
+    showToast(d.message || d.error || "تم الإرسال");
+  }
+
+  async function submitReview(e: React.FormEvent) {
+    e.preventDefault();
+    if (!reviewComment.trim()) return showToast("يرجى كتابة ملاحظتك أو رأيك.");
+    const res = await fetch("/api/portal/feedback", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ type: "review", stars, comment: reviewComment }),
+    });
+    const d = (await res.json()) as { message?: string; error?: string };
+    if (res.ok) setReviewComment("");
+    showToast(d.message || d.error || "تم إرسال التقييم");
+  }
+
+  async function requestSharedFolder(which: "details" | "honors") {
+    const res = await fetch("/api/portal/me", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        requestDetails: which === "details",
+        requestHonors: which === "honors",
+      }),
+    });
+    const d = (await res.json()) as { message?: string; error?: string };
+    showToast(d.message || d.error || "تم إرسال الطلب");
+  }
+
+  const currentFiles = useMemo(() => {
+    if (!session) return [];
+    const list =
+      folderTab === "personal"
+        ? session.folders.personal.files
+        : folderTab === "details"
+          ? session.folders.details?.files ?? []
+          : session.folders.honors?.files ?? [];
+
+    if (mediaFilter === "photo") return list.filter((f) => !f.isVideo);
+    if (mediaFilter === "video") return list.filter((f) => f.isVideo);
+    return list;
+  }, [session, folderTab, mediaFilter]);
+
+  return (
+    <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)]">
+      <Navbar solid />
+
+      <div className="relative overflow-hidden bg-[#000a19] pt-28 pb-12 text-white">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_80%_at_80%_20%,rgba(85,105,245,0.4),transparent_70%)]"
+        />
+        <div className="relative mx-auto max-w-[1280px] px-4 sm:px-8">
+          <div className="text-xs font-bold text-[#93a0f9]">بوابة العملاء</div>
+          <h1 className="mt-2 text-3xl font-extrabold sm:text-5xl">
+            أرشيفك الخاص <span className="text-[#93a0f9]">بأمان وخصوصية</span>
+          </h1>
+          <p className="mt-3 max-w-xl text-sm text-[#b9cbe6] sm:text-base">
+            فعّل رمزك لأول مرة بالاسم ورقم الهاتف، أو قدّم طلب توثيق يدوي ليصدر لك رمز الدخول.
+          </p>
+        </div>
+      </div>
+
+      <main id="main-content" className="mx-auto max-w-[1280px] px-4 py-10 sm:px-8">
+        {loading ? (
+          <p className="py-16 text-center text-sm text-[var(--muted-fg)]" aria-live="polite">
+            جارٍ تحميل بوابة الأرشيف…
+          </p>
+        ) : !session ? (
+          <div className="mx-auto max-w-4xl rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 shadow-sm sm:p-8">
+            <div className="mb-6 inline-flex flex-wrap gap-1 rounded-full bg-[var(--muted)] p-1">
+              <button
+                type="button"
+                onClick={() => setAuthTab("login")}
+                className={`rounded-full px-5 py-2.5 text-xs font-bold transition-colors sm:text-sm ${
+                  authTab === "login"
+                    ? "bg-[var(--primary)] text-white shadow-sm"
+                    : "text-[var(--muted-fg)]"
+                }`}
+              >
+                دخول برمز الوصول (تفعيل أول مرة)
+              </button>
+              <button
+                type="button"
+                onClick={() => setAuthTab("verify")}
+                className={`rounded-full px-5 py-2.5 text-xs font-bold transition-colors sm:text-sm ${
+                  authTab === "verify"
+                    ? "bg-[var(--primary)] text-white shadow-sm"
+                    : "text-[var(--muted-fg)]"
+                }`}
+              >
+                التحقق وطلب رمز (إدخال يدوي)
+              </button>
+            </div>
+
+            {authTab === "login" ? (
+              <form onSubmit={handleLogin} className="space-y-4">
+                <div className="rounded-xl bg-[var(--accent)] px-4 py-3 text-xs leading-relaxed text-[var(--accent-fg)] sm:text-sm">
+                  <strong>تأكيد الدخول لأول مرة:</strong> أدخل رمز الدخول الخاص بك مع اسمك الثلاثي
+                  أو الرباعي ورقم هاتفك لربط الرمز بحسابك بأمان.
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                  <div>
+                    <label htmlFor="pCode" className="mb-1.5 block text-xs font-bold">
+                      رمز الدخول
+                    </label>
+                    <input
+                      id="pCode"
+                      name="accessCode"
+                      type="text"
+                      dir="ltr"
+                      spellCheck={false}
+                      autoComplete="off"
+                      required
+                      value={accessCode}
+                      onChange={(e) => setAccessCode(e.target.value)}
+                      placeholder="PM-B101-..."
+                      className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 font-mono text-sm focus:border-[var(--primary)] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="pName" className="mb-1.5 block text-xs font-bold">
+                      الاسم الثلاثي أو الرباعي
+                    </label>
+                    <input
+                      id="pName"
+                      name="fullName"
+                      type="text"
+                      autoComplete="name"
+                      required
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      placeholder="أدخل اسمك الكامل…"
+                      className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 text-sm focus:border-[var(--primary)] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="pPhone" className="mb-1.5 block text-xs font-bold">
+                      رقم الهاتف (واتساب)
+                    </label>
+                    <input
+                      id="pPhone"
+                      name="phone"
+                      type="tel"
+                      inputMode="tel"
+                      dir="ltr"
+                      autoComplete="tel"
+                      required
+                      value={loginPhone}
+                      onChange={(e) => setLoginPhone(e.target.value)}
+                      placeholder="77xxxxxxx…"
+                      className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 font-mono text-sm focus:border-[var(--primary)] focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                {loginError && (
+                  <p role="alert" className="rounded-xl bg-red-500/10 px-4 py-2.5 text-xs font-semibold text-red-600">
+                    {loginError}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={loginBusy}
+                  className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[var(--primary)] text-sm font-bold text-white shadow-md transition-opacity disabled:opacity-60"
+                >
+                  <Lock className="h-4 w-4" aria-hidden="true" />
+                  <span>{loginBusy ? "جارٍ التحقق…" : "تأكيد الهوية وفتح الأرشيف ←"}</span>
+                </button>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--muted)] px-4 py-3 text-xs text-[var(--muted-fg)]">
+                  <span>لمعاينة بوابة خريج مفعّل مباشرة:</span>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const res = await fetch("/api/portal/demo");
+                      if (res.ok) {
+                        const d = (await res.json()) as { code: string; nameHint: string };
+                        setAccessCode(d.code);
+                        setFullName(d.nameHint);
+                        setLoginPhone("770112233");
+                      }
+                    }}
+                    className="font-bold text-[var(--primary)] hover:underline"
+                  >
+                    تعبئة بيانات المعاينة
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <form onSubmit={handleVerifySubmit} className="space-y-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="vBatch" className="mb-1.5 block text-xs font-bold">
+                      اسم الدفعة / المناسبة
+                    </label>
+                    <input
+                      id="vBatch"
+                      type="text"
+                      required
+                      value={batchName}
+                      onChange={(e) => setBatchName(e.target.value)}
+                      placeholder="مثال: دفعة علوم الحاسوب…"
+                      className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="vMajor" className="mb-1.5 block text-xs font-bold">
+                      التخصص / المجال
+                    </label>
+                    <input
+                      id="vMajor"
+                      type="text"
+                      required
+                      value={major}
+                      onChange={(e) => setMajor(e.target.value)}
+                      placeholder="مثال: علوم الحاسوب…"
+                      className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="vUni" className="mb-1.5 block text-xs font-bold">
+                      الجامعة / الجهة
+                    </label>
+                    <input
+                      id="vUni"
+                      type="text"
+                      required
+                      value={university}
+                      onChange={(e) => setUniversity(e.target.value)}
+                      placeholder="مثال: جامعة عدن…"
+                      className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="vDate" className="mb-1.5 block text-xs font-bold">
+                      تاريخ التخرج / المناسبة
+                    </label>
+                    <input
+                      id="vDate"
+                      type="date"
+                      required
+                      value={gradDate}
+                      onChange={(e) => setGradDate(e.target.value)}
+                      className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 text-sm"
+                    />
+                  </div>
+                </div>
+
+                {/* Privacy-first Graduate Name Search */}
+                <div className="relative">
+                  <label htmlFor="vGradName" className="mb-1.5 block text-xs font-bold">
+                    اسم الخريج الكامل{" "}
+                    <span className="font-normal text-[var(--primary)]">
+                      (لا تظهر الأسماء إلا بعد كتابة 3 أحرف مطابقة)
+                    </span>
+                  </label>
+                  <input
+                    id="vGradName"
+                    type="text"
+                    autoComplete="off"
+                    required
+                    value={submittedName}
+                    onChange={(e) => void handleNameInput(e.target.value)}
+                    placeholder="ابدأ بكتابة اسمك…"
+                    className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 text-sm"
+                  />
+                  {matches.length > 0 && (
+                    <div className="absolute inset-x-0 top-[calc(100%+4px)] z-20 overflow-hidden rounded-xl border border-[var(--primary)] bg-[var(--card)] shadow-xl">
+                      {matches.map((m) => (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => {
+                            setSubmittedName(m.full_name);
+                            setSelectedStudentId(m.id);
+                            setMatches([]);
+                          }}
+                          className="flex w-full items-center justify-between border-b border-[var(--border)] px-4 py-2.5 text-right text-sm hover:bg-[var(--accent)]"
+                        >
+                          <span>{m.full_name}</span>
+                          <span className="text-xs font-bold text-[var(--primary)]">مطابق</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="vUniId" className="mb-1.5 block text-xs font-bold">
+                      الرقم الجامعي
+                    </label>
+                    <input
+                      id="vUniId"
+                      type="text"
+                      dir="ltr"
+                      spellCheck={false}
+                      required
+                      value={universityId}
+                      onChange={(e) => setUniversityId(e.target.value)}
+                      placeholder="2022-CS-104…"
+                      className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 font-mono text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="vPhone" className="mb-1.5 block text-xs font-bold">
+                      رقم الجوال / واتساب
+                    </label>
+                    <input
+                      id="vPhone"
+                      type="tel"
+                      inputMode="tel"
+                      dir="ltr"
+                      required
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="77xxxxxxx…"
+                      className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 font-mono text-sm"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="vProof" className="mb-1.5 block text-xs font-bold">
+                    صورة البطاقة الجامعية أو إثبات الهوية
+                  </label>
+                  <label
+                    htmlFor="vProof"
+                    className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--surface-2)] p-5 text-center hover:border-[var(--primary)]"
+                  >
+                    {proofPreview ? (
+                      <img src={proofPreview} alt="معاينة الإثبات" width={160} height={100} className="h-24 w-auto rounded-lg object-cover" />
+                    ) : (
+                      <>
+                        <Upload className="h-5 w-5 text-[var(--primary)]" aria-hidden="true" />
+                        <span className="mt-1.5 text-xs text-[var(--muted-fg)]">
+                          اضغط لاختيار صورة البطاقة الجامعية (JPG / PNG)
+                        </span>
+                      </>
+                    )}
+                    <input
+                      id="vProof"
+                      type="file"
+                      accept="image/*,.pdf"
+                      className="sr-only"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0] ?? null;
+                        setProofFile(f);
+                        setProofPreview(f && f.type.startsWith("image/") ? URL.createObjectURL(f) : null);
+                      }}
+                    />
+                  </label>
+                </div>
+
+                <div className="flex flex-wrap gap-5 rounded-xl bg-[var(--muted)] px-4 py-3 text-xs font-semibold">
+                  <label className="flex cursor-pointer items-center gap-2">
+                    <input type="checkbox" checked={requestedDetails} onChange={(e) => setRequestedDetails(e.target.checked)} className="h-4 w-4 accent-[var(--primary)]" />
+                    <span>طلب صلاحية مجلد التفاصيل</span>
+                  </label>
+                  <label className="flex cursor-pointer items-center gap-2">
+                    <input type="checkbox" checked={requestedHonors} onChange={(e) => setRequestedHonors(e.target.checked)} className="h-4 w-4 accent-[var(--primary)]" />
+                    <span>طلب صلاحية تكريم عام ومشترك</span>
+                  </label>
+                </div>
+
+                {verifyMsg && (
+                  <p role="status" className={`rounded-xl px-4 py-3 text-xs font-semibold ${verifyMsg.ok ? "bg-emerald-500/15 text-emerald-700" : "bg-red-500/15 text-red-700"}`}>
+                    {verifyMsg.text}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={verifyBusy}
+                  className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[var(--primary)] text-sm font-bold text-white shadow-md disabled:opacity-60"
+                >
+                  <Send className="h-4 w-4" aria-hidden="true" />
+                  <span>{verifyBusy ? "جارٍ الإرسال…" : "إرسال طلب التوثيق ←"}</span>
+                </button>
+              </form>
+            )}
+          </div>
+        ) : (
+          /* AUTHENTICATED CLIENT VAULT */
+          <div className="space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 shadow-xs">
+              <div>
+                <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--success)]">
+                  <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                  <span>تم تأكيد الهوية وفتح الأرشيف</span>
+                </div>
+                <h2 className="mt-1 text-2xl font-extrabold">{session.student.full_name}</h2>
+                <p className="text-xs text-[var(--muted-fg)]">
+                  {session.archive.title} · <span className="font-mono">{session.student.access_code}</span>
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={submitFavorites}
+                  className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[var(--primary)] px-5 text-xs font-bold text-white"
+                >
+                  <Heart className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>إرسال المختارات للألبوم ({favorites.length})</span>
+                </button>
+                <a
+                  href={session.student.personalDriveUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--card)] px-4 text-xs font-bold"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>فتح في درايف</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[var(--border)] px-4 text-xs font-bold"
+                >
+                  <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>خروج</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Folder & Media Filter Tabs */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="inline-flex flex-wrap gap-1 rounded-full bg-[var(--muted)] p-1">
+                {[
+                  { id: "personal", label: "ملفاتي الخاصة", unlocked: true },
+                  { id: "details", label: "مجلد التفاصيل", unlocked: session.student.can_access_details },
+                  { id: "honors", label: "تكريم عام ومشترك", unlocked: session.student.can_access_honors },
+                ].map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => {
+                      setFolderTab(t.id as typeof folderTab);
+                      setVisibleCount(24);
+                    }}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold ${
+                      folderTab === t.id ? "bg-[var(--primary)] text-white" : "text-[var(--muted-fg)]"
+                    }`}
+                  >
+                    <span>{t.label}</span>
+                    {t.unlocked ? (
+                      <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    ) : (
+                      <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                  </button>
+                ))}
+              </div>
+
+              <div className="inline-flex gap-1 rounded-full bg-[var(--muted)] p-1">
+                {[
+                  { id: "all", label: "الكل" },
+                  { id: "photo", label: "صور" },
+                  { id: "video", label: "فيديو 4K" },
+                ].map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setMediaFilter(f.id as typeof mediaFilter)}
+                    className={`rounded-full px-4 py-2 text-xs font-bold ${
+                      mediaFilter === f.id ? "bg-[var(--primary)] text-white" : "text-[var(--muted-fg)]"
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Locked or Media Grid */}
+            {folderTab === "details" && !session.student.can_access_details ? (
+              <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-10 text-center">
+                <Lock className="mx-auto h-9 w-9 text-[var(--primary)]" aria-hidden="true" />
+                <h3 className="mt-3 text-lg font-bold">مجلد التفاصيل يتطلب صلاحية من الإدارة</h3>
+                <button
+                  type="button"
+                  onClick={() => void requestSharedFolder("details")}
+                  className="mt-4 inline-flex h-10 items-center rounded-full bg-[var(--primary)] px-6 text-xs font-bold text-white"
+                >
+                  طلب صلاحية مجلد التفاصيل
+                </button>
+              </div>
+            ) : folderTab === "honors" && !session.student.can_access_honors ? (
+              <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-10 text-center">
+                <Lock className="mx-auto h-9 w-9 text-[var(--primary)]" aria-hidden="true" />
+                <h3 className="mt-3 text-lg font-bold">مجلد تكريم عام ومشترك يتطلب صلاحية من الإدارة</h3>
+                <button
+                  type="button"
+                  onClick={() => void requestSharedFolder("honors")}
+                  className="mt-4 inline-flex h-10 items-center rounded-full bg-[var(--primary)] px-6 text-xs font-bold text-white"
+                >
+                  طلب صلاحية التكريم العام
+                </button>
+              </div>
+            ) : currentFiles.length === 0 ? (
+              <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-10 text-center">
+                <p className="text-sm text-[var(--muted-fg)]">
+                  لا توجد ملفات مخزنة محلياً لهذا الفلتر — يمكنك فتح المجلد مباشرة في Google Drive.
+                </p>
+                <a
+                  href={session.student.personalDriveUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-4 inline-flex h-10 items-center gap-2 rounded-full bg-[var(--primary)] px-6 text-xs font-bold text-white"
+                >
+                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                  <span>فتح في Google Drive</span>
+                </a>
+              </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {currentFiles.slice(0, visibleCount).map((file) => {
+                    const isFav = favorites.includes(file.name);
+                    return (
+                      <div key={file.fileId} className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] shadow-xs">
+                        <div className="relative aspect-[4/3] bg-black">
+                          <button
+                            type="button"
+                            onClick={() => setLightbox(file)}
+                            aria-label={`معاينة ${file.name}`}
+                            className="h-full w-full"
+                          >
+                            <img
+                              src={file.thumbnailUrl}
+                              alt={file.name}
+                              width={640}
+                              height={420}
+                              loading="lazy"
+                              onError={(e) => {
+                                (e.currentTarget as HTMLImageElement).src = "/portfolio/graduation-editorial.jpg";
+                              }}
+                              className="h-full w-full object-cover"
+                            />
+                          </button>
+                          {file.isVideo && (
+                            <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-black/75 px-2.5 py-1 text-[11px] font-bold text-white">
+                              <Video className="h-3 w-3" aria-hidden="true" />
+                              فيديو
+                            </span>
+                          )}
+                          <button
+                            type="button"
+                            aria-label={`إضافة ${file.name} للمفضلة`}
+                            onClick={() =>
+                              setFavorites((prev) =>
+                                prev.includes(file.name) ? prev.filter((x) => x !== file.name) : [...prev, file.name]
+                              )
+                            }
+                            className={`absolute top-2.5 left-2.5 inline-flex h-9 w-9 items-center justify-center rounded-full text-white transition-transform ${
+                              isFav ? "scale-110 bg-rose-600" : "bg-black/65 hover:bg-black/80"
+                            }`}
+                          >
+                            <Heart className="h-4 w-4" fill={isFav ? "currentColor" : "none"} aria-hidden="true" />
+                          </button>
+                        </div>
+                        <div className="flex items-center justify-between gap-2 p-3.5">
+                          <div className="min-w-0">
+                            <div className="truncate text-xs font-bold">{file.name}</div>
+                            <div className="font-mono text-[11px] text-[var(--muted-fg)]">
+                              {formatBytes(file.sizeBytes)}
+                            </div>
+                          </div>
+                          <a
+                            href={file.downloadUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={`تنزيل ${file.name}`}
+                            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border)] text-[var(--primary)] hover:bg-[var(--primary)] hover:text-white"
+                          >
+                            <Download className="h-4 w-4" aria-hidden="true" />
+                          </a>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+                {visibleCount < currentFiles.length && (
+                  <div className="text-center">
+                    <button
+                      type="button"
+                      onClick={() => setVisibleCount((c) => c + 24)}
+                      className="inline-flex h-10 items-center rounded-full border border-[var(--border)] bg-[var(--card)] px-6 text-xs font-bold"
+                    >
+                      تحميل المزيد ({currentFiles.length - visibleCount})
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+
+            {/* Service Rating & Feedback */}
+            <form onSubmit={submitReview} className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 shadow-xs">
+              <h3 className="text-lg font-bold">قيّم تجربتك مع فريق فوتوميديا</h3>
+              <div className="my-3 flex gap-1.5">
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    aria-label={`${n} نجوم`}
+                    onClick={() => setStars(n)}
+                    className={`p-1 ${n <= stars ? "text-amber-500" : "text-[var(--border-strong)]"}`}
+                  >
+                    <Star className="h-6 w-6" fill={n <= stars ? "currentColor" : "none"} aria-hidden="true" />
+                  </button>
+                ))}
+              </div>
+              <textarea
+                value={reviewComment}
+                onChange={(e) => setReviewComment(e.target.value)}
+                rows={3}
+                placeholder="اكتب رأيك أو ملاحظاتك حول التصوير وسرعة التسليم…"
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-3 text-sm"
+              />
+              <button
+                type="submit"
+                className="mt-3 inline-flex h-10 items-center rounded-full bg-[var(--primary)] px-6 text-xs font-bold text-white"
+              >
+                إرسال التقييم والملاحظات
+              </button>
+            </form>
+          </div>
+        )}
+      </main>
+
+      {/* Lightbox */}
+      {lightbox && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={lightbox.name}
+          onClick={() => setLightbox(null)}
+          className="fixed inset-0 z-50 grid place-items-center bg-black/85 p-4 backdrop-blur-sm overscroll-contain"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-4xl overflow-hidden rounded-2xl bg-[var(--card)] shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-3">
+              <span className="truncate text-sm font-bold">{lightbox.name}</span>
+              <div className="flex items-center gap-2">
+                <a
+                  href={lightbox.downloadUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--primary)] px-4 text-xs font-bold text-white"
+                >
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>تنزيل</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setLightbox(null)}
+                  aria-label="إغلاق"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border)]"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+            <div className="flex max-h-[75vh] items-center justify-center bg-black p-4">
+              {lightbox.isVideo ? (
+                <iframe src={lightbox.previewUrl} title={lightbox.name} className="h-[65vh] w-full border-0" allow="autoplay" />
+              ) : (
+                <img
+                  src={lightbox.thumbnailUrl}
+                  alt={lightbox.name}
+                  width={1200}
+                  height={800}
+                  onError={(e) => {
+                    (e.currentTarget as HTMLImageElement).src = "/portfolio/graduation-editorial.jpg";
+                  }}
+                  className="max-h-[70vh] w-auto object-contain"
+                />
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {toastMsg && (
+        <div role="status" aria-live="polite" className="fixed right-6 bottom-6 z-50 rounded-xl border border-[var(--primary)] bg-[#000a19] px-5 py-3 text-xs font-bold text-white shadow-xl">
+          {toastMsg}
+        </div>
+      )}
+    </div>
+  );
+}
