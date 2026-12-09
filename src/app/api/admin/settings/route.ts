@@ -25,6 +25,7 @@ export async function PUT(request: Request) {
       "instagram",
       "tagline",
       "primary_color",
+      "theme_json",
       "splash_enabled",
       "sections_json",
       "contacts_json",

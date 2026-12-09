@@ -9,6 +9,98 @@ export async function GET() {
     return NextResponse.json({ authenticated: false }, { status: 401 });
   }
 
+  // Fictional Demo Preview response with local sample images only (no real student data!)
+  if (session.studentId === -1 || session.code === "PM-DEMO-2026") {
+    const demoPersonal = [
+      {
+        fileId: "demo-1",
+        name: "صورة معاينة — لحظة التخرج (1).jpg",
+        mimeType: "image/jpeg",
+        sizeBytes: 1420000,
+        modifiedTime: null,
+        thumbnailUrl: "/portfolio/graduation-editorial.jpg",
+        previewUrl: "/portfolio/graduation-editorial.jpg",
+        downloadUrl: "/portfolio/graduation-editorial.jpg",
+        isVideo: false,
+      },
+      {
+        fileId: "demo-2",
+        name: "صورة معاينة — عدسة سينمائية (2).jpg",
+        mimeType: "image/jpeg",
+        sizeBytes: 1650000,
+        modifiedTime: null,
+        thumbnailUrl: "/portfolio/hero-cinema.jpg",
+        previewUrl: "/portfolio/hero-cinema.jpg",
+        downloadUrl: "/portfolio/hero-cinema.jpg",
+        isVideo: false,
+      },
+      {
+        fileId: "demo-3",
+        name: "صورة معاينة — بورتريه استوديو (3).jpg",
+        mimeType: "image/jpeg",
+        sizeBytes: 1210000,
+        modifiedTime: null,
+        thumbnailUrl: "/portfolio/commercial-studio.jpg",
+        previewUrl: "/portfolio/commercial-studio.jpg",
+        downloadUrl: "/portfolio/commercial-studio.jpg",
+        isVideo: false,
+      },
+    ];
+    const demoDetails = [
+      {
+        fileId: "demo-d1",
+        name: "تفاصيل معاينة — أجواء الحفل (1).jpg",
+        mimeType: "image/jpeg",
+        sizeBytes: 1580000,
+        modifiedTime: null,
+        thumbnailUrl: "/portfolio/event-documentary.jpg",
+        previewUrl: "/portfolio/event-documentary.jpg",
+        downloadUrl: "/portfolio/event-documentary.jpg",
+        isVideo: false,
+      },
+      {
+        fileId: "demo-d2",
+        name: "تفاصيل معاينة — المسرح والإضاءة (2).jpg",
+        mimeType: "image/jpeg",
+        sizeBytes: 1490000,
+        modifiedTime: null,
+        thumbnailUrl: "/portfolio/graduation-editorial.jpg",
+        previewUrl: "/portfolio/graduation-editorial.jpg",
+        downloadUrl: "/portfolio/graduation-editorial.jpg",
+        isVideo: false,
+      },
+    ];
+    return NextResponse.json({
+      authenticated: true,
+      isDemo: true,
+      student: {
+        id: -1,
+        full_name: "خريج تجريبي للمعاينة",
+        gender: "boys",
+        access_code: "PM-DEMO-2026",
+        university_id: "DEMO-0000",
+        phone: "770000000",
+        verified: true,
+        can_access_details: true,
+        can_access_honors: false,
+        personalDriveUrl: "#",
+      },
+      archive: {
+        id: -1,
+        title: "أرشيف معاينة افتراضي — بيانات وصور غير حقيقية",
+        event_date: "2026-01-01",
+        location: "عدن",
+        detailsDriveUrl: null,
+        honorsDriveUrl: null,
+      },
+      folders: {
+        personal: { folderId: "demo", source: "cache", files: demoPersonal },
+        details: { folderId: "demo-details", source: "cache", files: demoDetails },
+        honors: null,
+      },
+    });
+  }
+
   const student = await queryOne<StudentRecord>("SELECT * FROM students WHERE id = ?", [
     session.studentId,
   ]);
@@ -82,6 +174,13 @@ export async function POST(request: Request) {
   const session = await getStudentSession();
   if (!session) {
     return NextResponse.json({ error: "يجب تسجيل الدخول أولاً." }, { status: 401 });
+  }
+
+  if (session.studentId === -1 || session.code === "PM-DEMO-2026") {
+    return NextResponse.json({
+      ok: true,
+      message: "وضع المعاينة الافتراضي: تم اختبار طلب الصلاحية بنجاح (لا يتم حفظ بيانات تجريبية).",
+    });
   }
 
   const body = (await request.json()) as {

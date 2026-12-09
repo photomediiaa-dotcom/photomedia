@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Alexandria, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { getSiteSettings } from "@/lib/db";
+import { buildThemeCss, DEFAULT_THEME_CONFIG, normalizeThemeConfig } from "@/lib/theme";
 
 const alexandria = Alexandria({
   subsets: ["arabic", "latin"],
@@ -21,9 +22,6 @@ export const metadata: Metadata = {
   title: "فوتوميديا | Photomedia — الرئيسية",
   description:
     "فريق فوتوميديا للإنتاج السينمائي، التصوير الفوتوغرافي، تغطية حفلات التخرج والأعراس، وأرشيف العملاء السحابي الآمن في عدن.",
-  icons: {
-    icon: "/brand/photomedia-logo.png",
-  },
 };
 
 export const viewport: Viewport = {
@@ -35,10 +33,11 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  let primaryColor = "#5569f5";
+  let themeCss = buildThemeCss(DEFAULT_THEME_CONFIG);
   try {
     const s = await getSiteSettings();
-    if (s.primary_color) primaryColor = s.primary_color;
+    const cfg = normalizeThemeConfig(s.theme_json, s.primary_color);
+    themeCss = buildThemeCss(cfg);
   } catch {
     // fallback default
   }
@@ -49,8 +48,10 @@ export default async function RootLayout({
       dir="rtl"
       data-theme="light"
       className={`${alexandria.variable} ${jetbrainsMono.variable}`}
-      style={{ ["--primary" as string]: primaryColor }}
     >
+      <head>
+        <style id="pm-custom-theme" dangerouslySetInnerHTML={{ __html: themeCss }} />
+      </head>
       <body className="min-h-screen antialiased">
         <a
           href="#main-content"

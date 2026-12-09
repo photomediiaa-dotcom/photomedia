@@ -40,6 +40,25 @@ export async function POST(request: Request) {
       );
     }
 
+    // Special isolated fictional Demo Preview account (zero real student data)
+    if (code === "PM-DEMO-2026") {
+      const token = createSignedToken({
+        studentId: -1,
+        archiveId: -1,
+        code: "PM-DEMO-2026",
+        demoName: fullName,
+        iat: Date.now(),
+      });
+      const response = NextResponse.json({ ok: true, demo: true });
+      response.cookies.set(STUDENT_COOKIE, token, {
+        httpOnly: true,
+        sameSite: "lax",
+        path: "/",
+        maxAge: 60 * 60 * 6,
+      });
+      return response;
+    }
+
     const student = await queryOne<StudentRecord>(
       "SELECT * FROM students WHERE UPPER(access_code) = ?",
       [code]

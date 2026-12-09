@@ -12,6 +12,13 @@ export async function POST(request: Request) {
       files?: string[];
     };
 
+    if (session && (session.studentId === -1 || session.code === "PM-DEMO-2026")) {
+      return NextResponse.json({
+        ok: true,
+        message: "وضع المعاينة الافتراضي: تم اختبار الإرسال بنجاح (لا يتم حفظ بيانات تجريبية في قاعدة البيانات).",
+      });
+    }
+
     let studentName = "عميل فوتوميديا";
     let archiveTitle = "أرشيف فوتوميديا";
     let studentId: number | null = null;

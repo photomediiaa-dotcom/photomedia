@@ -401,21 +401,25 @@ export default function PortalPage() {
                 </button>
 
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--muted)] px-4 py-3 text-xs text-[var(--muted-fg)]">
-                  <span>لمعاينة بوابة خريج مفعّل مباشرة:</span>
+                  <span>لمعاينة شكل بوابة الأرشيف ببيانات وصور افتراضية:</span>
                   <button
                     type="button"
                     onClick={async () => {
                       const res = await fetch("/api/portal/demo");
                       if (res.ok) {
-                        const d = (await res.json()) as { code: string; nameHint: string };
+                        const d = (await res.json()) as {
+                          code: string;
+                          nameHint: string;
+                          phoneHint?: string;
+                        };
                         setAccessCode(d.code);
                         setFullName(d.nameHint);
-                        setLoginPhone("770112233");
+                        setLoginPhone(d.phoneHint || "770000000");
                       }
                     }}
                     className="font-bold text-[var(--primary)] hover:underline"
                   >
-                    تعبئة بيانات المعاينة
+                    تعبئة بيانات المعاينة الافتراضية
                   </button>
                 </div>
               </form>
@@ -636,15 +640,17 @@ export default function PortalPage() {
                   <Heart className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>إرسال المختارات للألبوم ({favorites.length})</span>
                 </button>
-                <a
-                  href={session.student.personalDriveUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--card)] px-4 text-xs font-bold"
-                >
-                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>فتح في درايف</span>
-                </a>
+                {session.student.personalDriveUrl && session.student.personalDriveUrl !== "#" && (
+                  <a
+                    href={session.student.personalDriveUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--card)] px-4 text-xs font-bold"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>فتح في درايف</span>
+                  </a>
+                )}
                 <button
                   type="button"
                   onClick={handleLogout}
@@ -733,17 +739,21 @@ export default function PortalPage() {
             ) : currentFiles.length === 0 ? (
               <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-10 text-center">
                 <p className="text-sm text-[var(--muted-fg)]">
-                  لا توجد ملفات مخزنة محلياً لهذا الفلتر — يمكنك فتح المجلد مباشرة في Google Drive.
+                  {session.student.personalDriveUrl && session.student.personalDriveUrl !== "#"
+                    ? "لا توجد ملفات مخزنة محلياً لهذا الفلتر — يمكنك فتح المجلد مباشرة في Google Drive."
+                    : "لا توجد ملفات لهذا الفلتر في وضع المعاينة الافتراضي."}
                 </p>
-                <a
-                  href={session.student.personalDriveUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-4 inline-flex h-10 items-center gap-2 rounded-full bg-[var(--primary)] px-6 text-xs font-bold text-white"
-                >
-                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                  <span>فتح في Google Drive</span>
-                </a>
+                {session.student.personalDriveUrl && session.student.personalDriveUrl !== "#" && (
+                  <a
+                    href={session.student.personalDriveUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-4 inline-flex h-10 items-center gap-2 rounded-full bg-[var(--primary)] px-6 text-xs font-bold text-white"
+                  >
+                    <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                    <span>فتح في Google Drive</span>
+                  </a>
+                )}
               </div>
             ) : (
               <>

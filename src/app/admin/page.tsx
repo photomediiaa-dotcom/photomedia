@@ -13,18 +13,28 @@ import {
   Lock,
   LogOut,
   MessageCircle,
+  Moon,
   Palette,
   QrCode,
   RefreshCw,
+  RotateCcw,
   Save,
   Search,
   ShieldCheck,
   Sliders,
   Star,
+  Sun,
   UserCheck,
   XCircle,
 } from "lucide-react";
 import { Navbar, type NavSectionItem } from "@/components/Navbar";
+import {
+  buildThemeCss,
+  DEFAULT_THEME_CONFIG,
+  normalizeThemeConfig,
+  type DualThemeConfig,
+  type ThemePalette,
+} from "@/lib/theme";
 
 interface AdminStudent {
   id: number;
@@ -117,12 +127,36 @@ export default function AdminPage() {
 
   // CMS Settings
   const [splashEnabled, setSplashEnabled] = useState(true);
-  const [primaryColor, setPrimaryColor] = useState("#5569f5");
+  const [themeConfig, setThemeConfig] = useState<DualThemeConfig>(DEFAULT_THEME_CONFIG);
   const [sections, setSections] = useState<NavSectionItem[]>([]);
   const [contacts, setContacts] = useState<ContactItem[]>([]);
   const [newCLabel, setNewCLabel] = useState("");
   const [newCValue, setNewCValue] = useState("");
   const [newCUrl, setNewCUrl] = useState("");
+
+  const applyThemePreview = useCallback((next: DualThemeConfig) => {
+    setThemeConfig(next);
+    if (typeof document === "undefined") return;
+    document.documentElement.style.removeProperty("--primary");
+    let tag = document.getElementById("pm-custom-theme") as HTMLStyleElement | null;
+    if (!tag) {
+      tag = document.createElement("style");
+      tag.id = "pm-custom-theme";
+      document.head.appendChild(tag);
+    }
+    tag.textContent = buildThemeCss(next);
+  }, []);
+
+  const updateThemeField = (mode: "light" | "dark", key: keyof ThemePalette, value: string) => {
+    const next: DualThemeConfig = {
+      ...themeConfig,
+      [mode]: {
+        ...themeConfig[mode],
+        [key]: value,
+      },
+    };
+    applyThemePreview(next);
+  };
 
   // Students filters & QR
   const [query, setQuery] = useState("");
@@ -161,7 +195,7 @@ export default function AdminPage() {
     if (setRes.ok) {
       const st = ((await setRes.json()) as { settings: Record<string, string> }).settings;
       setSplashEnabled(st.splash_enabled !== "0");
-      if (st.primary_color) setPrimaryColor(st.primary_color);
+      setThemeConfig(normalizeThemeConfig(st.theme_json, st.primary_color));
       try {
         if (st.sections_json) setSections(JSON.parse(st.sections_json));
         if (st.contacts_json) setContacts(JSON.parse(st.contacts_json));
@@ -398,9 +432,6 @@ export default function AdminPage() {
                 <span>{authBusy ? "جارٍ الدخول…" : "فتح لوحة التحكم"}</span>
               </button>
             </form>
-            <p className="mt-4 rounded-xl bg-[var(--muted)] px-3.5 py-2.5 text-xs text-[var(--muted-fg)]">
-              كلمة المرور الافتراضية: <code className="font-mono font-bold text-[var(--primary)]">photomedia2026</code>
-            </p>
           </div>
         ) : (
           <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
@@ -834,28 +865,143 @@ export default function AdminPage() {
               {/* TAB 5: COLORS & DYNAMIC CONTACTS */}
               {tab === "theme" && (
                 <div className="space-y-6">
-                  <h2 className="text-xl font-extrabold">ألوان الهوية وقنوات التواصل</h2>
-                  <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[var(--border)] bg-[var(--muted)] p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <div className="text-sm font-bold">اللون الرئيسي للموقع</div>
-                      <div className="text-xs text-[var(--muted-fg)]">
-                        مقترح بالم ميديا: <code>#5569f5</code> · نحاسي فوتوميديا: <code>#d96b14</code>
-                      </div>
+                      <h2 className="text-xl font-extrabold">ألوان الهوية وقنوات التواصل</h2>
+                      <p className="mt-1 text-xs text-[var(--muted-fg)]">
+                        تحكم كامل بجميع ألوان النمط الفاتح والنمط الداكن (اللون الرئيسي، الخلفية، البطاقات، النصوص، وإطارات الحقول) مع معاينة فورية.
+                      </p>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <button type="button" onClick={() => { setPrimaryColor("#5569f5"); document.documentElement.style.setProperty("--primary", "#5569f5"); }} className="h-8 w-8 rounded-full bg-[#5569f5]" aria-label="أزرق بالم ميديا" />
-                      <button type="button" onClick={() => { setPrimaryColor("#d96b14"); document.documentElement.style.setProperty("--primary", "#d96b14"); }} className="h-8 w-8 rounded-full bg-[#d96b14]" aria-label="نحاسي فوتوميديا" />
-                      <input
-                        type="color"
-                        value={primaryColor}
-                        aria-label="اختر لوناً مخصصاً"
-                        onChange={(e) => {
-                          setPrimaryColor(e.target.value);
-                          document.documentElement.style.setProperty("--primary", e.target.value);
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          applyThemePreview(DEFAULT_THEME_CONFIG);
+                          showToast("تمت معاينة ألوان بالم ميديا الافتراضية.");
                         }}
-                        className="h-9 w-12 cursor-pointer rounded border-0 bg-transparent"
-                      />
+                        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--card)] px-3.5 text-xs font-bold"
+                      >
+                        <span className="h-3 w-3 rounded-full bg-[#5569f5]" />
+                        <span>بالم ميديا</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          applyThemePreview({
+                            light: {
+                              ...DEFAULT_THEME_CONFIG.light,
+                              primary: "#d96b14",
+                            },
+                            dark: {
+                              ...DEFAULT_THEME_CONFIG.dark,
+                              primary: "#e87e28",
+                            },
+                          });
+                          showToast("تمت معاينة هوية فوتوميديا النحاسية.");
+                        }}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--card)] px-3.5 text-xs font-bold"
+                      >
+                        <span className="h-3 w-3 rounded-full bg-[#d96b14]" />
+                        <span>فوتوميديا نحاسي</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          applyThemePreview(DEFAULT_THEME_CONFIG);
+                          showToast("تمت استعادة الألوان الافتراضية (اضغط حفظ للتثبيت).");
+                        }}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--muted)] px-3.5 text-xs font-bold"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>استعادة الافتراضي</span>
+                      </button>
                     </div>
+                  </div>
+
+                  {/* Dual Theme Palette Controls: Light & Dark */}
+                  <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                    {(
+                      [
+                        {
+                          mode: "light" as const,
+                          title: "ألوان النمط الفاتح (Light Mode)",
+                          icon: Sun,
+                          badge: "النهاري",
+                        },
+                        {
+                          mode: "dark" as const,
+                          title: "ألوان النمط الداكن (Dark Mode)",
+                          icon: Moon,
+                          badge: "الليلي",
+                        },
+                      ] as const
+                    ).map((panel) => {
+                      const ModeIcon = panel.icon;
+                      const palette = themeConfig[panel.mode];
+                      const fields: { key: keyof ThemePalette; label: string; hint: string }[] = [
+                        { key: "primary", label: "اللون الرئيسي للأزرار والهوية", hint: "--primary" },
+                        { key: "background", label: "لون خلفية الواجهة", hint: "--background" },
+                        { key: "card", label: "لون خلفية البطاقات والقوائم", hint: "--card" },
+                        { key: "foreground", label: "لون النصوص الأساسي", hint: "--foreground" },
+                        { key: "mutedFg", label: "لون النصوص الثانوية والوصف", hint: "--muted-fg" },
+                        { key: "border", label: "لون إطارات النصوص والحدود", hint: "--border" },
+                        { key: "surface2", label: "لون خلفية حقول الإدخال", hint: "--surface-2" },
+                      ];
+                      return (
+                        <div
+                          key={panel.mode}
+                          className="rounded-2xl border border-[var(--border)] bg-[var(--muted)] p-4"
+                        >
+                          <div className="mb-3 flex items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
+                            <div className="flex items-center gap-2">
+                              <ModeIcon className="h-4 w-4 text-[var(--primary)]" aria-hidden="true" />
+                              <h3 className="text-sm font-extrabold">{panel.title}</h3>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                document.documentElement.setAttribute("data-theme", panel.mode);
+                                localStorage.setItem("pm_theme", panel.mode);
+                              }}
+                              className="rounded-full border border-[var(--border)] bg-[var(--card)] px-3 py-1 text-[11px] font-bold hover:border-[var(--primary)]"
+                            >
+                              معاينة النمط {panel.badge}
+                            </button>
+                          </div>
+
+                          <div className="space-y-2.5">
+                            {fields.map((f) => (
+                              <div
+                                key={f.key}
+                                className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 py-2"
+                              >
+                                <div className="min-w-0">
+                                  <div className="text-xs font-bold">{f.label}</div>
+                                  <div className="font-mono text-[10px] text-[var(--muted-fg)]" dir="ltr">
+                                    {f.hint}
+                                  </div>
+                                </div>
+                                <div className="flex shrink-0 items-center gap-2">
+                                  <code
+                                    dir="ltr"
+                                    className="rounded bg-[var(--muted)] px-2 py-0.5 font-mono text-[11px] font-bold"
+                                  >
+                                    {palette[f.key]}
+                                  </code>
+                                  <input
+                                    type="color"
+                                    value={palette[f.key]}
+                                    aria-label={`${panel.title} - ${f.label}`}
+                                    onChange={(e) => updateThemeField(panel.mode, f.key, e.target.value)}
+                                    className="h-8 w-10 cursor-pointer rounded border border-[var(--border)] bg-transparent p-0.5"
+                                  />
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
 
                   <div>
@@ -897,7 +1043,16 @@ export default function AdminPage() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => void saveCmsSettings({ primary_color: primaryColor, contacts_json: contacts })}
+                        onClick={() =>
+                          void saveCmsSettings(
+                            {
+                              primary_color: themeConfig.light.primary,
+                              theme_json: themeConfig,
+                              contacts_json: contacts,
+                            },
+                            "تم حفظ ألوان النمط الفاتح والداكن وقنوات التواصل بنجاح."
+                          )
+                        }
                         className="inline-flex items-center gap-1.5 rounded-full bg-[var(--primary)] px-6 py-2 text-xs font-bold text-white"
                       >
                         <Save className="h-3.5 w-3.5" aria-hidden="true" />
