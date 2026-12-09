@@ -13,7 +13,30 @@ export interface DualThemeConfig {
   dark: ThemePalette;
 }
 
-export const DEFAULT_THEME_CONFIG: DualThemeConfig = {
+// Default: Photomedia Brand Identity (Burnt Copper Aperture + Warm Alabaster / Cinema Obsidian)
+export const PHOTOMEDIA_THEME_CONFIG: DualThemeConfig = {
+  light: {
+    primary: "#c85d0e",
+    background: "#fbf9f6",
+    card: "#ffffff",
+    foreground: "#171412",
+    mutedFg: "#665d56",
+    border: "#e8dfd6",
+    surface2: "#f5f0ea",
+  },
+  dark: {
+    primary: "#e87a24",
+    background: "#0b0b0d",
+    card: "#141418",
+    foreground: "#f7f4f0",
+    mutedFg: "#a59c94",
+    border: "#2a2522",
+    surface2: "#1a191e",
+  },
+};
+
+// Secondary Preset: Palm Media Classic (Indigo + Deep Broadcast Navy)
+export const PALM_MEDIA_THEME_CONFIG: DualThemeConfig = {
   light: {
     primary: "#5569f5",
     background: "#f8f8f8",
@@ -34,16 +57,23 @@ export const DEFAULT_THEME_CONFIG: DualThemeConfig = {
   },
 };
 
+export const DEFAULT_THEME_CONFIG: DualThemeConfig = PHOTOMEDIA_THEME_CONFIG;
+
 const SAFE_HEX = /^#[0-9a-fA-F]{6}$/;
 function safeColor(val: unknown, fallback: string): string {
   return typeof val === "string" && SAFE_HEX.test(val.trim()) ? val.trim() : fallback;
 }
 
 export function normalizeThemeConfig(raw?: string, fallbackPrimary?: string): DualThemeConfig {
+  const useFallbackPrimary =
+    typeof fallbackPrimary === "string" &&
+    SAFE_HEX.test(fallbackPrimary.trim()) &&
+    fallbackPrimary.trim().toLowerCase() !== "#5569f5";
+
   const base: DualThemeConfig = {
     light: {
       ...DEFAULT_THEME_CONFIG.light,
-      primary: safeColor(fallbackPrimary, DEFAULT_THEME_CONFIG.light.primary),
+      primary: useFallbackPrimary ? fallbackPrimary.trim() : DEFAULT_THEME_CONFIG.light.primary,
     },
     dark: { ...DEFAULT_THEME_CONFIG.dark },
   };
@@ -80,20 +110,30 @@ export function buildThemeCss(cfg: DualThemeConfig): string {
   return `
 :root {
   --primary: ${cfg.light.primary};
+  --primary-dark: color-mix(in srgb, ${cfg.light.primary} 82%, #000000);
+  --accent: color-mix(in srgb, ${cfg.light.primary} 11%, transparent);
+  --accent-fg: color-mix(in srgb, ${cfg.light.primary} 84%, #000000);
   --background: ${cfg.light.background};
   --card: ${cfg.light.card};
   --foreground: ${cfg.light.foreground};
+  --muted: color-mix(in srgb, ${cfg.light.background} 65%, ${cfg.light.border});
   --muted-fg: ${cfg.light.mutedFg};
   --border: ${cfg.light.border};
+  --border-strong: color-mix(in srgb, ${cfg.light.border} 72%, ${cfg.light.foreground});
   --surface-2: ${cfg.light.surface2};
 }
 html[data-theme="dark"] {
   --primary: ${cfg.dark.primary};
+  --primary-dark: color-mix(in srgb, ${cfg.dark.primary} 82%, #000000);
+  --accent: color-mix(in srgb, ${cfg.dark.primary} 16%, transparent);
+  --accent-fg: color-mix(in srgb, ${cfg.dark.primary} 40%, #ffffff);
   --background: ${cfg.dark.background};
   --card: ${cfg.dark.card};
   --foreground: ${cfg.dark.foreground};
+  --muted: color-mix(in srgb, ${cfg.dark.card} 82%, ${cfg.dark.border});
   --muted-fg: ${cfg.dark.mutedFg};
   --border: ${cfg.dark.border};
+  --border-strong: color-mix(in srgb, ${cfg.dark.border} 65%, ${cfg.dark.foreground});
   --surface-2: ${cfg.dark.surface2};
 }
 `.trim();

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowUp, Pause, Play } from "lucide-react";
+import { ArrowUp, Pause, Play, Volume2, VolumeX } from "lucide-react";
 import { Navbar, type NavSectionItem } from "./Navbar";
 
 export interface ContactItem {
@@ -146,7 +146,10 @@ export function HomeClient({
 }: HomeClientProps) {
   const router = useRouter();
   const [showSplash, setShowSplash] = useState(splashEnabled);
-  const [splashCam, setSplashCam] = useState(0);
+  const [splashExiting, setSplashExiting] = useState(false);
+  const [splashMuted, setSplashMuted] = useState(true);
+  const [splashProgress, setSplashProgress] = useState(0);
+  const introVideoRef = useRef<HTMLVideoElement>(null);
   const [scrollPct, setScrollPct] = useState(0);
   const [showTop, setShowTop] = useState(false);
   const [tc, setTc] = useState("00:00:02:14");
@@ -199,15 +202,25 @@ export function HomeClient({
     };
   }, []);
 
-  // Splash multiviewer auto-dismiss & cam switch
+  const dismissSplash = () => {
+    if (splashExiting) return;
+    setSplashExiting(true);
+    setTimeout(() => setShowSplash(false), 550);
+  };
+
+  // Cinema Logo Intro Video Splash: safety fallback + Escape key to skip
   useEffect(() => {
     if (!showSplash) return;
-    const camInt = setInterval(() => setSplashCam((c) => (c + 1) % 6), 850);
-    const hideTimer = setTimeout(() => setShowSplash(false), 4000);
-    return () => {
-      clearInterval(camInt);
-      clearTimeout(hideTimer);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") dismissSplash();
     };
+    window.addEventListener("keydown", onKey);
+    const safetyTimer = setTimeout(() => dismissSplash(), 10500);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      clearTimeout(safetyTimer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showSplash]);
 
   // Live broadcast timecode
@@ -289,66 +302,94 @@ export function HomeClient({
         />
       </div>
 
-      {/* 0. OPENING MULTIVIEWER BROADCAST SPLASH */}
+      {/* 0. CINEMATIC LOGO INTRO VIDEO SPLASH */}
       {showSplash && (
         <div
           ref={splashRef}
           role="dialog"
           aria-modal="true"
-          aria-label="افتتاح الموقع"
-          className="fixed inset-0 z-[200] grid place-items-center bg-[#00060f] p-4 text-white"
+          aria-label="إنترو شعار فوتوميديا"
+          className={`fixed inset-0 z-[200] flex items-center justify-center overflow-hidden bg-[#050507] text-white transition-all duration-500 ${
+            splashExiting ? "pointer-events-none scale-105 opacity-0" : "opacity-100"
+          }`}
         >
-          <div className="relative w-full max-w-[820px] rounded-[20px] border-2 border-[var(--primary)] bg-[#04101f] p-4 shadow-2xl">
-            <div className="mb-3 flex items-center justify-between border-b border-white/15 pb-3 font-mono text-xs" dir="ltr">
-              <span className="inline-flex items-center gap-2 rounded-full border border-red-500/50 bg-red-500/20 px-3 py-1 font-sans text-xs font-bold text-red-200">
-                <span className="anim-blink inline-block h-2 w-2 rounded-full bg-[#ef4444]" />
-                ON AIR · ADEN
-              </span>
-              <span>{tc} · 4K 25P</span>
-            </div>
-            <div className="relative grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {[IM.a, IM.b, IM.c, IM.d, IM.b, IM.a].map((src, idx) => (
+          {/* Ambient Copper Glow */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(65%_55%_at_50%_50%,rgba(232,122,36,0.16),transparent_70%)]"
+          />
+
+          {/* Cinema Video Stage */}
+          <div className="relative h-full w-full max-w-[1440px] flex items-center justify-center px-3 py-14 sm:px-8">
+            <div className="relative w-full max-h-[82vh] aspect-video overflow-hidden rounded-2xl border border-white/10 bg-black shadow-[0_24px_90px_rgba(0,0,0,0.85)]">
+              <video
+                ref={introVideoRef}
+                src="/brand/intro.mp4"
+                autoPlay
+                muted={splashMuted}
+                playsInline
+                preload="auto"
+                onTimeUpdate={(e) => {
+                  const v = e.currentTarget;
+                  if (v.duration > 0) {
+                    setSplashProgress(Math.min(100, (v.currentTime / v.duration) * 100));
+                  }
+                }}
+                onEnded={dismissSplash}
+                onError={dismissSplash}
+                className="h-full w-full object-contain bg-black"
+              />
+
+              {/* Subtle Viewfinder Corner Ticks */}
+              <span aria-hidden="true" className="pointer-events-none absolute top-3.5 right-3.5 h-4 w-4 border-t-2 border-r-2 border-[var(--primary)]/80" />
+              <span aria-hidden="true" className="pointer-events-none absolute top-3.5 left-3.5 h-4 w-4 border-t-2 border-l-2 border-[var(--primary)]/80" />
+              <span aria-hidden="true" className="pointer-events-none absolute bottom-3.5 right-3.5 h-4 w-4 border-b-2 border-r-2 border-[var(--primary)]/80" />
+              <span aria-hidden="true" className="pointer-events-none absolute bottom-3.5 left-3.5 h-4 w-4 border-b-2 border-l-2 border-[var(--primary)]/80" />
+
+              {/* Bottom Video Progress Bar */}
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1 bg-white/10">
                 <div
-                  key={idx}
-                  className={`relative aspect-[16/10] overflow-hidden rounded-lg border-2 transition-colors ${
-                    idx === splashCam
-                      ? "border-[#ef4444]"
-                      : idx === (splashCam + 1) % 6
-                        ? "border-[#22c55e]"
-                        : "border-white/10"
-                  }`}
-                >
-                  <img
-                    src={src}
-                    alt=""
-                    width={400}
-                    height={250}
-                    className="h-full w-full object-cover opacity-80"
-                  />
-                  <span className="absolute right-1.5 bottom-1.5 rounded bg-black/75 px-1.5 py-0.5 font-mono text-[10px]" dir="ltr">
-                    CAM {idx + 1}
-                  </span>
-                </div>
-              ))}
-              <div className="absolute inset-0 m-auto flex h-fit w-fit flex-col items-center gap-2.5 rounded-2xl border border-white/20 bg-black/85 px-6 py-5 text-center backdrop-blur-md">
-                <div className="rounded-full border border-white/15 bg-[#000a19] px-4 py-1.5">
-                  <img
-                    src="/brand/photomedia-logo.png"
-                    alt="فوتوميديا"
-                    width={100}
-                    height={30}
-                    className="h-7 w-auto"
-                  />
-                </div>
-                <strong className="text-sm">على الهواء من عدن</strong>
-                <button
-                  type="button"
-                  onClick={() => setShowSplash(false)}
-                  className="anim-halo rounded-full bg-[#ef4444] px-6 py-2 font-mono text-xs font-bold tracking-widest text-white transition-transform hover:scale-105"
-                >
-                  TAKE
-                </button>
+                  className="h-full bg-[var(--primary)] transition-all duration-150"
+                  style={{ width: `${splashProgress}%` }}
+                />
               </div>
+            </div>
+          </div>
+
+          {/* Top Bar: Studio Badge & Audio/Skip Controls */}
+          <div className="absolute inset-x-0 top-0 flex items-center justify-between px-5 py-4 sm:px-8">
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/60 px-3.5 py-1.5 text-[11px] font-bold tracking-wide text-white/90 backdrop-blur-md">
+              <span className="h-2 w-2 rounded-full bg-[var(--primary)]" />
+              <span>PHOTOMEDIA · ADEN</span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                aria-label={splashMuted ? "تشغيل الصوت" : "كتم الصوت"}
+                onClick={() => {
+                  const next = !splashMuted;
+                  setSplashMuted(next);
+                  if (introVideoRef.current) {
+                    introVideoRef.current.muted = next;
+                  }
+                }}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-black/60 text-white backdrop-blur-md transition-colors hover:border-[var(--primary)]"
+              >
+                {splashMuted ? (
+                  <VolumeX className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Volume2 className="h-4 w-4" aria-hidden="true" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={dismissSplash}
+                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/20 bg-black/65 px-4 text-xs font-bold text-white backdrop-blur-md transition-colors hover:border-[var(--primary)] hover:bg-[var(--primary)]"
+              >
+                <span>تخطي الإنترو</span>
+                <span aria-hidden="true">←</span>
+              </button>
             </div>
           </div>
         </div>

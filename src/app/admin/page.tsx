@@ -32,6 +32,8 @@ import {
   buildThemeCss,
   DEFAULT_THEME_CONFIG,
   normalizeThemeConfig,
+  PALM_MEDIA_THEME_CONFIG,
+  PHOTOMEDIA_THEME_CONFIG,
   type DualThemeConfig,
   type ThemePalette,
 } from "@/lib/theme";
@@ -475,7 +477,7 @@ export default function AdminPage() {
 
                   <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--primary)]/30 bg-[var(--accent)] p-4">
                     <div>
-                      <div className="text-sm font-bold">الواجهة الافتتاحية التلفزيونية (Multiviewer Splash)</div>
+                      <div className="text-sm font-bold">الواجهة الافتتاحية — إنترو شعار فوتوميديا بالفيديو</div>
                       <div className="text-xs text-[var(--muted-fg)]">
                         {splashEnabled
                           ? "مفعّلة — تظهر عند فتح الصفحة الرئيسية"
@@ -876,8 +878,19 @@ export default function AdminPage() {
                       <button
                         type="button"
                         onClick={() => {
-                          applyThemePreview(DEFAULT_THEME_CONFIG);
-                          showToast("تمت معاينة ألوان بالم ميديا الافتراضية.");
+                          applyThemePreview(PHOTOMEDIA_THEME_CONFIG);
+                          showToast("تمت معاينة نمط هوية شعار فوتوميديا (الفاتح والداكن).");
+                        }}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--card)] px-3.5 text-xs font-bold"
+                      >
+                        <span className="h-3 w-3 rounded-full bg-[#c85d0e]" />
+                        <span>هوية فوتوميديا</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          applyThemePreview(PALM_MEDIA_THEME_CONFIG);
+                          showToast("تمت معاينة نمط بالم ميديا الكلاسيكي.");
                         }}
                         className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--card)] px-3.5 text-xs font-bold"
                       >
@@ -887,28 +900,8 @@ export default function AdminPage() {
                       <button
                         type="button"
                         onClick={() => {
-                          applyThemePreview({
-                            light: {
-                              ...DEFAULT_THEME_CONFIG.light,
-                              primary: "#d96b14",
-                            },
-                            dark: {
-                              ...DEFAULT_THEME_CONFIG.dark,
-                              primary: "#e87e28",
-                            },
-                          });
-                          showToast("تمت معاينة هوية فوتوميديا النحاسية.");
-                        }}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--card)] px-3.5 text-xs font-bold"
-                      >
-                        <span className="h-3 w-3 rounded-full bg-[#d96b14]" />
-                        <span>فوتوميديا نحاسي</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
                           applyThemePreview(DEFAULT_THEME_CONFIG);
-                          showToast("تمت استعادة الألوان الافتراضية (اضغط حفظ للتثبيت).");
+                          showToast("تمت استعادة ألوان هوية فوتوميديا الافتراضية (اضغط حفظ للتثبيت).");
                         }}
                         className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--muted)] px-3.5 text-xs font-bold"
                       >

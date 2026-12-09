@@ -279,7 +279,7 @@ async function initSchemaAndSeed() {
     ["city", "عدن، اليمن"],
     ["whatsapp", "770697976"],
     ["instagram", "https://www.instagram.com/hassanfilmmaker/"],
-    ["primary_color", "#5569f5"],
+    ["primary_color", "#c85d0e"],
     ["splash_enabled", "1"],
     ["sections_json", JSON.stringify(DEFAULT_SECTIONS)],
     ["contacts_json", JSON.stringify(DEFAULT_CONTACTS)],
