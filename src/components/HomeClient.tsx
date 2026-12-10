@@ -74,12 +74,12 @@ const HERO_SHOTS = [
 ];
 
 const WORKS = [
-  { title: "حفل تخرج علوم الحاسوب", sub: "جامعة عدن — كلية الحاسب الآلي", img: IM.b },
-  { title: "فيلم وثائقي تعريفي 4K", sub: "إخراج وتلوين سينمائي — فوتوميديا", img: IM.a },
-  { title: "حملة منتجات وعطور فاخرة", sub: "إنتاج تجاري وإضاءة استوديو", img: IM.c },
-  { title: "مؤتمر وفعاليات عدن", sub: "تغطية متعددة الكاميرات + أرشيف", img: IM.d },
-  { title: "تغطية أعراس ومناسبات", sub: "خصوصية قصوى + رمز عائلي", img: IM.d },
-  { title: "ريلز التخرج 4K", sub: "محتوى عمودي سريع لمنصات التواصل", img: IM.b },
+  { title: "حفل تخرج علوم الحاسوب", sub: "جامعة عدن — كلية الحاسب الآلي", img: "/portfolio/services/graduations.jpg" },
+  { title: "تغطية الفعاليات والمناسبات", sub: "إخراج ميداني متعدد الكاميرات — عدن", img: "/portfolio/services/events.jpg" },
+  { title: "أعراس ومناسبات فاخرة", sub: "خصوصية قصوى + أرشيف خاص للعائلة", img: "/portfolio/services/weddings.jpg" },
+  { title: "برامج سوشل ميديا ومقابلات", sub: "استوديو بث وتلفزيون وإضاءة سينمائية", img: "/portfolio/services/tv-interviews.jpg" },
+  { title: "توثيق المشاريع الميدانية", sub: "توثيق احترافي لمراحل تنفيذ المشاريع", img: "/portfolio/services/projects.jpg" },
+  { title: "إعلانات تجارية ومنتجات", sub: "إنتاج تجاري وإضاءة استوديو 4K", img: "/portfolio/services/commercials.jpg" },
 ];
 
 const SERVICES_3D: {
@@ -92,67 +92,125 @@ const SERVICES_3D: {
 }[] = [
   {
     id: "cinema-camera",
-    title: "الإنتاج السينمائي",
-    tag: "4K CINEMA",
-    desc: "كاميرات وعدسات سينمائية للأفلام الوثائقية والتعريفية.",
+    title: "خدمات إنتاج الفيديو",
+    tag: "4K VIDEO",
+    desc: "إنتاج وإخراج سينمائي وتلوين احترافي للأفلام والتقارير.",
     img: "/3d/cinema-camera.jpg",
-    nleIndex: 4,
+    nleIndex: 10,
   },
   {
     id: "graduation-cap",
-    title: "حفلات التخرج",
+    title: "حفلات تخرج",
     tag: "GRADUATION",
     desc: "تغطية متكاملة مع مجلد ورمز دخول خاص لكل خريج.",
     img: "/3d/graduation-cap.jpg",
-    nleIndex: 0,
+    nleIndex: 2,
   },
   {
     id: "wedding-rings",
-    title: "الأعراس والمناسبات",
+    title: "أعراس",
     tag: "WEDDINGS",
-    desc: "تصوير فاخر بخصوصية قصوى وأرشفة آمنة للعائلة.",
+    desc: "تصوير فاخر للأعراس بخصوصية قصوى وأرشفة آمنة للعائلة.",
     img: "/3d/wedding-rings.jpg",
     nleIndex: 1,
   },
   {
     id: "commercial-clapper",
-    title: "الإعلانات والتجاري",
+    title: "إعلانات تجارية",
     tag: "COMMERCIAL",
-    desc: "إخراج إعلانات ومنتجات بإضاءة استوديو احترافية.",
+    desc: "إخراج إعلانات تجارية وإدارة حملات إعلانية متكاملة.",
     img: "/3d/commercial-clapper.jpg",
-    nleIndex: 3,
+    nleIndex: 6,
   },
   {
     id: "aerial-drone",
-    title: "التصوير الجوي",
-    tag: "AERIAL 4K",
-    desc: "لقطات درون سينمائية تمنح فعاليتك بُعداً استثنائياً.",
+    title: "توثيق المشاريع",
+    tag: "PROJECTS",
+    desc: "توثيق ميداني وجوي لمراحل المشاريع والفعاليات الكبرى.",
     img: "/3d/aerial-drone.jpg",
     nleIndex: 7,
   },
   {
     id: "cloud-vault",
-    title: "الأرشفة السحابية",
-    tag: "CLOUD VAULT",
-    desc: "تسليم سحابي منظم عبر بوابة عملاء ورموز QR.",
+    title: "تغطية الفعاليات والأرشفة",
+    tag: "EVENTS & VAULT",
+    desc: "تغطية شاملة مع تسليم سحابي منظم عبر بوابة العملاء.",
     img: "/3d/cloud-vault.jpg",
-    nleIndex: 10,
+    nleIndex: 0,
   },
 ];
 
 const NLE_SERVICES = [
-  { name: "حفلات التخرج", desc: "توثيق كامل مع مجلد مستقل لكل خريج برمز دخول خاص.", img: IM.b },
-  { name: "الأعراس والمناسبات", desc: "أرشفة بخصوصية قصوى ورمز منفصل للضيوف.", img: IM.d },
-  { name: "المؤتمرات والفعاليات", desc: "تغطية متعددة الكاميرات ومجلد صحفي سريع.", img: IM.d },
-  { name: "التصوير التجاري", desc: "إضاءة وتكوينات للحملات والمتاجر الإلكترونية.", img: IM.c },
-  { name: "الأفلام الوثائقية", desc: "تصوير وتلوين سينمائي بدقة 4K وهندسة صوت.", img: IM.a },
-  { name: "تصوير المنتجات", desc: "صور منتجات بخلفيات ومقاسات جاهزة للنشر.", img: IM.c },
-  { name: "الريلز والسوشيال", desc: "مقاطع عمودية سريعة بإيقاع بصري جذّاب.", img: IM.b },
-  { name: "التصوير الجوي", desc: "لقطات درون جوية تضيف بعداً للمشهد.", img: IM.a },
-  { name: "المونتاج والتلوين", desc: "معالجة لونية سينمائية تحكي القصة بإيقاع.", img: IM.a },
-  { name: "الألبومات والطباعة", desc: "اختيار الصور المفضلة مباشرة للطباعة الفاخرة.", img: IM.b },
-  { name: "الأرشفة السحابية", desc: "تسليم عبر رموز دخول وبطاقات QR مرتبطة بدرايف.", img: IM.a },
-  { name: "استوديو التصوير", desc: "جلسات بورتريه ومنتجات داخل استوديو مجهّز.", img: IM.c },
+  {
+    name: "تغطية الفعاليات والمناسبات",
+    desc: "تغطية احترافية شاملة للفعاليات الكبرى والمناسبات الخاصة والعامة بعدة كاميرات وأرشيف منظم.",
+    img: "/portfolio/services/events.jpg",
+  },
+  {
+    name: "أعراس",
+    desc: "توثيق فاخر لحفلات الزفاف بأسلوب سينمائي راقٍ وخصوصية قصوى مع رمز دخول عائلي خاص.",
+    img: "/portfolio/services/weddings.jpg",
+  },
+  {
+    name: "حفلات تخرج",
+    desc: "تغطية كاملة لدفع التخرج مع مجلد ورمز دخول مستقل لكل خريج وصلاحيات للتفاصيل والتكريم العام.",
+    img: "/portfolio/services/graduations.jpg",
+  },
+  {
+    name: "مؤتمرات",
+    desc: "تصوير وتوثيق المؤتمرات والملتقيات الرسمية مع تغطية متعددة الزوايا وتسليم إعلامي سريع.",
+    img: "/portfolio/services/conferences.jpg",
+  },
+  {
+    name: "ورش",
+    desc: "توثيق الورش التدريبية والدورات التفاعلية بلقطات احترافية تبرز التفاعل والمحتوى التدريبي.",
+    img: "/portfolio/services/workshops.jpg",
+  },
+  {
+    name: "افتتاحات",
+    desc: "تغطية افتتاحات الشركات والمشاريع والمحلات بأسلوب بصري جذّاب يعزز انطلاقة العلامة التجارية.",
+    img: "/portfolio/services/openings.jpg",
+  },
+  {
+    name: "إعلانات تجارية",
+    desc: "تصوير وإخراج إعلانات تجارية ومنتجات بإضاءة استوديو احترافية ترفع قيمة علامتك ومبيعاتك.",
+    img: "/portfolio/services/commercials.jpg",
+  },
+  {
+    name: "توثيق المشاريع",
+    desc: "توثيق بصري دقيق لمراحل تنفيذ المشاريع الميدانية والهندسية والتنموية بأعلى معايير الجودة.",
+    img: "/portfolio/services/projects.jpg",
+  },
+  {
+    name: "برامج سوشل ميديا وتلفزيون ومقابلات",
+    desc: "إنتاج وتصوير برامج البودكاست والمقابلات التلفزيونية ومحتوى السوشل ميديا بإعداد صوتي وبصري متكامل.",
+    img: "/portfolio/services/tv-interviews.jpg",
+  },
+  {
+    name: "إدارة الحملات الإعلانية",
+    desc: "تخطيط وتنفيذ وإدارة الحملات الإعلانية الرقمية المموّلة للوصول الدقيق للجمهور المستهدف.",
+    img: "/portfolio/services/campaigns.jpg",
+  },
+  {
+    name: "خدمات إنتاج الفيديو",
+    desc: "إنتاج الفيديو المتكامل من الفكرة والسيناريو والتصوير بدقة 4K حتى المونتاج والتلوين السينمائي.",
+    img: "/portfolio/services/video-production.jpg",
+  },
+  {
+    name: "خدمات الموشن جرافيك",
+    desc: "تصميم وتحريك فيديوهات موشن جرافيك إبداعية وشعارات متحركة تشرح خدماتك بأسلوب مشوّق.",
+    img: "/portfolio/services/motion-graphics.jpg",
+  },
+  {
+    name: "خدمات الإنتاج الصوتي",
+    desc: "تسجيل وهندسة الصوت والتعليق الصوتي والمؤثرات السمعية بجودة بث احترافية داخل الاستوديو.",
+    img: "/portfolio/services/audio-production.jpg",
+  },
+  {
+    name: "خدمات التصميم الجرافيكي",
+    desc: "تصميم الهويات البصرية والمنشورات الإعلانية والمطبوعات بلمسة فنية متناسقة مع هوية مشروعك.",
+    img: "/portfolio/services/graphic-design.jpg",
+  },
 ];
 
 const PIPELINE = [
@@ -786,7 +844,7 @@ export function HomeClient({
                   <span>00:15</span>
                   <span>00:19</span>
                 </div>
-                <div className="relative mt-2.5 grid grid-cols-6 gap-1.5 sm:grid-cols-12">
+                <div className="relative mt-2.5 grid grid-cols-7 gap-1.5">
                   {NLE_SERVICES.map((s, idx) => (
                     <button
                       key={s.name}
