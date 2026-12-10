@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowUp, Pause, Play, Volume2, VolumeX } from "lucide-react";
 import { Navbar, type NavSectionItem } from "./Navbar";
 import { Tilt3DCard } from "./Tilt3DCard";
+import { InteractiveModel3D, type ModelPresetId } from "./InteractiveModel3D";
 
 export interface ContactItem {
   label: string;
@@ -81,8 +82,16 @@ const WORKS = [
   { title: "ريلز التخرج 4K", sub: "محتوى عمودي سريع لمنصات التواصل", img: IM.b },
 ];
 
-const SERVICES_3D = [
+const SERVICES_3D: {
+  id: ModelPresetId;
+  title: string;
+  tag: string;
+  desc: string;
+  img: string;
+  nleIndex: number;
+}[] = [
   {
+    id: "cinema-camera",
     title: "الإنتاج السينمائي",
     tag: "4K CINEMA",
     desc: "كاميرات وعدسات سينمائية للأفلام الوثائقية والتعريفية.",
@@ -90,6 +99,7 @@ const SERVICES_3D = [
     nleIndex: 4,
   },
   {
+    id: "graduation-cap",
     title: "حفلات التخرج",
     tag: "GRADUATION",
     desc: "تغطية متكاملة مع مجلد ورمز دخول خاص لكل خريج.",
@@ -97,6 +107,7 @@ const SERVICES_3D = [
     nleIndex: 0,
   },
   {
+    id: "wedding-rings",
     title: "الأعراس والمناسبات",
     tag: "WEDDINGS",
     desc: "تصوير فاخر بخصوصية قصوى وأرشفة آمنة للعائلة.",
@@ -104,6 +115,7 @@ const SERVICES_3D = [
     nleIndex: 1,
   },
   {
+    id: "commercial-clapper",
     title: "الإعلانات والتجاري",
     tag: "COMMERCIAL",
     desc: "إخراج إعلانات ومنتجات بإضاءة استوديو احترافية.",
@@ -111,6 +123,7 @@ const SERVICES_3D = [
     nleIndex: 3,
   },
   {
+    id: "aerial-drone",
     title: "التصوير الجوي",
     tag: "AERIAL 4K",
     desc: "لقطات درون سينمائية تمنح فعاليتك بُعداً استثنائياً.",
@@ -118,6 +131,7 @@ const SERVICES_3D = [
     nleIndex: 7,
   },
   {
+    id: "cloud-vault",
     title: "الأرشفة السحابية",
     tag: "CLOUD VAULT",
     desc: "تسليم سحابي منظم عبر بوابة عملاء ورموز QR.",
@@ -208,6 +222,7 @@ export function HomeClient({
   const [svcIdx, setSvcIdx] = useState(0);
   const [svcProg, setSvcProg] = useState(0);
   const [svcPaused, setSvcPaused] = useState(false);
+  const [active3dId, setActive3dId] = useState<ModelPresetId>("cinema-camera");
 
   const [flowIdx, setFlowIdx] = useState(0);
   const [flowPaused, setFlowPaused] = useState(false);
@@ -664,15 +679,27 @@ export function HomeClient({
                 </div>
               </div>
 
+              {/* Interactive 360° Real 3D WebGL / GLB Stage */}
+              <div className="mb-6">
+                <InteractiveModel3D
+                  preset={active3dId}
+                  title={
+                    SERVICES_3D.find((x) => x.id === active3dId)?.title || "المجسّم التفاعلي 3D"
+                  }
+                  subtitle="اسحب بالماوس لتدوير المجسّم 360° — أو اضغط «معاينة GLB» لتجربة أي مجسّم صدّرته من Cinema 4D فوراً."
+                />
+              </div>
+
               {/* Hyper-Realistic 3D Services Showcase */}
               <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {SERVICES_3D.map((item) => {
-                  const isActive = svcIdx === item.nleIndex;
+                  const isActive = active3dId === item.id;
                   return (
                     <Tilt3DCard
                       key={item.title}
                       active={isActive}
                       onClick={() => {
+                        setActive3dId(item.id);
                         setSvcIdx(item.nleIndex);
                         setSvcProg(0);
                       }}
