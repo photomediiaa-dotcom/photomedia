@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowUp, Pause, Play, Volume2, VolumeX } from "lucide-react";
 import { Navbar, type NavSectionItem } from "./Navbar";
+import { Tilt3DCard } from "./Tilt3DCard";
 
 export interface ContactItem {
   label: string;
@@ -78,6 +79,51 @@ const WORKS = [
   { title: "مؤتمر وفعاليات عدن", sub: "تغطية متعددة الكاميرات + أرشيف", img: IM.d },
   { title: "تغطية أعراس ومناسبات", sub: "خصوصية قصوى + رمز عائلي", img: IM.d },
   { title: "ريلز التخرج 4K", sub: "محتوى عمودي سريع لمنصات التواصل", img: IM.b },
+];
+
+const SERVICES_3D = [
+  {
+    title: "الإنتاج السينمائي",
+    tag: "4K CINEMA",
+    desc: "كاميرات وعدسات سينمائية للأفلام الوثائقية والتعريفية.",
+    img: "/3d/cinema-camera.jpg",
+    nleIndex: 4,
+  },
+  {
+    title: "حفلات التخرج",
+    tag: "GRADUATION",
+    desc: "تغطية متكاملة مع مجلد ورمز دخول خاص لكل خريج.",
+    img: "/3d/graduation-cap.jpg",
+    nleIndex: 0,
+  },
+  {
+    title: "الأعراس والمناسبات",
+    tag: "WEDDINGS",
+    desc: "تصوير فاخر بخصوصية قصوى وأرشفة آمنة للعائلة.",
+    img: "/3d/wedding-rings.jpg",
+    nleIndex: 1,
+  },
+  {
+    title: "الإعلانات والتجاري",
+    tag: "COMMERCIAL",
+    desc: "إخراج إعلانات ومنتجات بإضاءة استوديو احترافية.",
+    img: "/3d/commercial-clapper.jpg",
+    nleIndex: 3,
+  },
+  {
+    title: "التصوير الجوي",
+    tag: "AERIAL 4K",
+    desc: "لقطات درون سينمائية تمنح فعاليتك بُعداً استثنائياً.",
+    img: "/3d/aerial-drone.jpg",
+    nleIndex: 7,
+  },
+  {
+    title: "الأرشفة السحابية",
+    tag: "CLOUD VAULT",
+    desc: "تسليم سحابي منظم عبر بوابة عملاء ورموز QR.",
+    img: "/3d/cloud-vault.jpg",
+    nleIndex: 10,
+  },
 ];
 
 const NLE_SERVICES = [
@@ -618,6 +664,45 @@ export function HomeClient({
                 </div>
               </div>
 
+              {/* Hyper-Realistic 3D Services Showcase */}
+              <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {SERVICES_3D.map((item) => {
+                  const isActive = svcIdx === item.nleIndex;
+                  return (
+                    <Tilt3DCard
+                      key={item.title}
+                      active={isActive}
+                      onClick={() => {
+                        setSvcIdx(item.nleIndex);
+                        setSvcProg(0);
+                      }}
+                      className="group cursor-pointer rounded-2xl border border-[var(--border)] bg-[#0b0b0d] text-white shadow-md"
+                    >
+                      <div className="relative aspect-[16/11] overflow-hidden bg-[#0b0b0d]">
+                        <img
+                          src={item.img}
+                          alt={item.title}
+                          width={512}
+                          height={512}
+                          loading="lazy"
+                          className="h-full w-full object-contain p-2 transition-transform duration-500 group-hover:scale-105"
+                        />
+                        <span
+                          dir="ltr"
+                          className="absolute top-3 left-3 rounded-full border border-white/15 bg-black/65 px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-[var(--primary)] backdrop-blur-md"
+                        >
+                          {item.tag}
+                        </span>
+                      </div>
+                      <div className="border-t border-white/10 bg-[#121216] p-4">
+                        <h3 className="text-base font-extrabold text-white">{item.title}</h3>
+                        <p className="mt-1 text-xs leading-relaxed text-[#a59c94]">{item.desc}</p>
+                      </div>
+                    </Tilt3DCard>
+                  );
+                })}
+              </div>
+
               <div className="mb-4 flex gap-2 overflow-x-auto pb-2">
                 {NLE_SERVICES.map((s, idx) => (
                   <button
@@ -1013,16 +1098,21 @@ export function HomeClient({
                     </div>
                   </div>
                   <div className="relative flex items-center justify-center py-4 lg:col-span-5">
-                    <div aria-hidden="true" className="anim-spin-slow absolute h-64 w-64 rounded-full border-2 border-dashed border-[var(--border-strong)]" />
-                    <div className="anim-float relative w-64 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-xl">
-                      <div className="mb-2 text-xs font-bold">مجلدي الخاص</div>
-                      <div className="grid grid-cols-2 gap-1.5">
-                        <img src={IM.b} alt="" width={120} height={90} className="aspect-[4/3] rounded-lg object-cover" />
-                        <img src={IM.a} alt="" width={120} height={90} className="aspect-[4/3] rounded-lg object-cover" />
-                        <img src={IM.d} alt="" width={120} height={90} className="aspect-[4/3] rounded-lg object-cover" />
-                        <img src={IM.c} alt="" width={120} height={90} className="aspect-[4/3] rounded-lg object-cover" />
+                    <div aria-hidden="true" className="anim-spin-slow absolute h-72 w-72 rounded-full border-2 border-dashed border-[var(--primary)]/35" />
+                    <Tilt3DCard className="anim-float relative w-64 rounded-2xl border border-[var(--primary)]/30 bg-[#0b0b0d] p-3 shadow-2xl">
+                      <img
+                        src="/3d/cloud-vault.jpg"
+                        alt="أرشيف فوتوميديا السحابي الآمن"
+                        width={400}
+                        height={400}
+                        loading="lazy"
+                        className="aspect-square w-full rounded-xl object-contain bg-[#0b0b0d]"
+                      />
+                      <div className="mt-2 flex items-center justify-between px-1 text-[11px] font-bold text-white">
+                        <span>أرشيفك الخاص المشفّر</span>
+                        <span className="font-mono text-[var(--primary)]" dir="ltr">4K VAULT</span>
                       </div>
-                    </div>
+                    </Tilt3DCard>
                   </div>
                 </div>
               </div>
