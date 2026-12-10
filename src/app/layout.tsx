@@ -3,6 +3,7 @@ import { Alexandria, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { getSiteSettings } from "@/lib/db";
 import { buildThemeCss, DEFAULT_THEME_CONFIG, normalizeThemeConfig } from "@/lib/theme";
+import { LanguageProvider } from "@/components/LanguageProvider";
 
 const alexandria = Alexandria({
   subsets: ["arabic", "latin"],
@@ -25,7 +26,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#5569f5",
+  themeColor: "#c85d0e",
 };
 
 export default async function RootLayout({
@@ -59,7 +60,7 @@ export default async function RootLayout({
         >
           الانتقال إلى المحتوى الرئيسي
         </a>
-        {children}
+        <LanguageProvider>{children}</LanguageProvider>
       </body>
     </html>
   );

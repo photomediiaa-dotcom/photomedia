@@ -6,6 +6,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { RotateCw, Upload } from "lucide-react";
+import { useLang } from "./LanguageProvider";
 
 export type ModelPresetId =
   | "cinema-camera"
@@ -20,6 +21,7 @@ interface InteractiveModel3DProps {
   title: string;
   subtitle?: string;
   glbPath?: string;
+  scrollAngle?: number;
   className?: string;
 }
 
@@ -238,8 +240,10 @@ export function InteractiveModel3D({
   title,
   subtitle,
   glbPath,
+  scrollAngle = 0,
   className = "",
 }: InteractiveModel3DProps) {
+  const { isEn } = useLang();
   const mountRef = useRef<HTMLDivElement>(null);
   const [customUrl, setCustomUrl] = useState<string | null>(null);
   const [customName, setCustomName] = useState<string | null>(null);
@@ -247,6 +251,8 @@ export function InteractiveModel3D({
   const [autoRotate, setAutoRotate] = useState(true);
   const autoRotateRef = useRef(true);
   autoRotateRef.current = autoRotate;
+  const scrollAngleRef = useRef(0);
+  scrollAngleRef.current = scrollAngle;
 
   useEffect(() => {
     setCustomUrl(null);
@@ -358,6 +364,10 @@ export function InteractiveModel3D({
       rafId = requestAnimationFrame(animate);
       const delta = clock.getDelta();
       if (mixer) mixer.update(delta);
+      // Smoothly follow scroll-driven rotation + gentle floating bob
+      const targetY = scrollAngleRef.current;
+      rootGroup.rotation.y += (targetY - rootGroup.rotation.y) * 0.1;
+      rootGroup.position.y = Math.sin(performance.now() * 0.0018) * 0.06;
       controls.autoRotate = autoRotateRef.current;
       controls.update();
       renderer.render(scene, camera);
@@ -422,12 +432,12 @@ export function InteractiveModel3D({
             }`}
           >
             <RotateCw className="h-3 w-3" aria-hidden="true" />
-            <span>دوران تلقائي</span>
+            <span>{isEn ? "Auto Spin" : "دوران تلقائي"}</span>
           </button>
 
           <label className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border border-white/20 bg-white/10 px-2.5 text-[11px] font-bold text-white transition-colors hover:border-[var(--primary)]">
             <Upload className="h-3 w-3 text-[var(--primary)]" aria-hidden="true" />
-            <span>معاينة GLB</span>
+            <span>{isEn ? "Load GLB" : "معاينة GLB"}</span>
             <input
               type="file"
               accept=".glb,.gltf"
@@ -453,7 +463,12 @@ export function InteractiveModel3D({
 
       {/* Bottom Interactive Hint */}
       <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-black/45 px-4 py-2 text-[11px] text-[#a59c94]">
-        <span>{subtitle || "اسحب بالماوس أو بإصبعك لتدوير المجسّم 360°، واستخدم عجلة الماوس للتقريب."}</span>
+        <span>
+          {subtitle ||
+            (isEn
+              ? "Drag with mouse or finger to rotate 360° · Scroll or pinch to zoom."
+              : "اسحب بالماوس أو بإصبعك لتدوير المجسّم 360°، واستخدم عجلة الماوس للتقريب.")}
+        </span>
         <span className="font-mono text-[10px] text-white/60" dir="ltr">
           WebGL · glTF 2.0 (.glb) Ready
         </span>

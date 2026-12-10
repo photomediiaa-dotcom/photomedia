@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Menu, Moon, Sun, X } from "lucide-react";
+import { Globe, Menu, Moon, Sun, X } from "lucide-react";
+import { useLang } from "./LanguageProvider";
 
 export interface NavSectionItem {
   id: string;
@@ -24,7 +25,17 @@ const FALLBACK_SECTIONS: NavSectionItem[] = [
   { id: "contact", navLabel: "تواصل", visible: true },
 ];
 
+const EN_NAV_MAP: Record<string, string> = {
+  hero: "Home",
+  works: "Works",
+  services: "Services",
+  studio: "Studio",
+  story: "About",
+  contact: "Contact",
+};
+
 export function Navbar({ solid = false, sections = FALLBACK_SECTIONS }: NavbarProps) {
+  const { lang, toggleLang, isEn } = useLang();
   const [scrolled, setScrolled] = useState(solid);
   const [dark, setDark] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -86,7 +97,7 @@ export function Navbar({ solid = false, sections = FALLBACK_SECTIONS }: NavbarPr
               href={`/#${item.id}`}
               className="rounded-xl px-3.5 py-2 text-sm font-medium opacity-85 transition-opacity hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
             >
-              {item.navLabel}
+              {isEn ? EN_NAV_MAP[item.id] || item.navLabel : item.navLabel}
             </Link>
           ))}
         </nav>
@@ -96,12 +107,21 @@ export function Navbar({ solid = false, sections = FALLBACK_SECTIONS }: NavbarPr
             href="/portal"
             className="inline-flex h-10 items-center justify-center rounded-full bg-[var(--primary)] px-4 text-xs font-bold text-white shadow-md transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:px-5 sm:text-sm"
           >
-            بوابة العملاء
+            {isEn ? "Client Portal" : "بوابة العملاء"}
           </Link>
           <button
             type="button"
+            onClick={toggleLang}
+            aria-label={isEn ? "Switch to Arabic" : "التبديل إلى الإنجليزية"}
+            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-current/25 px-3 text-xs font-bold transition-colors hover:border-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+          >
+            <Globe className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{lang === "ar" ? "EN" : "عربي"}</span>
+          </button>
+          <button
+            type="button"
             onClick={toggleTheme}
-            aria-label={dark ? "تفعيل الوضع النهاري" : "تفعيل الوضع الليلي"}
+            aria-label={dark ? (isEn ? "Switch to light mode" : "تفعيل الوضع النهاري") : (isEn ? "Switch to dark mode" : "تفعيل الوضع الليلي")}
             className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-current/25 transition-colors hover:border-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
           >
             {dark ? (
@@ -136,7 +156,7 @@ export function Navbar({ solid = false, sections = FALLBACK_SECTIONS }: NavbarPr
                 onClick={() => setMenuOpen(false)}
                 className="flex h-11 items-center rounded-xl px-3 text-sm font-semibold hover:bg-[var(--muted)]"
               >
-                {item.navLabel}
+                {isEn ? EN_NAV_MAP[item.id] || item.navLabel : item.navLabel}
               </Link>
             ))}
           </nav>

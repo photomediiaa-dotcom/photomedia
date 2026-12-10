@@ -3,10 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowUp, Pause, Play, Volume2, VolumeX } from "lucide-react";
+import { ArrowUp, Globe, Pause, Play, Volume2, VolumeX } from "lucide-react";
 import { Navbar, type NavSectionItem } from "./Navbar";
 import { Tilt3DCard } from "./Tilt3DCard";
-import { InteractiveModel3D, type ModelPresetId } from "./InteractiveModel3D";
+import { ServicesScrollStage } from "./ServicesScrollStage";
+import { useLang } from "./LanguageProvider";
 
 export interface ContactItem {
   label: string;
@@ -44,183 +45,168 @@ const HERO_SHOTS = [
   {
     img: IM.a,
     label: "الإنتاج السينمائي",
+    labelEn: "Cinema Production",
     title: "لا ننتظر أن يأتي الكادر جميلاً… بل نصمّمه.",
+    titleEn: "We don't wait for a great frame… we craft it.",
     sub: "فوتوميديا عدن — إنتاج سينمائي، تغطية تخرجات وأعراس، وأرشيف سحابي آمن.",
+    subEn: "Photomedia Aden — Cinema production, events & graduations, and secure cloud archiving.",
   },
   {
     img: IM.b,
     label: "حفلات التخرج",
+    labelEn: "Graduations",
     title: "نوثّق لحظات التخرج… بأرشيف خاص لكل خريج.",
+    titleEn: "Documenting graduations… with a private archive for every student.",
     sub: "رمز دخول مستقل لكل طالب مع صلاحيات اختيارية للتفاصيل والتكريم العام.",
+    subEn: "Individual access code per graduate with optional Details & Shared Honors permissions.",
   },
   {
     img: IM.d,
     label: "الأعراس والفعاليات",
+    labelEn: "Weddings & Events",
     title: "اللحظات المفصلية تستحق تغطية تليق بها.",
+    titleEn: "Milestone moments deserve coverage worthy of them.",
     sub: "تغطية متعددة الكاميرات للأعراس والمؤتمرات الكبرى في عدن.",
+    subEn: "Multi-camera coverage for luxury weddings and major conferences in Aden.",
   },
   {
     img: IM.c,
-    label: "التصوير التجاري",
+    label: "الإعلانات والتجاري",
+    labelEn: "Commercial Ads",
     title: "صورة فاخرة تليق بهوية علامتك.",
-    sub: "إضاءة استوديو دقيقة وتصوير منتجات وريلز بدقة 4K.",
+    titleEn: "Luxury visuals worthy of your brand identity.",
+    sub: "إضاءة استوديو دقيقة وتصوير منتجات وإعلانات بدقة 4K.",
+    subEn: "Precision studio lighting, commercial films, and 4K product shoots.",
   },
   {
     img: IM.a,
     label: "الأرشفة السحابية",
+    labelEn: "Cloud Archive",
     title: "من أول لقطة… إلى آخر ملف في الأرشيف.",
+    titleEn: "From the first frame… to the final archived file.",
     sub: "بوابة عملاء بتفعيل أول دخول، اختيار مفضلات الألبوم، وبطاقات QR.",
+    subEn: "Client portal with first-login verification, album favorites, and QR access cards.",
   },
 ];
 
 const WORKS = [
-  { title: "حفل تخرج علوم الحاسوب", sub: "جامعة عدن — كلية الحاسب الآلي", img: "/portfolio/services/graduations.jpg" },
-  { title: "تغطية الفعاليات والمناسبات", sub: "إخراج ميداني متعدد الكاميرات — عدن", img: "/portfolio/services/events.jpg" },
-  { title: "أعراس ومناسبات فاخرة", sub: "خصوصية قصوى + أرشيف خاص للعائلة", img: "/portfolio/services/weddings.jpg" },
-  { title: "برامج سوشل ميديا ومقابلات", sub: "استوديو بث وتلفزيون وإضاءة سينمائية", img: "/portfolio/services/tv-interviews.jpg" },
-  { title: "توثيق المشاريع الميدانية", sub: "توثيق احترافي لمراحل تنفيذ المشاريع", img: "/portfolio/services/projects.jpg" },
-  { title: "إعلانات تجارية ومنتجات", sub: "إنتاج تجاري وإضاءة استوديو 4K", img: "/portfolio/services/commercials.jpg" },
-];
-
-const SERVICES_3D: {
-  id: ModelPresetId;
-  title: string;
-  tag: string;
-  desc: string;
-  img: string;
-  nleIndex: number;
-}[] = [
-  {
-    id: "cinema-camera",
-    title: "خدمات إنتاج الفيديو",
-    tag: "4K VIDEO",
-    desc: "إنتاج وإخراج سينمائي وتلوين احترافي للأفلام والتقارير.",
-    img: "/3d/cinema-camera.jpg",
-    nleIndex: 10,
-  },
-  {
-    id: "graduation-cap",
-    title: "حفلات تخرج",
-    tag: "GRADUATION",
-    desc: "تغطية متكاملة مع مجلد ورمز دخول خاص لكل خريج.",
-    img: "/3d/graduation-cap.jpg",
-    nleIndex: 2,
-  },
-  {
-    id: "wedding-rings",
-    title: "أعراس",
-    tag: "WEDDINGS",
-    desc: "تصوير فاخر للأعراس بخصوصية قصوى وأرشفة آمنة للعائلة.",
-    img: "/3d/wedding-rings.jpg",
-    nleIndex: 1,
-  },
-  {
-    id: "commercial-clapper",
-    title: "إعلانات تجارية",
-    tag: "COMMERCIAL",
-    desc: "إخراج إعلانات تجارية وإدارة حملات إعلانية متكاملة.",
-    img: "/3d/commercial-clapper.jpg",
-    nleIndex: 6,
-  },
-  {
-    id: "aerial-drone",
-    title: "توثيق المشاريع",
-    tag: "PROJECTS",
-    desc: "توثيق ميداني وجوي لمراحل المشاريع والفعاليات الكبرى.",
-    img: "/3d/aerial-drone.jpg",
-    nleIndex: 7,
-  },
-  {
-    id: "cloud-vault",
-    title: "تغطية الفعاليات والأرشفة",
-    tag: "EVENTS & VAULT",
-    desc: "تغطية شاملة مع تسليم سحابي منظم عبر بوابة العملاء.",
-    img: "/3d/cloud-vault.jpg",
-    nleIndex: 0,
-  },
+  { title: "حفل تخرج علوم الحاسوب", titleEn: "CS Graduation Ceremony", sub: "جامعة عدن — كلية الحاسب الآلي", subEn: "University of Aden — Computer Science", img: "/portfolio/services/graduations.jpg" },
+  { title: "تغطية الفعاليات والمناسبات", titleEn: "Flagship Events Coverage", sub: "إخراج ميداني متعدد الكاميرات — عدن", subEn: "Multi-Camera Field Production — Aden", img: "/portfolio/services/events.jpg" },
+  { title: "أعراس ومناسبات فاخرة", titleEn: "Luxury Weddings", sub: "خصوصية قصوى + أرشيف خاص للعائلة", subEn: "Maximum Privacy + Private Family Vault", img: "/portfolio/services/weddings.jpg" },
+  { title: "برامج سوشل ميديا ومقابلات", titleEn: "TV & Social Media Shows", sub: "استوديو بث وتلفزيون وإضاءة سينمائية", subEn: "Broadcast Studio & Cinema Lighting", img: "/portfolio/services/tv-interviews.jpg" },
+  { title: "توثيق المشاريع الميدانية", titleEn: "Project Documentation", sub: "توثيق احترافي لمراحل تنفيذ المشاريع", subEn: "Milestone & Field Documentation", img: "/portfolio/services/projects.jpg" },
+  { title: "إعلانات تجارية ومنتجات", titleEn: "Commercial Campaigns", sub: "إنتاج تجاري وإضاءة استوديو 4K", subEn: "4K Studio Commercial Production", img: "/portfolio/services/commercials.jpg" },
 ];
 
 const NLE_SERVICES = [
   {
     name: "تغطية الفعاليات والمناسبات",
+    nameEn: "Events & Occasions",
     desc: "تغطية احترافية شاملة للفعاليات الكبرى والمناسبات الخاصة والعامة بعدة كاميرات وأرشيف منظم.",
+    descEn: "Comprehensive multi-camera coverage for public & private events with organized cloud delivery.",
     img: "/portfolio/services/events.jpg",
   },
   {
     name: "أعراس",
+    nameEn: "Weddings",
     desc: "توثيق فاخر لحفلات الزفاف بأسلوب سينمائي راقٍ وخصوصية قصوى مع رمز دخول عائلي خاص.",
+    descEn: "Luxury cinematic wedding documentation with strict privacy and dedicated family access.",
     img: "/portfolio/services/weddings.jpg",
   },
   {
     name: "حفلات تخرج",
+    nameEn: "Graduations",
     desc: "تغطية كاملة لدفع التخرج مع مجلد ورمز دخول مستقل لكل خريج وصلاحيات للتفاصيل والتكريم العام.",
+    descEn: "Complete graduation batch coverage with private student folders and custom access codes.",
     img: "/portfolio/services/graduations.jpg",
   },
   {
     name: "مؤتمرات",
+    nameEn: "Conferences",
     desc: "تصوير وتوثيق المؤتمرات والملتقيات الرسمية مع تغطية متعددة الزوايا وتسليم إعلامي سريع.",
+    descEn: "Official summit & conference coverage with multi-angle filming and rapid press delivery.",
     img: "/portfolio/services/conferences.jpg",
   },
   {
     name: "ورش",
+    nameEn: "Workshops",
     desc: "توثيق الورش التدريبية والدورات التفاعلية بلقطات احترافية تبرز التفاعل والمحتوى التدريبي.",
+    descEn: "Documentary coverage for training workshops highlighting engagement and learning moments.",
     img: "/portfolio/services/workshops.jpg",
   },
   {
     name: "افتتاحات",
+    nameEn: "Grand Openings",
     desc: "تغطية افتتاحات الشركات والمشاريع والمحلات بأسلوب بصري جذّاب يعزز انطلاقة العلامة التجارية.",
+    descEn: "Dynamic visual coverage for store, company, and project launches to elevate brand impact.",
     img: "/portfolio/services/openings.jpg",
   },
   {
     name: "إعلانات تجارية",
+    nameEn: "Commercial Ads",
     desc: "تصوير وإخراج إعلانات تجارية ومنتجات بإضاءة استوديو احترافية ترفع قيمة علامتك ومبيعاتك.",
+    descEn: "Studio-lit commercial films and product shoots crafted to elevate brand value and sales.",
     img: "/portfolio/services/commercials.jpg",
   },
   {
     name: "توثيق المشاريع",
+    nameEn: "Project Documentation",
     desc: "توثيق بصري دقيق لمراحل تنفيذ المشاريع الميدانية والهندسية والتنموية بأعلى معايير الجودة.",
+    descEn: "Detailed visual documentation of engineering, construction, and development milestones.",
     img: "/portfolio/services/projects.jpg",
   },
   {
     name: "برامج سوشل ميديا وتلفزيون ومقابلات",
+    nameEn: "Social, TV & Interviews",
     desc: "إنتاج وتصوير برامج البودكاست والمقابلات التلفزيونية ومحتوى السوشل ميديا بإعداد صوتي وبصري متكامل.",
+    descEn: "Full broadcast & podcast studio production for TV shows, interviews, and social series.",
     img: "/portfolio/services/tv-interviews.jpg",
   },
   {
     name: "إدارة الحملات الإعلانية",
+    nameEn: "Ad Campaign Management",
     desc: "تخطيط وتنفيذ وإدارة الحملات الإعلانية الرقمية المموّلة للوصول الدقيق للجمهور المستهدف.",
+    descEn: "Strategic planning and management of targeted digital advertising campaigns.",
     img: "/portfolio/services/campaigns.jpg",
   },
   {
     name: "خدمات إنتاج الفيديو",
+    nameEn: "Video Production",
     desc: "إنتاج الفيديو المتكامل من الفكرة والسيناريو والتصوير بدقة 4K حتى المونتاج والتلوين السينمائي.",
+    descEn: "End-to-end 4K video production from script and filming to editing and color grading.",
     img: "/portfolio/services/video-production.jpg",
   },
   {
     name: "خدمات الموشن جرافيك",
+    nameEn: "Motion Graphics",
     desc: "تصميم وتحريك فيديوهات موشن جرافيك إبداعية وشعارات متحركة تشرح خدماتك بأسلوب مشوّق.",
+    descEn: "Creative 2D/3D motion graphics and animated logo intros that tell your story clearly.",
     img: "/portfolio/services/motion-graphics.jpg",
   },
   {
     name: "خدمات الإنتاج الصوتي",
+    nameEn: "Audio Production",
     desc: "تسجيل وهندسة الصوت والتعليق الصوتي والمؤثرات السمعية بجودة بث احترافية داخل الاستوديو.",
+    descEn: "Broadcast-grade voiceover recording, sound design, and studio audio engineering.",
     img: "/portfolio/services/audio-production.jpg",
   },
   {
     name: "خدمات التصميم الجرافيكي",
+    nameEn: "Graphic Design",
     desc: "تصميم الهويات البصرية والمنشورات الإعلانية والمطبوعات بلمسة فنية متناسقة مع هوية مشروعك.",
+    descEn: "Visual brand identities, social media kits, and print designs crafted with precision.",
     img: "/portfolio/services/graphic-design.jpg",
   },
 ];
 
 const PIPELINE = [
-  { n: "01", title: "التواصل", desc: "نستمع لتفاصيل مناسبتك ونحدد نوع التغطية في عدن." },
-  { n: "02", title: "العرض", desc: "نقدّم الباقة والمعدات وعدد الكاميرات المناسب." },
-  { n: "03", title: "الاتفاق", desc: "نثبّت الموعد والتفاصيل ونبدأ التجهيز الميداني." },
-  { n: "04", title: "المهام", desc: "نوزّع المصورين والعدسات والإضاءة حسب الجدول." },
-  { n: "05", title: "التنفيذ", desc: "تصوير ميداني بدقة 4K متعدد الكاميرات." },
-  { n: "06", title: "التسليم", desc: "فرز المجلدات والمونتاج وإصدار رموز الدخول." },
-  { n: "07", title: "الأرشيف", desc: "حفظ سحابي آمن وبوابة عملاء دائمة." },
+  { n: "01", title: "التواصل", titleEn: "Contact", desc: "نستمع لتفاصيل مناسبتك ونحدد نوع التغطية في عدن.", descEn: "We listen to your goals and plan the ideal coverage in Aden." },
+  { n: "02", title: "العرض", titleEn: "Proposal", desc: "نقدّم الباقة والمعدات وعدد الكاميرات المناسب.", descEn: "We tailor the package, gear, and camera setup for your budget." },
+  { n: "03", title: "الاتفاق", titleEn: "Booking", desc: "نثبّت الموعد والتفاصيل ونبدأ التجهيز الميداني.", descEn: "We lock the date, schedule, and pre-production checklist." },
+  { n: "04", title: "المهام", titleEn: "Crew Setup", desc: "نوزّع المصورين والعدسات والإضاءة حسب الجدول.", descEn: "We assign directors, cinematographers, lenses, and lighting." },
+  { n: "05", title: "التنفيذ", titleEn: "Production", desc: "تصوير ميداني بدقة 4K متعدد الكاميرات.", descEn: "Multi-camera 4K cinema filming and live field direction." },
+  { n: "06", title: "التسليم", titleEn: "Delivery", desc: "فرز المجلدات والمونتاج وإصدار رموز الدخول.", descEn: "Sorting folders, editing, color grading, and generating access codes." },
+  { n: "07", title: "الأرشيف", titleEn: "Cloud Vault", desc: "حفظ سحابي آمن وبوابة عملاء دائمة.", descEn: "Secure cloud archiving accessible anytime via the Client Portal." },
 ];
 
 const LIVE_CAMS = [
@@ -263,6 +249,7 @@ export function HomeClient({
   instagramUrl,
 }: HomeClientProps) {
   const router = useRouter();
+  const { lang, toggleLang, isEn } = useLang();
   const [showSplash, setShowSplash] = useState(splashEnabled);
   const [splashExiting, setSplashExiting] = useState(false);
   const [splashMuted, setSplashMuted] = useState(true);
@@ -280,7 +267,6 @@ export function HomeClient({
   const [svcIdx, setSvcIdx] = useState(0);
   const [svcProg, setSvcProg] = useState(0);
   const [svcPaused, setSvcPaused] = useState(false);
-  const [active3dId, setActive3dId] = useState<ModelPresetId>("cinema-camera");
 
   const [flowIdx, setFlowIdx] = useState(0);
   const [flowPaused, setFlowPaused] = useState(false);
@@ -506,8 +492,8 @@ export function HomeClient({
                 onClick={dismissSplash}
                 className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/20 bg-black/65 px-4 text-xs font-bold text-white backdrop-blur-md transition-colors hover:border-[var(--primary)] hover:bg-[var(--primary)]"
               >
-                <span>تخطي الإنترو</span>
-                <span aria-hidden="true">←</span>
+                <span>{isEn ? "Skip Intro" : "تخطي الإنترو"}</span>
+                <span aria-hidden="true">{isEn ? "→" : "←"}</span>
               </button>
             </div>
           </div>
@@ -573,10 +559,10 @@ export function HomeClient({
               {/* Lower-Third Headline Overlay */}
               <div className="absolute right-6 bottom-24 z-10 max-w-2xl sm:right-10 lg:right-12">
                 <h1 className="inline-block rounded-xl bg-[var(--primary)] px-4 py-2 text-2xl font-extrabold leading-snug text-white shadow-xl sm:text-4xl lg:text-[42px]">
-                  {activeHero.title}
+                  {isEn ? activeHero.titleEn : activeHero.title}
                 </h1>
                 <p className="mt-3 max-w-xl rounded-full border border-white/20 bg-black/65 px-4 py-2 text-xs text-white/95 backdrop-blur-md sm:text-sm">
-                  {activeHero.sub}
+                  {isEn ? activeHero.subEn : activeHero.sub}
                 </p>
               </div>
 
@@ -656,11 +642,11 @@ export function HomeClient({
             <div className="pm-reveal mx-auto max-w-[1280px] px-4 sm:px-8">
               <div className="mb-9 flex flex-wrap items-end justify-between gap-4">
                 <div>
-                  <div className="text-xs font-bold text-[var(--primary)]">أعمالنا</div>
+                  <div className="text-xs font-bold text-[var(--primary)]">{isEn ? "Our Works" : "أعمالنا"}</div>
                   <h2 className="mt-1 text-3xl font-extrabold sm:text-4xl">
-                    أعمالنا
+                    {isEn ? "Featured Works" : "أعمالنا"}
                     <span className="mt-1 block text-xl font-bold text-[var(--primary)] sm:text-2xl">
-                      أعمالنا تتحدّث عن نفسها.
+                      {isEn ? "Our work speaks for itself." : "أعمالنا تتحدّث عن نفسها."}
                     </span>
                   </h2>
                 </div>
@@ -670,7 +656,7 @@ export function HomeClient({
                   rel="noopener noreferrer"
                   className="inline-flex h-11 items-center rounded-full border border-[var(--border)] bg-[var(--card)] px-5 text-sm font-bold shadow-xs transition-colors hover:border-[var(--primary)]"
                 >
-                  كل الأعمال ←
+                  {isEn ? "All Works →" : "كل الأعمال ←"}
                 </a>
               </div>
             </div>
@@ -693,8 +679,8 @@ export function HomeClient({
                       />
                     </div>
                     <div className="p-4">
-                      <h3 className="text-base font-bold">{w.title}</h3>
-                      <p className="mt-1 text-xs font-semibold text-[var(--primary)]">{w.sub}</p>
+                      <h3 className="text-base font-bold">{isEn ? w.titleEn : w.title}</h3>
+                      <p className="mt-1 text-xs font-semibold text-[var(--primary)]">{isEn ? w.subEn : w.sub}</p>
                     </div>
                   </article>
                 ))}
@@ -709,11 +695,11 @@ export function HomeClient({
             <div className="pm-reveal mx-auto max-w-[1280px] px-4 sm:px-8">
               <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
                 <div>
-                  <div className="text-xs font-bold text-[var(--primary)]">خدماتنا</div>
+                  <div className="text-xs font-bold text-[var(--primary)]">{isEn ? "Our Services" : "خدماتنا"}</div>
                   <h2 className="mt-1 text-3xl font-extrabold sm:text-4xl">
-                    خدماتنا
+                    {isEn ? "Our Services" : "خدماتنا"}
                     <span className="mt-1 block text-xl font-bold text-[var(--primary)] sm:text-2xl">
-                      من الفكرة إلى الأرشيف.
+                      {isEn ? "From first concept to cloud archive." : "من الفكرة إلى الأرشيف."}
                     </span>
                   </h2>
                 </div>
@@ -721,7 +707,7 @@ export function HomeClient({
                   <button
                     type="button"
                     onClick={() => setSvcPaused((v) => !v)}
-                    aria-label={svcPaused ? "تشغيل الشريط" : "إيقاف الشريط"}
+                    aria-label={svcPaused ? (isEn ? "Play timeline" : "تشغيل الشريط") : (isEn ? "Pause timeline" : "إيقاف الشريط")}
                     className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--card)]"
                   >
                     {svcPaused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
@@ -732,60 +718,27 @@ export function HomeClient({
                     rel="noopener noreferrer"
                     className="inline-flex h-10 items-center rounded-full border border-[var(--border)] bg-[var(--card)] px-5 text-sm font-bold"
                   >
-                    اطلب خدمة ←
+                    {isEn ? "Request a Service →" : "اطلب خدمة ←"}
                   </a>
                 </div>
               </div>
 
-              {/* Interactive 360° Real 3D WebGL / GLB Stage */}
-              <div className="mb-6">
-                <InteractiveModel3D
-                  preset={active3dId}
-                  title={
-                    SERVICES_3D.find((x) => x.id === active3dId)?.title || "المجسّم التفاعلي 3D"
-                  }
-                  subtitle="اسحب بالماوس لتدوير المجسّم 360° — أو اضغط «معاينة GLB» لتجربة أي مجسّم صدّرته من Cinema 4D فوراً."
-                />
-              </div>
+              {/* Scroll-Driven 3D Interactive Services Presentation */}
+              <ServicesScrollStage
+                whatsappUrl={whatsappUrl}
+                onActiveServiceChange={(idx) => {
+                  setSvcIdx(idx);
+                  setSvcProg(0);
+                }}
+              />
 
-              {/* Hyper-Realistic 3D Services Showcase */}
-              <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {SERVICES_3D.map((item) => {
-                  const isActive = active3dId === item.id;
-                  return (
-                    <Tilt3DCard
-                      key={item.title}
-                      active={isActive}
-                      onClick={() => {
-                        setActive3dId(item.id);
-                        setSvcIdx(item.nleIndex);
-                        setSvcProg(0);
-                      }}
-                      className="group cursor-pointer rounded-2xl border border-[var(--border)] bg-[#0b0b0d] text-white shadow-md"
-                    >
-                      <div className="relative aspect-[16/11] overflow-hidden bg-[#0b0b0d]">
-                        <img
-                          src={item.img}
-                          alt={item.title}
-                          width={512}
-                          height={512}
-                          loading="lazy"
-                          className="h-full w-full object-contain p-2 transition-transform duration-500 group-hover:scale-105"
-                        />
-                        <span
-                          dir="ltr"
-                          className="absolute top-3 left-3 rounded-full border border-white/15 bg-black/65 px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-[var(--primary)] backdrop-blur-md"
-                        >
-                          {item.tag}
-                        </span>
-                      </div>
-                      <div className="border-t border-white/10 bg-[#121216] p-4">
-                        <h3 className="text-base font-extrabold text-white">{item.title}</h3>
-                        <p className="mt-1 text-xs leading-relaxed text-[#a59c94]">{item.desc}</p>
-                      </div>
-                    </Tilt3DCard>
-                  );
-                })}
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <h3 className="text-base font-extrabold sm:text-lg">
+                  {isEn ? "All 14 Photomedia Services (NLE Studio)" : "دليل جميع خدمات فوتوميديا الـ 14 (شريط المونتاج)"}
+                </h3>
+                <span className="font-mono text-xs text-[var(--muted-fg)]" dir="ltr">
+                  {svcIdx + 1} / {NLE_SERVICES.length}
+                </span>
               </div>
 
               <div className="mb-4 flex gap-2 overflow-x-auto pb-2">
@@ -803,7 +756,7 @@ export function HomeClient({
                         : "border-[var(--border)] bg-[var(--card)] text-[var(--muted-fg)] hover:border-[var(--primary)]"
                     }`}
                   >
-                    {s.name}
+                    {isEn ? s.nameEn : s.name}
                   </button>
                 ))}
               </div>
@@ -811,7 +764,7 @@ export function HomeClient({
               <div className="relative h-[340px] overflow-hidden rounded-2xl bg-black sm:h-[460px]">
                 <img
                   src={activeSvc.img}
-                  alt={activeSvc.name}
+                  alt={isEn ? activeSvc.nameEn : activeSvc.name}
                   width={1200}
                   height={500}
                   loading="lazy"
@@ -826,10 +779,10 @@ export function HomeClient({
                 </span>
                 <div className="absolute right-6 bottom-6 max-w-xl">
                   <div className="inline-block rounded-lg bg-[var(--primary)] px-4 py-1.5 text-lg font-extrabold text-white sm:text-2xl">
-                    {activeSvc.name}
+                    {isEn ? activeSvc.nameEn : activeSvc.name}
                   </div>
                   <p className="mt-2 rounded-xl bg-black/75 px-4 py-2.5 text-sm text-white backdrop-blur-md">
-                    {activeSvc.desc}
+                    {isEn ? activeSvc.descEn : activeSvc.desc}
                   </p>
                 </div>
               </div>
@@ -878,11 +831,11 @@ export function HomeClient({
             <div className="pm-reveal mx-auto max-w-[1280px] px-4 sm:px-8">
               <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
                 <div className="lg:col-span-6">
-                  <div className="text-xs font-bold text-[var(--primary)]">آلية عملنا</div>
+                  <div className="text-xs font-bold text-[var(--primary)]">{isEn ? "Workflow" : "آلية عملنا"}</div>
                   <h2 className="mt-1 text-3xl font-extrabold sm:text-4xl">
-                    آلية عملنا
+                    {isEn ? "Our Workflow" : "آلية عملنا"}
                     <span className="mt-1 block text-xl font-bold text-[var(--primary)] sm:text-2xl">
-                      من أول رسالة… إلى آخر ملف في الأرشيف.
+                      {isEn ? "From first message… to the final archived file." : "من أول رسالة… إلى آخر ملف في الأرشيف."}
                     </span>
                   </h2>
                 </div>
@@ -891,19 +844,19 @@ export function HomeClient({
                     <div className="font-mono text-2xl font-extrabold text-[var(--primary)] tabular-nums sm:text-3xl">
                       {studentCount}
                     </div>
-                    <div className="mt-1 text-xs font-semibold text-[var(--muted-fg)]">خريجاً مؤرشفاً</div>
+                    <div className="mt-1 text-xs font-semibold text-[var(--muted-fg)]">{isEn ? "Archived Graduates" : "خريجاً مؤرشفاً"}</div>
                   </div>
                   <div className="rounded-2xl border border-[var(--primary)]/20 bg-[var(--p50)] p-5">
                     <div className="font-mono text-2xl font-extrabold text-[var(--primary)] tabular-nums sm:text-3xl">
                       {detailsCount}
                     </div>
-                    <div className="mt-1 text-xs font-semibold text-[var(--muted-fg)]">صورة تفاصيل</div>
+                    <div className="mt-1 text-xs font-semibold text-[var(--muted-fg)]">{isEn ? "Detail Photos" : "صورة تفاصيل"}</div>
                   </div>
                   <div className="rounded-2xl border border-[var(--primary)]/20 bg-[var(--p50)] p-5">
                     <div className="font-mono text-2xl font-extrabold text-[var(--primary)] tabular-nums sm:text-3xl">
                       100%
                     </div>
-                    <div className="mt-1 text-xs font-semibold text-[var(--muted-fg)]">أرشفة خاصة آمنة</div>
+                    <div className="mt-1 text-xs font-semibold text-[var(--muted-fg)]">{isEn ? "Private Secure Vault" : "أرشفة خاصة آمنة"}</div>
                   </div>
                 </div>
               </div>
@@ -921,7 +874,7 @@ export function HomeClient({
                     }`}
                   >
                     <div className="font-mono text-[11px] opacity-75">{step.n}</div>
-                    <div className="mt-1 text-sm font-bold">{step.title}</div>
+                    <div className="mt-1 text-sm font-bold">{isEn ? step.titleEn : step.title}</div>
                   </button>
                 ))}
               </div>
@@ -937,8 +890,8 @@ export function HomeClient({
                   <div className="font-mono text-xs font-bold text-[var(--primary)]">
                     {flowIdx + 1} / {PIPELINE.length}
                   </div>
-                  <h3 className="text-lg font-bold">{activeFlow.title}</h3>
-                  <p className="text-sm text-[var(--muted-fg)]">{activeFlow.desc}</p>
+                  <h3 className="text-lg font-bold">{isEn ? activeFlow.titleEn : activeFlow.title}</h3>
+                  <p className="text-sm text-[var(--muted-fg)]">{isEn ? activeFlow.descEn : activeFlow.desc}</p>
                 </div>
                 <button
                   type="button"
@@ -958,11 +911,11 @@ export function HomeClient({
           <section id="live" className="bg-[var(--muted)] py-20 lg:py-28">
             <div className="pm-reveal mx-auto max-w-[1280px] px-4 sm:px-8">
               <div className="mb-8">
-                <div className="text-xs font-bold text-[var(--primary)]">التغطية المباشرة</div>
+                <div className="text-xs font-bold text-[var(--primary)]">{isEn ? "Live Coverage" : "التغطية المباشرة"}</div>
                 <h2 className="mt-1 text-3xl font-extrabold sm:text-4xl">
-                  البث المباشر
+                  {isEn ? "Multi-Cam Live" : "البث المباشر"}
                   <span className="mt-1 block text-xl font-bold text-[var(--primary)] sm:text-2xl">
-                    كل كاميرا… زاوية جديدة للحكاية.
+                    {isEn ? "Every camera… a new angle of the story." : "كل كاميرا… زاوية جديدة للحكاية."}
                   </span>
                 </h2>
               </div>
@@ -1017,11 +970,11 @@ export function HomeClient({
             <div className="pm-reveal mx-auto max-w-[1280px] px-4 sm:px-8">
               <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
                 <div>
-                  <div className="text-xs font-bold text-[var(--primary)]">الاستوديو</div>
+                  <div className="text-xs font-bold text-[var(--primary)]">{isEn ? "The Studio" : "الاستوديو"}</div>
                   <h2 className="mt-1 text-3xl font-extrabold sm:text-4xl">
-                    الاستوديو
+                    {isEn ? "Our Studio" : "الاستوديو"}
                     <span className="mt-1 block text-xl font-bold text-[var(--primary)] sm:text-2xl">
-                      فكرتك، مرسومة بكل تفاصيلها.
+                      {isEn ? "Your vision, crafted in every detail." : "فكرتك، مرسومة بكل تفاصيلها."}
                     </span>
                   </h2>
                 </div>
@@ -1031,7 +984,7 @@ export function HomeClient({
                   rel="noopener noreferrer"
                   className="inline-flex h-11 items-center rounded-full bg-[var(--primary)] px-6 text-sm font-bold text-white"
                 >
-                  احجز الاستوديو ←
+                  {isEn ? "Book the Studio →" : "احجز الاستوديو ←"}
                 </a>
               </div>
 
@@ -1134,11 +1087,11 @@ export function HomeClient({
           <section id="portalshow" className="bg-[var(--muted)] py-20 lg:py-28">
             <div className="pm-reveal mx-auto max-w-[1280px] px-4 sm:px-8">
               <div className="mb-8">
-                <div className="text-xs font-bold text-[var(--primary)]">بوابة العملاء</div>
+                <div className="text-xs font-bold text-[var(--primary)]">{isEn ? "Client Portal" : "بوابة العملاء"}</div>
                 <h2 className="mt-1 text-3xl font-extrabold sm:text-4xl">
-                  أرشيفك الخاص
+                  {isEn ? "Your Private Archive" : "أرشيفك الخاص"}
                   <span className="mt-1 block text-xl font-bold text-[var(--primary)] sm:text-2xl">
-                    صورك وفيديوهاتك… برمز دخول لك وحدك.
+                    {isEn ? "Your photos & 4K videos… unlocked with your personal code." : "صورك وفيديوهاتك… برمز دخول لك وحدك."}
                   </span>
                 </h2>
               </div>
@@ -1155,14 +1108,20 @@ export function HomeClient({
                 <div className="grid grid-cols-1 items-center gap-8 bg-gradient-to-l from-[var(--p50)] to-[var(--card)] p-6 sm:p-12 lg:grid-cols-12">
                   <div className="space-y-4 lg:col-span-7">
                     <h3 className="text-2xl font-extrabold leading-snug sm:text-3xl">
-                      رمز دخول لكل خريج وعميل، وصلاحيات تُمنح بقرارك.
+                      {isEn
+                        ? "A personal access code for every graduate & client, with permissions you control."
+                        : "رمز دخول لكل خريج وعميل، وصلاحيات تُمنح بقرارك."}
                     </h3>
                     <p className="text-sm text-[var(--muted-fg)] sm:text-base">
-                      فعّل رمزك لأول مرة بالاسم ورقم الهاتف، تصفّح صورك وفيديوهاتك بدقة 4K، اختر
-                      المفضلة للألبوم، وقيّم الخدمة مباشرة.
+                      {isEn
+                        ? "Activate your code on first login with your name & phone, browse 4K photos and videos, select album favorites, and rate the service."
+                        : "فعّل رمزك لأول مرة بالاسم ورقم الهاتف، تصفّح صورك وفيديوهاتك بدقة 4K، اختر المفضلة للألبوم، وقيّم الخدمة مباشرة."}
                     </p>
                     <div className="flex flex-wrap gap-2">
-                      {["تفعيل أول دخول", "صور وفيديو 4K", "مجلد التفاصيل", "تكريم عام ومشترك", "المفضلة للألبوم"].map(
+                      {(isEn
+                        ? ["First-Login Verification", "4K Photos & Video", "Details Folder", "Shared Honors", "Album Favorites"]
+                        : ["تفعيل أول دخول", "صور وفيديو 4K", "مجلد التفاصيل", "تكريم عام ومشترك", "المفضلة للألبوم"]
+                      ).map(
                         (chip) => (
                           <span
                             key={chip}
@@ -1178,7 +1137,7 @@ export function HomeClient({
                         href="/portal"
                         className="inline-flex h-11 items-center rounded-full bg-[var(--primary)] px-6 text-sm font-bold text-white"
                       >
-                        افتح بوابة العملاء ←
+                        {isEn ? "Open Client Portal →" : "افتح بوابة العملاء ←"}
                       </Link>
                     </div>
                   </div>
@@ -1211,11 +1170,11 @@ export function HomeClient({
             <div className="pm-reveal mx-auto max-w-[1280px] px-4 sm:px-8">
               <div className="mb-6 flex items-end justify-between gap-4">
                 <div>
-                  <div className="text-xs font-bold text-[var(--primary)]">من نحن</div>
+                  <div className="text-xs font-bold text-[var(--primary)]">{isEn ? "About Us" : "من نحن"}</div>
                   <h2 className="mt-1 text-3xl font-extrabold sm:text-4xl">
-                    لسنا نعدّ الأعوام
+                    {isEn ? "We don't just count years" : "لسنا نعدّ الأعوام"}
                     <span className="mt-1 block text-xl font-bold text-[var(--primary)] sm:text-2xl">
-                      بل نترك فيها أثراً يُروى.
+                      {isEn ? "we leave stories worth telling." : "بل نترك فيها أثراً يُروى."}
                     </span>
                   </h2>
                 </div>
@@ -1301,9 +1260,11 @@ export function HomeClient({
               <div className="grid grid-cols-1 overflow-hidden rounded-[28px] border border-[var(--border)] shadow-lg md:grid-cols-2">
                 <div className="flex flex-col justify-between gap-6 bg-[var(--p50)] p-8 sm:p-12">
                   <div>
-                    <h2 className="text-2xl font-extrabold sm:text-3xl">تواصل معنا</h2>
+                    <h2 className="text-2xl font-extrabold sm:text-3xl">{isEn ? "Contact Us" : "تواصل معنا"}</h2>
                     <p className="mt-2 text-sm text-[var(--muted-fg)]">
-                      احجز تغطيتك القادمة في عدن مباشرة عبر واتساب.
+                      {isEn
+                        ? "Book your next production or event coverage in Aden directly on WhatsApp."
+                        : "احجز تغطيتك القادمة في عدن مباشرة عبر واتساب."}
                     </p>
                   </div>
                   <div className="font-mono text-xl font-bold text-[var(--primary)]" dir="ltr">
@@ -1316,16 +1277,18 @@ export function HomeClient({
                       rel="noopener noreferrer"
                       className="inline-flex h-11 items-center rounded-full bg-[var(--primary)] px-6 text-sm font-bold text-white"
                     >
-                      راسلنا ←
+                      {isEn ? "Message Us →" : "راسلنا ←"}
                     </a>
                   </div>
                 </div>
 
                 <div className="flex flex-col justify-between gap-6 bg-[var(--card)] p-8 sm:p-12">
                   <div>
-                    <h2 className="text-2xl font-extrabold sm:text-3xl">أرشيف العملاء</h2>
+                    <h2 className="text-2xl font-extrabold sm:text-3xl">{isEn ? "Client Archive" : "أرشيف العملاء"}</h2>
                     <p className="mt-2 text-sm text-[var(--muted-fg)]">
-                      افتح مجلد صورك وفيديوهاتك برمزك الخاص أو قدّم طلب توثيق.
+                      {isEn
+                        ? "Open your private photos & videos folder with your code or submit a verification request."
+                        : "افتح مجلد صورك وفيديوهاتك برمزك الخاص أو قدّم طلب توثيق."}
                     </p>
                   </div>
                   <div>
@@ -1333,7 +1296,7 @@ export function HomeClient({
                       href="/portal"
                       className="inline-flex h-11 items-center rounded-full bg-[var(--primary)] px-6 text-sm font-bold text-white"
                     >
-                      بوابة العملاء ←
+                      {isEn ? "Client Portal →" : "بوابة العملاء ←"}
                     </Link>
                   </div>
                 </div>
@@ -1352,29 +1315,31 @@ export function HomeClient({
                 <img src="/brand/photomedia-logo.png" alt="فوتوميديا" width={96} height={28} className="h-7 w-auto" />
               </span>
               <p className="mt-3 text-sm text-white/90">
-                فريق إنتاج مرئي وتغطية تخرجات وأعراس وفعاليات في عدن، مع أرشيف سحابي خاص لكل عميل.
+                {isEn
+                  ? "Cinema production, graduation, wedding & event coverage in Aden with a private cloud archive for every client."
+                  : "فريق إنتاج مرئي وتغطية تخرجات وأعراس وفعاليات في عدن، مع أرشيف سحابي خاص لكل عميل."}
               </p>
             </div>
             <div>
-              <h3 className="mb-3 text-sm font-bold">صفحات</h3>
+              <h3 className="mb-3 text-sm font-bold">{isEn ? "Pages" : "صفحات"}</h3>
               <div className="flex flex-col gap-2 text-sm text-white/85">
-                <Link href="/#hero" className="hover:text-white">الرئيسية</Link>
-                <Link href="/#works" className="hover:text-white">أعمالنا</Link>
-                <Link href="/#services" className="hover:text-white">خدماتنا</Link>
-                <Link href="/#studio" className="hover:text-white">الاستوديو</Link>
-                <Link href="/#story" className="hover:text-white">من نحن</Link>
+                <Link href="/#hero" className="hover:text-white">{isEn ? "Home" : "الرئيسية"}</Link>
+                <Link href="/#works" className="hover:text-white">{isEn ? "Works" : "أعمالنا"}</Link>
+                <Link href="/#services" className="hover:text-white">{isEn ? "Services" : "خدماتنا"}</Link>
+                <Link href="/#studio" className="hover:text-white">{isEn ? "Studio" : "الاستوديو"}</Link>
+                <Link href="/#story" className="hover:text-white">{isEn ? "About Us" : "من نحن"}</Link>
               </div>
             </div>
             <div>
-              <h3 className="mb-3 text-sm font-bold">الخدمات السحابية</h3>
+              <h3 className="mb-3 text-sm font-bold">{isEn ? "Cloud Services" : "الخدمات السحابية"}</h3>
               <div className="flex flex-col gap-2 text-sm text-white/85">
-                <Link href="/portal" className="hover:text-white">بوابة العملاء</Link>
-                <Link href="/#workflow" className="hover:text-white">آلية عملنا</Link>
-                <Link href="/#contact" className="hover:text-white">تواصل</Link>
+                <Link href="/portal" className="hover:text-white">{isEn ? "Client Portal" : "بوابة العملاء"}</Link>
+                <Link href="/#workflow" className="hover:text-white">{isEn ? "Workflow" : "آلية عملنا"}</Link>
+                <Link href="/#contact" className="hover:text-white">{isEn ? "Contact" : "تواصل"}</Link>
               </div>
             </div>
             <div>
-              <h3 className="mb-3 text-sm font-bold">تواصل معنا</h3>
+              <h3 className="mb-3 text-sm font-bold">{isEn ? "Contact Us" : "تواصل معنا"}</h3>
               <div className="flex flex-col gap-2 text-sm text-white/85">
                 {contacts.map((c) => (
                   <a key={c.label + c.value} href={c.url} target={c.url.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer" className="hover:text-white">
@@ -1392,9 +1357,22 @@ export function HomeClient({
               onClick={() => router.push("/admin")}
               className="cursor-default select-none text-right hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
             >
-              © 2026 فوتوميديا — عدن، اليمن. جميع الحقوق محفوظة.
+              {isEn
+                ? "© 2026 Photomedia — Aden, Yemen. All rights reserved."
+                : "© 2026 فوتوميديا — عدن، اليمن. جميع الحقوق محفوظة."}
             </button>
-            <span>عدن · اليمن</span>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={toggleLang}
+                aria-label={isEn ? "Switch to Arabic" : "التبديل إلى الإنجليزية"}
+                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/35 bg-black/20 px-3.5 text-xs font-bold text-white transition-colors hover:bg-black/35"
+              >
+                <Globe className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{lang === "ar" ? "English" : "العربية"}</span>
+              </button>
+              <span>{isEn ? "Aden · Yemen" : "عدن · اليمن"}</span>
+            </div>
           </div>
         </div>
       </footer>
