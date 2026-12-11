@@ -28,6 +28,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { Navbar, type NavSectionItem } from "@/components/Navbar";
+import { useLang, type LogoVariant } from "@/components/LanguageProvider";
 import {
   buildThemeCss,
   DEFAULT_THEME_CONFIG,
@@ -109,6 +110,7 @@ interface ContactItem {
 }
 
 export default function AdminPage() {
+  const { logoVariant, setLogoVariant, logoSrc } = useLang();
   const [checked, setChecked] = useState(false);
   const [authed, setAuthed] = useState(false);
   const [password, setPassword] = useState("");
@@ -198,6 +200,9 @@ export default function AdminPage() {
       const st = ((await setRes.json()) as { settings: Record<string, string> }).settings;
       setSplashEnabled(st.splash_enabled !== "0");
       setThemeConfig(normalizeThemeConfig(st.theme_json, st.primary_color));
+      if (st.logo_variant === "old" || st.logo_variant === "new") {
+        setLogoVariant(st.logo_variant);
+      }
       try {
         if (st.sections_json) setSections(JSON.parse(st.sections_json));
         if (st.contacts_json) setContacts(JSON.parse(st.contacts_json));
@@ -911,6 +916,73 @@ export default function AdminPage() {
                     </div>
                   </div>
 
+                  {/* Brand Logo Switcher: New PM Logo vs Classic Photomedia Logo */}
+                  <div className="rounded-2xl border border-[var(--border)] bg-[var(--muted)] p-4">
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h3 className="text-sm font-extrabold">اختيار شعار الموقع (الجديد / القديم)</h3>
+                        <p className="text-xs text-[var(--muted-fg)]">
+                          بدّل الشعار المعروض في القائمة العلوية والافتتاحية والهيرو والتذييل بضغطة زر.
+                        </p>
+                      </div>
+                      <span className="rounded-full bg-[var(--accent)] px-3 py-1 text-[11px] font-bold text-[var(--primary)]">
+                        {logoVariant === "new" ? "الشعار الجديد (PM) مفعّل" : "الشعار القديم مفعّل"}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      {(
+                        [
+                          {
+                            id: "new" as LogoVariant,
+                            title: "الشعار الجديد (PHOTO MEDIA · PM)",
+                            desc: "الشعار العصري بتدرّج البرتقالي والبنفسجي وزوايا العدسة",
+                            src: "/brand/photomedia-logo-new.png",
+                          },
+                          {
+                            id: "old" as LogoVariant,
+                            title: "الشعار القديم (فوتوميديا الكلاسيكي)",
+                            desc: "شعار عدسة الكاميرا النحاسية والخط الأبيض الكلاسيكي",
+                            src: "/brand/photomedia-logo-old.png",
+                          },
+                        ] as const
+                      ).map((opt) => {
+                        const active = logoVariant === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => {
+                              setLogoVariant(opt.id);
+                              void saveCmsSettings(
+                                { logo_variant: opt.id },
+                                opt.id === "new"
+                                  ? "تم اعتماد الشعار الجديد (PM) في كامل الموقع."
+                                  : "تم اعتماد الشعار القديم الكلاسيكي في كامل الموقع."
+                              );
+                            }}
+                            className={`flex flex-col items-center gap-3 rounded-2xl border-2 p-4 text-center transition-all ${
+                              active
+                                ? "border-[var(--primary)] bg-[var(--card)] shadow-md"
+                                : "border-[var(--border)] bg-[var(--card)]/70 opacity-80 hover:opacity-100"
+                            }`}
+                          >
+                            <div className="flex h-20 w-full items-center justify-center rounded-xl bg-[#111015] p-3">
+                              <img
+                                src={opt.src}
+                                alt={opt.title}
+                                className="max-h-14 w-auto object-contain"
+                              />
+                            </div>
+                            <div>
+                              <div className="text-xs font-extrabold">{opt.title}</div>
+                              <div className="mt-0.5 text-[11px] text-[var(--muted-fg)]">{opt.desc}</div>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
                   {/* Dual Theme Palette Controls: Light & Dark */}
                   <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
                     {(
@@ -1113,7 +1185,7 @@ export default function AdminPage() {
         >
           <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-2xl bg-[var(--card)] p-6 text-center shadow-2xl">
             <span className="inline-block rounded-full bg-[#000a19] px-4 py-1.5">
-              <img src="/brand/photomedia-logo.png" alt="فوتوميديا" width={90} height={26} className="h-6 w-auto" />
+              <img src={logoSrc} alt="فوتوميديا" width={90} height={26} className="h-6 w-auto" />
             </span>
             <h3 className="mt-3 text-lg font-extrabold">{qrStudent.full_name}</h3>
             <p className="mt-1 font-mono text-lg font-bold text-[var(--primary)]">{qrStudent.access_code}</p>

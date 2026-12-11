@@ -184,7 +184,7 @@ export function HomeClient({
   whatsappClean,
 }: HomeClientProps) {
   const router = useRouter();
-  const { lang, toggleLang, isEn } = useLang();
+  const { lang, toggleLang, isEn, logoSrc } = useLang();
 
   // LightSweepIntro state
   const [showSplash, setShowSplash] = useState(splashEnabled);
@@ -509,7 +509,7 @@ export function HomeClient({
           <div className="relative z-10 flex flex-col items-center px-6 text-center">
             <div className="anim-intro-logo flex items-center justify-center p-2">
               <img
-                src="/brand/photomedia-logo.png"
+                src={logoSrc}
                 alt="PHOTO MEDIA"
                 width={220}
                 height={150}
@@ -648,7 +648,7 @@ export function HomeClient({
                         <span className="rounded-lg bg-black/65 px-3 py-1.5 backdrop-blur-md">
                           {isEn ? "Photomedia Studio — Aden" : "استوديو فوتوميديا — عدن"}
                         </span>
-                        <img src="/brand/photomedia-logo.png" alt="PM" width={64} height={32} className="h-8 w-auto" />
+                        <img src={logoSrc} alt="PM" width={64} height={32} className="h-8 w-auto" />
                       </div>
                     </div>
                   </div>
@@ -1247,7 +1247,7 @@ export function HomeClient({
           <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
             <div>
               <span className="inline-flex rounded-xl bg-[#111015] px-3 py-1.5">
-                <img src="/brand/photomedia-logo.png" alt="PHOTO MEDIA" width={110} height={44} className="h-11 w-auto" />
+                <img src={logoSrc} alt="PHOTO MEDIA" width={110} height={44} className="h-11 w-auto" />
               </span>
               <p className="mt-3 text-sm text-[var(--muted-fg)]">
                 {isEn

@@ -42,7 +42,7 @@ export function Navbar({
   sections = FALLBACK_SECTIONS,
   activeSection = "hero",
 }: NavbarProps) {
-  const { lang, toggleLang, isEn } = useLang();
+  const { lang, toggleLang, isEn, logoSrc } = useLang();
   const [dark, setDark] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrollPct, setScrollPct] = useState(0);
@@ -89,7 +89,7 @@ export function Navbar({
             }`}
           >
             <img
-              src="/brand/photomedia-logo.png"
+              src={logoSrc}
               alt="شعار فوتوميديا PHOTO MEDIA"
               width={104}
               height={40}

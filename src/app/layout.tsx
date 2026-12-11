@@ -48,10 +48,12 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   let themeCss = buildThemeCss(DEFAULT_THEME_CONFIG);
+  let logoVariant: "new" | "old" = "new";
   try {
     const s = await getSiteSettings();
     const cfg = normalizeThemeConfig(s.theme_json, s.primary_color);
     themeCss = buildThemeCss(cfg);
+    if (s.logo_variant === "old") logoVariant = "old";
   } catch {
     // fallback default
   }
@@ -73,7 +75,7 @@ export default async function RootLayout({
         >
           الانتقال إلى المحتوى الرئيسي
         </a>
-        <LanguageProvider>{children}</LanguageProvider>
+        <LanguageProvider initialLogoVariant={logoVariant}>{children}</LanguageProvider>
       </body>
     </html>
   );

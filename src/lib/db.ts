@@ -280,6 +280,7 @@ async function initSchemaAndSeed() {
     ["whatsapp", "770697976"],
     ["instagram", "https://www.instagram.com/hassanfilmmaker/"],
     ["primary_color", "#ff6b00"],
+    ["logo_variant", "new"],
     ["splash_enabled", "1"],
     ["sections_json", JSON.stringify(DEFAULT_SECTIONS)],
     ["contacts_json", JSON.stringify(DEFAULT_CONTACTS)],
