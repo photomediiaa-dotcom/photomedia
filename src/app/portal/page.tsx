@@ -275,17 +275,17 @@ export default function PortalPage() {
     <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)]">
       <Navbar solid />
 
-      <div className="relative overflow-hidden bg-[#000a19] pt-28 pb-12 text-white">
+      <div className="relative overflow-hidden bg-[#111015] pt-28 pb-12 text-white">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_80%_at_80%_20%,rgba(85,105,245,0.4),transparent_70%)]"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_80%_at_80%_20%,rgba(255,107,0,0.32),rgba(139,53,246,0.22)_55%,transparent_75%)]"
         />
         <div className="relative mx-auto max-w-[1280px] px-4 sm:px-8">
-          <div className="text-xs font-bold text-[#93a0f9]">بوابة العملاء</div>
+          <div className="text-xs font-bold text-[#ff8533]">بوابة العملاء</div>
           <h1 className="mt-2 text-3xl font-extrabold sm:text-5xl">
-            أرشيفك الخاص <span className="text-[#93a0f9]">بأمان وخصوصية</span>
+            أرشيفك الخاص <span className="text-gradient-brand">بأمان وخصوصية</span>
           </h1>
-          <p className="mt-3 max-w-xl text-sm text-[#b9cbe6] sm:text-base">
+          <p className="mt-3 max-w-xl text-sm text-[#c7c0d6] sm:text-base">
             فعّل رمزك لأول مرة بالاسم ورقم الهاتف، أو قدّم طلب توثيق يدوي ليصدر لك رمز الدخول.
           </p>
         </div>

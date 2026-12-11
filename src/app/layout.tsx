@@ -1,14 +1,21 @@
 import type { Metadata, Viewport } from "next";
-import { Alexandria, JetBrains_Mono } from "next/font/google";
+import { Inter, JetBrains_Mono, Noto_Kufi_Arabic } from "next/font/google";
 import "./globals.css";
 import { getSiteSettings } from "@/lib/db";
 import { buildThemeCss, DEFAULT_THEME_CONFIG, normalizeThemeConfig } from "@/lib/theme";
 import { LanguageProvider } from "@/components/LanguageProvider";
 
-const alexandria = Alexandria({
-  subsets: ["arabic", "latin"],
-  weight: ["300", "400", "500", "600", "700", "800"],
-  variable: "--font-alexandria",
+const notoKufi = Noto_Kufi_Arabic({
+  subsets: ["arabic"],
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-kufi",
+  display: "swap",
+});
+
+const inter = Inter({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-inter",
   display: "swap",
 });
 
@@ -20,13 +27,19 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "فوتوميديا | Photomedia — الرئيسية",
+  title: "فوتو ميديا | PHOTO MEDIA — الصورة تحكي القصة",
   description:
-    "فريق فوتوميديا للإنتاج السينمائي، التصوير الفوتوغرافي، تغطية حفلات التخرج والأعراس، وأرشيف العملاء السحابي الآمن في عدن.",
+    "فريق فوتوميديا المتكامل في عدن لتغطية الفعاليات والأعراس وحفلات التخرج والمؤتمرات، الإعلانات التجارية، إنتاج الفيديو والموشن جرافيك والصوت، وأرشيف العملاء السحابي الآمن.",
+  openGraph: {
+    title: "فوتو ميديا | PHOTO MEDIA — الصورة تحكي القصة",
+    description:
+      "تغطية سينمائية وإنتاج إبداعي وأرشيف عملاء سحابي آمن في عدن.",
+    images: ["/brand/photomedia-logo.png"],
+  },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#c85d0e",
+  themeColor: "#ff6b00",
 };
 
 export default async function RootLayout({
@@ -47,13 +60,13 @@ export default async function RootLayout({
     <html
       lang="ar"
       dir="rtl"
-      data-theme="light"
-      className={`${alexandria.variable} ${jetbrainsMono.variable}`}
+      data-theme="dark"
+      className={`${notoKufi.variable} ${inter.variable} ${jetbrainsMono.variable}`}
     >
       <head>
         <style id="pm-custom-theme" dangerouslySetInnerHTML={{ __html: themeCss }} />
       </head>
-      <body className="min-h-screen antialiased">
+      <body className="min-h-screen antialiased selection:bg-[#FF6B00]/25">
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:right-4 focus:z-[200] focus:rounded-full focus:bg-[var(--primary)] focus:px-5 focus:py-2.5 focus:text-sm focus:font-bold focus:text-white"

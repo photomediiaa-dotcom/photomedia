@@ -1,12 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowUp, Globe, Pause, Play, Volume2, VolumeX } from "lucide-react";
+import { ArrowUp, Globe, Play, X } from "lucide-react";
 import { Navbar, type NavSectionItem } from "./Navbar";
-import { Tilt3DCard } from "./Tilt3DCard";
-import { ServicesScrollStage } from "./ServicesScrollStage";
 import { useLang } from "./LanguageProvider";
 
 export interface ContactItem {
@@ -34,209 +32,147 @@ interface HomeClientProps {
   instagramUrl: string;
 }
 
-const IM = {
-  a: "/portfolio/hero-cinema.jpg",
-  b: "/portfolio/graduation-editorial.jpg",
-  c: "/portfolio/commercial-studio.jpg",
-  d: "/portfolio/event-documentary.jpg",
-};
+interface ServiceItem {
+  badge: string;
+  nameAr: string;
+  nameEn: string;
+  descAr: string;
+  descEn: string;
+  img: string;
+}
 
-const HERO_SHOTS = [
+const SERVICES_14: ServiceItem[] = [
   {
-    img: IM.a,
-    label: "الإنتاج السينمائي",
-    labelEn: "Cinema Production",
-    title: "لا ننتظر أن يأتي الكادر جميلاً… بل نصمّمه.",
-    titleEn: "We don't wait for a great frame… we craft it.",
-    sub: "فوتوميديا عدن — إنتاج سينمائي، تغطية تخرجات وأعراس، وأرشيف سحابي آمن.",
-    subEn: "Photomedia Aden — Cinema production, events & graduations, and secure cloud archiving.",
-  },
-  {
-    img: IM.b,
-    label: "حفلات التخرج",
-    labelEn: "Graduations",
-    title: "نوثّق لحظات التخرج… بأرشيف خاص لكل خريج.",
-    titleEn: "Documenting graduations… with a private archive for every student.",
-    sub: "رمز دخول مستقل لكل طالب مع صلاحيات اختيارية للتفاصيل والتكريم العام.",
-    subEn: "Individual access code per graduate with optional Details & Shared Honors permissions.",
-  },
-  {
-    img: IM.d,
-    label: "الأعراس والفعاليات",
-    labelEn: "Weddings & Events",
-    title: "اللحظات المفصلية تستحق تغطية تليق بها.",
-    titleEn: "Milestone moments deserve coverage worthy of them.",
-    sub: "تغطية متعددة الكاميرات للأعراس والمؤتمرات الكبرى في عدن.",
-    subEn: "Multi-camera coverage for luxury weddings and major conferences in Aden.",
-  },
-  {
-    img: IM.c,
-    label: "الإعلانات والتجاري",
-    labelEn: "Commercial Ads",
-    title: "صورة فاخرة تليق بهوية علامتك.",
-    titleEn: "Luxury visuals worthy of your brand identity.",
-    sub: "إضاءة استوديو دقيقة وتصوير منتجات وإعلانات بدقة 4K.",
-    subEn: "Precision studio lighting, commercial films, and 4K product shoots.",
-  },
-  {
-    img: IM.a,
-    label: "الأرشفة السحابية",
-    labelEn: "Cloud Archive",
-    title: "من أول لقطة… إلى آخر ملف في الأرشيف.",
-    titleEn: "From the first frame… to the final archived file.",
-    sub: "بوابة عملاء بتفعيل أول دخول، اختيار مفضلات الألبوم، وبطاقات QR.",
-    subEn: "Client portal with first-login verification, album favorites, and QR access cards.",
-  },
-];
-
-const WORKS = [
-  { title: "حفل تخرج علوم الحاسوب", titleEn: "CS Graduation Ceremony", sub: "جامعة عدن — كلية الحاسب الآلي", subEn: "University of Aden — Computer Science", img: "/portfolio/services/graduations.jpg" },
-  { title: "تغطية الفعاليات والمناسبات", titleEn: "Flagship Events Coverage", sub: "إخراج ميداني متعدد الكاميرات — عدن", subEn: "Multi-Camera Field Production — Aden", img: "/portfolio/services/events.jpg" },
-  { title: "أعراس ومناسبات فاخرة", titleEn: "Luxury Weddings", sub: "خصوصية قصوى + أرشيف خاص للعائلة", subEn: "Maximum Privacy + Private Family Vault", img: "/portfolio/services/weddings.jpg" },
-  { title: "برامج سوشل ميديا ومقابلات", titleEn: "TV & Social Media Shows", sub: "استوديو بث وتلفزيون وإضاءة سينمائية", subEn: "Broadcast Studio & Cinema Lighting", img: "/portfolio/services/tv-interviews.jpg" },
-  { title: "توثيق المشاريع الميدانية", titleEn: "Project Documentation", sub: "توثيق احترافي لمراحل تنفيذ المشاريع", subEn: "Milestone & Field Documentation", img: "/portfolio/services/projects.jpg" },
-  { title: "إعلانات تجارية ومنتجات", titleEn: "Commercial Campaigns", sub: "إنتاج تجاري وإضاءة استوديو 4K", subEn: "4K Studio Commercial Production", img: "/portfolio/services/commercials.jpg" },
-];
-
-const NLE_SERVICES = [
-  {
-    name: "تغطية الفعاليات والمناسبات",
+    badge: "01 · EVENTS",
+    nameAr: "تغطية الفعاليات والمناسبات",
     nameEn: "Events & Occasions",
-    desc: "تغطية احترافية شاملة للفعاليات الكبرى والمناسبات الخاصة والعامة بعدة كاميرات وأرشيف منظم.",
-    descEn: "Comprehensive multi-camera coverage for public & private events with organized cloud delivery.",
+    descAr: "تغطية احترافية شاملة للفعاليات الكبرى والمناسبات الخاصة والعامة بعدة كاميرات وأرشيف منظم.",
+    descEn: "Multi-camera coverage for flagship public and private events with organized cloud delivery.",
     img: "/portfolio/services/events.jpg",
   },
   {
-    name: "أعراس",
-    nameEn: "Weddings",
-    desc: "توثيق فاخر لحفلات الزفاف بأسلوب سينمائي راقٍ وخصوصية قصوى مع رمز دخول عائلي خاص.",
-    descEn: "Luxury cinematic wedding documentation with strict privacy and dedicated family access.",
+    badge: "02 · WEDDINGS",
+    nameAr: "أعراس",
+    nameEn: "Luxury Weddings",
+    descAr: "توثيق فاخر لحفلات الزفاف بأسلوب سينمائي راقٍ وخصوصية قصوى مع رمز دخول عائلي خاص.",
+    descEn: "Refined cinematic wedding documentation with strict privacy and encrypted family delivery.",
     img: "/portfolio/services/weddings.jpg",
   },
   {
-    name: "حفلات تخرج",
+    badge: "03 · GRADUATIONS",
+    nameAr: "حفلات تخرج",
     nameEn: "Graduations",
-    desc: "تغطية كاملة لدفع التخرج مع مجلد ورمز دخول مستقل لكل خريج وصلاحيات للتفاصيل والتكريم العام.",
-    descEn: "Complete graduation batch coverage with private student folders and custom access codes.",
+    descAr: "تغطية كاملة لدفع التخرج مع مجلد ورمز دخول مستقل لكل خريج وصلاحيات للتفاصيل والتكريم العام.",
+    descEn: "Complete graduation coverage with personal student folders, access codes, and shared honors.",
     img: "/portfolio/services/graduations.jpg",
   },
   {
-    name: "مؤتمرات",
+    badge: "04 · CONFERENCES",
+    nameAr: "مؤتمرات",
     nameEn: "Conferences",
-    desc: "تصوير وتوثيق المؤتمرات والملتقيات الرسمية مع تغطية متعددة الزوايا وتسليم إعلامي سريع.",
-    descEn: "Official summit & conference coverage with multi-angle filming and rapid press delivery.",
+    descAr: "تصوير وتوثيق المؤتمرات والملتقيات الرسمية مع تغطية متعددة الزوايا وتسليم إعلامي سريع.",
+    descEn: "Official summit and conference filming with multi-angle setups and rapid press delivery.",
     img: "/portfolio/services/conferences.jpg",
   },
   {
-    name: "ورش",
+    badge: "05 · WORKSHOPS",
+    nameAr: "ورش",
     nameEn: "Workshops",
-    desc: "توثيق الورش التدريبية والدورات التفاعلية بلقطات احترافية تبرز التفاعل والمحتوى التدريبي.",
-    descEn: "Documentary coverage for training workshops highlighting engagement and learning moments.",
+    descAr: "توثيق الورش التدريبية والدورات التفاعلية بلقطات احترافية تبرز التفاعل والمحتوى التدريبي.",
+    descEn: "Documentary coverage for interactive training workshops highlighting learning moments.",
     img: "/portfolio/services/workshops.jpg",
   },
   {
-    name: "افتتاحات",
+    badge: "06 · OPENINGS",
+    nameAr: "افتتاحات",
     nameEn: "Grand Openings",
-    desc: "تغطية افتتاحات الشركات والمشاريع والمحلات بأسلوب بصري جذّاب يعزز انطلاقة العلامة التجارية.",
-    descEn: "Dynamic visual coverage for store, company, and project launches to elevate brand impact.",
+    descAr: "تغطية افتتاحات الشركات والمشاريع والمحلات بأسلوب بصري جذّاب يعزز انطلاقة العلامة التجارية.",
+    descEn: "Dynamic visual launch coverage for stores, companies, and flagship venues.",
     img: "/portfolio/services/openings.jpg",
   },
   {
-    name: "إعلانات تجارية",
+    badge: "07 · COMMERCIALS",
+    nameAr: "إعلانات تجارية",
     nameEn: "Commercial Ads",
-    desc: "تصوير وإخراج إعلانات تجارية ومنتجات بإضاءة استوديو احترافية ترفع قيمة علامتك ومبيعاتك.",
-    descEn: "Studio-lit commercial films and product shoots crafted to elevate brand value and sales.",
+    descAr: "تصوير وإخراج إعلانات تجارية ومنتجات بإضاءة استوديو احترافية ترفع قيمة علامتك ومبيعاتك.",
+    descEn: "Studio-lit commercial films and luxury product shoots engineered for brand growth.",
     img: "/portfolio/services/commercials.jpg",
   },
   {
-    name: "توثيق المشاريع",
+    badge: "08 · PROJECTS",
+    nameAr: "توثيق المشاريع",
     nameEn: "Project Documentation",
-    desc: "توثيق بصري دقيق لمراحل تنفيذ المشاريع الميدانية والهندسية والتنموية بأعلى معايير الجودة.",
-    descEn: "Detailed visual documentation of engineering, construction, and development milestones.",
+    descAr: "توثيق بصري دقيق لمراحل تنفيذ المشاريع الميدانية والهندسية والتنموية بأعلى معايير الجودة.",
+    descEn: "Detailed field and aerial documentation of engineering and development milestones.",
     img: "/portfolio/services/projects.jpg",
   },
   {
-    name: "برامج سوشل ميديا وتلفزيون ومقابلات",
+    badge: "09 · BROADCAST",
+    nameAr: "برامج سوشل ميديا وتلفزيون ومقابلات",
     nameEn: "Social, TV & Interviews",
-    desc: "إنتاج وتصوير برامج البودكاست والمقابلات التلفزيونية ومحتوى السوشل ميديا بإعداد صوتي وبصري متكامل.",
-    descEn: "Full broadcast & podcast studio production for TV shows, interviews, and social series.",
+    descAr: "إنتاج وتصوير برامج البودكاست والمقابلات التلفزيونية ومحتوى السوشل ميديا بإعداد صوتي وبصري متكامل.",
+    descEn: "Full broadcast and podcast studio production for TV shows, interviews, and social series.",
     img: "/portfolio/services/tv-interviews.jpg",
   },
   {
-    name: "إدارة الحملات الإعلانية",
+    badge: "10 · CAMPAIGNS",
+    nameAr: "إدارة الحملات الإعلانية",
     nameEn: "Ad Campaign Management",
-    desc: "تخطيط وتنفيذ وإدارة الحملات الإعلانية الرقمية المموّلة للوصول الدقيق للجمهور المستهدف.",
-    descEn: "Strategic planning and management of targeted digital advertising campaigns.",
+    descAr: "تخطيط وتنفيذ وإدارة الحملات الإعلانية الرقمية المموّلة للوصول الدقيق للجمهور المستهدف.",
+    descEn: "Strategic planning and execution of targeted digital advertising campaigns.",
     img: "/portfolio/services/campaigns.jpg",
   },
   {
-    name: "خدمات إنتاج الفيديو",
+    badge: "11 · VIDEO 4K",
+    nameAr: "خدمات إنتاج الفيديو",
     nameEn: "Video Production",
-    desc: "إنتاج الفيديو المتكامل من الفكرة والسيناريو والتصوير بدقة 4K حتى المونتاج والتلوين السينمائي.",
-    descEn: "End-to-end 4K video production from script and filming to editing and color grading.",
+    descAr: "إنتاج الفيديو المتكامل من الفكرة والسيناريو والتصوير بدقة 4K حتى المونتاج والتلوين السينمائي.",
+    descEn: "End-to-end 4K video production from script and filming to editing and ACEScct color grading.",
     img: "/portfolio/services/video-production.jpg",
   },
   {
-    name: "خدمات الموشن جرافيك",
+    badge: "12 · MOTION",
+    nameAr: "خدمات الموشن جرافيك",
     nameEn: "Motion Graphics",
-    desc: "تصميم وتحريك فيديوهات موشن جرافيك إبداعية وشعارات متحركة تشرح خدماتك بأسلوب مشوّق.",
-    descEn: "Creative 2D/3D motion graphics and animated logo intros that tell your story clearly.",
+    descAr: "تصميم وتحريك فيديوهات موشن جرافيك إبداعية وشعارات متحركة تشرح خدماتك بأسلوب مشوّق.",
+    descEn: "Creative 2D/3D motion graphics and animated brand intros that explain clearly.",
     img: "/portfolio/services/motion-graphics.jpg",
   },
   {
-    name: "خدمات الإنتاج الصوتي",
+    badge: "13 · AUDIO",
+    nameAr: "خدمات الإنتاج الصوتي",
     nameEn: "Audio Production",
-    desc: "تسجيل وهندسة الصوت والتعليق الصوتي والمؤثرات السمعية بجودة بث احترافية داخل الاستوديو.",
-    descEn: "Broadcast-grade voiceover recording, sound design, and studio audio engineering.",
+    descAr: "تسجيل وهندسة الصوت والتعليق الصوتي والمؤثرات السمعية بجودة بث احترافية داخل الاستوديو.",
+    descEn: "Broadcast-grade voiceover recording, sound design, and studio audio mastering.",
     img: "/portfolio/services/audio-production.jpg",
   },
   {
-    name: "خدمات التصميم الجرافيكي",
+    badge: "14 · DESIGN",
+    nameAr: "خدمات التصميم الجرافيكي",
     nameEn: "Graphic Design",
-    desc: "تصميم الهويات البصرية والمنشورات الإعلانية والمطبوعات بلمسة فنية متناسقة مع هوية مشروعك.",
-    descEn: "Visual brand identities, social media kits, and print designs crafted with precision.",
+    descAr: "تصميم الهويات البصرية والمنشورات الإعلانية والمطبوعات بلمسة فنية متناسقة مع هوية مشروعك.",
+    descEn: "Visual brand identities, campaign kits, and print design crafted with precision.",
     img: "/portfolio/services/graphic-design.jpg",
   },
 ];
 
-const PIPELINE = [
-  { n: "01", title: "التواصل", titleEn: "Contact", desc: "نستمع لتفاصيل مناسبتك ونحدد نوع التغطية في عدن.", descEn: "We listen to your goals and plan the ideal coverage in Aden." },
-  { n: "02", title: "العرض", titleEn: "Proposal", desc: "نقدّم الباقة والمعدات وعدد الكاميرات المناسب.", descEn: "We tailor the package, gear, and camera setup for your budget." },
-  { n: "03", title: "الاتفاق", titleEn: "Booking", desc: "نثبّت الموعد والتفاصيل ونبدأ التجهيز الميداني.", descEn: "We lock the date, schedule, and pre-production checklist." },
-  { n: "04", title: "المهام", titleEn: "Crew Setup", desc: "نوزّع المصورين والعدسات والإضاءة حسب الجدول.", descEn: "We assign directors, cinematographers, lenses, and lighting." },
-  { n: "05", title: "التنفيذ", titleEn: "Production", desc: "تصوير ميداني بدقة 4K متعدد الكاميرات.", descEn: "Multi-camera 4K cinema filming and live field direction." },
-  { n: "06", title: "التسليم", titleEn: "Delivery", desc: "فرز المجلدات والمونتاج وإصدار رموز الدخول.", descEn: "Sorting folders, editing, color grading, and generating access codes." },
-  { n: "07", title: "الأرشيف", titleEn: "Cloud Vault", desc: "حفظ سحابي آمن وبوابة عملاء دائمة.", descEn: "Secure cloud archiving accessible anytime via the Client Portal." },
+const WORKS = [
+  { titleAr: "حملة معمارية 4K", titleEn: "Architectural Film 4K", subAr: "إخراج سينمائي", subEn: "Cinema Production", img: "/portfolio/work-arch.jpg" },
+  { titleAr: "إعلان تجاري سينمائي", titleEn: "Commercial Cinema Ad", subAr: "إضاءة استوديو", subEn: "Studio Lighting", img: "/portfolio/work-comm.jpg" },
+  { titleAr: "جلسة تصوير أزياء", titleEn: "Fashion Editorial", subAr: "تصوير احترافي", subEn: "Editorial Shoot", img: "/portfolio/work-fashion.jpg" },
+  { titleAr: "تصوير منتجات فاخرة", titleEn: "Luxury Product Shoot", subAr: "تلوين ACEScct", subEn: "ACEScct Color", img: "/portfolio/work-product.jpg" },
 ];
 
-const LIVE_CAMS = [
-  { title: "المنصة والتكريم", lens: "50mm f/1.4", img: IM.b },
-  { title: "العدسة السينمائية", lens: "35mm f/1.8", img: IM.a },
-  { title: "الجمهور والتفاصيل", lens: "85mm f/1.2", img: IM.d },
-  { title: "البورتريه والمنتجات", lens: "135mm f/2", img: IM.c },
+const CARD_THEMES = [
+  "from-[#ff6b00]/28 via-[#111015]/88 to-[#8b35f6]/28",
+  "from-[#e05030]/28 via-[#111015]/88 to-[#ff8533]/25",
+  "from-[#8b35f6]/28 via-[#111015]/88 to-[#ff6b00]/25",
+  "from-[#3b82f6]/24 via-[#111015]/88 to-[#8b35f6]/28",
+  "from-[#10b981]/22 via-[#111015]/88 to-[#ff6b00]/25",
+  "from-[#f59e0b]/24 via-[#111015]/88 to-[#8b35f6]/28",
 ];
 
-const STUDIO_CORNERS = [
-  { name: "ركن البورتريه", img: IM.b },
-  { name: "ركن المنتجات", img: IM.c },
-  { name: "ركن الحوار", img: IM.d },
-  { name: "ركن الأفلام", img: IM.a },
-];
-
-const STUDIO_SHOTS = [
-  { label: "المشهد", pos: "center", scale: 1, needle: 56 },
-  { label: "الزاوية", pos: "25% 30%", scale: 1.45, needle: 30 },
-  { label: "التفصيلة", pos: "80% 75%", scale: 2.1, needle: 10 },
-];
-
-const STORY_YEARS = [
-  { year: 2021, title: "نقطة الانطلاق", text: "بدأت الحكاية بكاميرا واحدة وشغف بتوثيق اللحظات في عدن." },
-  { year: 2022, title: "أول تغطيات", text: "تغطية أول المناسبات الجامعية وبناء ثقة الدفع والجهات." },
-  { year: 2023, title: "توسّع الفريق", text: "انضمام مصورين ومونتيرين وتطوير معدات السينما والإضاءة." },
-  { year: 2024, title: "هوية فوتوميديا", text: "تبلور الأسلوب السينمائي الخاص بفريق فوتوميديا عدن." },
-  { year: 2025, title: "الأرشفة الذكية", text: "تنظيم ملفات كل دفعة ومناسبة داخل أرشيف سحابي منظم." },
-  { year: 2026, title: "بوابة العملاء", text: "إطلاق بوابة عملاء برموز دخول فردية وصلاحيات مشتركة دقيقة." },
-];
+const AUTOPLAY_MS = 5000;
 
 export function HomeClient({
   splashEnabled,
@@ -246,60 +182,153 @@ export function HomeClient({
   studentCount,
   detailsCount,
   whatsappClean,
-  instagramUrl,
 }: HomeClientProps) {
   const router = useRouter();
   const { lang, toggleLang, isEn } = useLang();
+
+  // LightSweepIntro state
   const [showSplash, setShowSplash] = useState(splashEnabled);
   const [splashExiting, setSplashExiting] = useState(false);
-  const [splashMuted, setSplashMuted] = useState(true);
-  const [splashProgress, setSplashProgress] = useState(0);
-  const introVideoRef = useRef<HTMLVideoElement>(null);
-  const [scrollPct, setScrollPct] = useState(0);
+
+  // Scroll & Active Section & Plate
+  const [activeSection, setActiveSection] = useState("hero");
+  const [activePlate, setActivePlate] = useState<"top" | "services" | "works" | "portal">("top");
   const [showTop, setShowTop] = useState(false);
-  const [tc, setTc] = useState("00:00:02:14");
+  const [tc, setTc] = useState("00:04:18:12");
 
-  // Interactive section states
-  const [heroIdx, setHeroIdx] = useState(0);
-  const [heroProg, setHeroProg] = useState(0);
-  const [heroPaused, setHeroPaused] = useState(false);
+  // Curved 3D Horizontal Carousel + Story Progress
+  const [activeSvc3d, setActiveSvc3d] = useState(0);
+  const [storyPct, setStoryPct] = useState(0);
+  const [carouselPaused, setCarouselPaused] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+  const storyElapsedRef = useRef(0);
+  const touchStartXRef = useRef(0);
 
-  const [svcIdx, setSvcIdx] = useState(0);
-  const [svcProg, setSvcProg] = useState(0);
-  const [svcPaused, setSvcPaused] = useState(false);
+  // Smooth Lightbox
+  const [lightbox, setLightbox] = useState<{ img: string; title: string; desc: string } | null>(null);
 
-  const [flowIdx, setFlowIdx] = useState(0);
-  const [flowPaused, setFlowPaused] = useState(false);
+  // Quote Calculator
+  const [calcService, setCalcService] = useState(SERVICES_14[0].nameAr);
+  const [calcCams, setCalcCams] = useState("2");
+  const [addDrone, setAddDrone] = useState(false);
+  const [addPortal, setAddPortal] = useState(true);
+  const [addReels, setAddReels] = useState(false);
 
-  const [liveCam, setLiveCam] = useState(0);
-  const [cornerIdx, setCornerIdx] = useState(0);
-  const [shotIdx, setShotIdx] = useState(0);
-
-  const [yearIdx, setYearIdx] = useState(0);
-  const [yearPaused, setYearPaused] = useState(false);
+  // Subtle ambient cursor glow ref
+  const cursorGlowRef = useRef<HTMLDivElement>(null);
 
   const secMap = new Map(sections.map((s) => [s.id, s]));
   const isVisible = (id: string) => secMap.get(id)?.visible !== false;
 
-  // Scroll progress & reveal observer
+  const dismissSplash = useCallback(() => {
+    setSplashExiting(true);
+    window.setTimeout(() => {
+      setShowSplash(false);
+      setSplashExiting(false);
+    }, 460);
+  }, []);
+
+  const replayIntro = () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    setSplashExiting(false);
+    setShowSplash(true);
+  };
+
+  // LightSweepIntro auto-dismiss (1.95s) + Escape key
   useEffect(() => {
-    const onScroll = () => {
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      setScrollPct(max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0);
-      setShowTop(window.scrollY > 550);
+    if (!showSplash) return;
+    const t = window.setTimeout(dismissSplash, 1950);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") dismissSplash();
     };
-    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [showSplash, dismissSplash]);
+
+  // Escape key closes lightbox
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setLightbox(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  // Responsive spread check
+  useEffect(() => {
+    const check = () => setIsMobile(window.innerWidth < 640);
+    check();
+    window.addEventListener("resize", check, { passive: true });
+    return () => window.removeEventListener("resize", check);
+  }, []);
+
+  // Live REC Timecode
+  useEffect(() => {
+    let f = 12;
+    let s = 18;
+    const id = window.setInterval(() => {
+      if (document.hidden) return;
+      f = (f + 1) % 25;
+      if (f === 0) s = (s + 1) % 60;
+      setTc(`00:04:${String(s).padStart(2, "0")}:${String(f).padStart(2, "0")}`);
+    }, 80);
+    return () => window.clearInterval(id);
+  }, []);
+
+  // 5-second Story Progress Autoplay for Curved 3D Carousel (freezes on hover or Lightbox)
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      if (carouselPaused || document.hidden || lightbox) return;
+      storyElapsedRef.current += 50;
+      const pct = Math.min(100, (storyElapsedRef.current / AUTOPLAY_MS) * 100);
+      setStoryPct(pct);
+      if (storyElapsedRef.current >= AUTOPLAY_MS) {
+        storyElapsedRef.current = 0;
+        setStoryPct(0);
+        setActiveSvc3d((prev) => (prev + 1) % SERVICES_14.length);
+      }
+    }, 50);
+    return () => window.clearInterval(id);
+  }, [carouselPaused, lightbox]);
+
+  const goToService = (idx: number) => {
+    storyElapsedRef.current = 0;
+    setStoryPct(0);
+    setActiveSvc3d((idx + SERVICES_14.length) % SERVICES_14.length);
+  };
+
+  // Scroll-Spy + Dynamic Backdrop Plates + 3D Section Reveal Observer
+  useEffect(() => {
+    const sectionIds = ["hero", "services", "features", "works", "portalshow", "calculator", "story", "contact"];
+    const onScroll = () => {
+      const y = window.scrollY;
+      setShowTop(y > 550);
+      setActivePlate(y < 700 ? "top" : y < 1700 ? "services" : y < 2900 ? "works" : "portal");
+
+      let matched = "hero";
+      for (const id of sectionIds) {
+        const el = document.getElementById(id);
+        if (el && el.getBoundingClientRect().top <= 180) {
+          matched = id;
+        }
+      }
+      setActiveSection(matched);
+    };
     onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
 
     const obs = new IntersectionObserver(
       (entries) => {
-        entries.forEach((e) => {
-          if (e.isIntersecting) e.target.classList.add("in");
+        entries.forEach((en) => {
+          if (en.isIntersecting) en.target.classList.add("in-view");
         });
       },
       { threshold: 0.1 }
     );
-    document.querySelectorAll(".pm-reveal").forEach((el) => obs.observe(el));
+    document.querySelectorAll(".scene-3d").forEach((el) => obs.observe(el));
 
     return () => {
       window.removeEventListener("scroll", onScroll);
@@ -307,656 +336,661 @@ export function HomeClient({
     };
   }, []);
 
-  const dismissSplash = () => {
-    if (splashExiting) return;
-    setSplashExiting(true);
-    setTimeout(() => setShowSplash(false), 550);
-  };
-
-  // Cinema Logo Intro Video Splash: safety fallback + Escape key to skip
+  // Subtle Ambient Cursor Glow (light & minimal)
   useEffect(() => {
-    if (!showSplash) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") dismissSplash();
+    let mx = window.innerWidth / 2;
+    let my = window.innerHeight / 2;
+    let gx = mx;
+    let gy = my;
+    let raf = 0;
+
+    const onMove = (e: MouseEvent) => {
+      mx = e.clientX;
+      my = e.clientY;
+      if (cursorGlowRef.current) {
+        cursorGlowRef.current.style.opacity = "0.8";
+      }
     };
-    window.addEventListener("keydown", onKey);
-    const safetyTimer = setTimeout(() => dismissSplash(), 10500);
+
+    const tick = () => {
+      gx += (mx - gx) * 0.14;
+      gy += (my - gy) * 0.14;
+      if (cursorGlowRef.current) {
+        cursorGlowRef.current.style.transform = `translate3d(${gx}px, ${gy}px, 0) translate(-50%, -50%)`;
+      }
+      raf = requestAnimationFrame(tick);
+    };
+
+    window.addEventListener("mousemove", onMove, { passive: true });
+    raf = requestAnimationFrame(tick);
     return () => {
-      window.removeEventListener("keydown", onKey);
-      clearTimeout(safetyTimer);
+      window.removeEventListener("mousemove", onMove);
+      cancelAnimationFrame(raf);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showSplash]);
-
-  // Live broadcast timecode
-  useEffect(() => {
-    let f = 14;
-    let s = 2;
-    const id = setInterval(() => {
-      if (document.hidden) return;
-      f = (f + 1) % 25;
-      if (f === 0) s = (s + 1) % 60;
-      setTc(`00:00:${String(s).padStart(2, "0")}:${String(f).padStart(2, "0")}`);
-    }, 80);
-    return () => clearInterval(id);
   }, []);
 
-  // Hero auto-advance
-  useEffect(() => {
-    if (heroPaused) return;
-    const id = setInterval(() => {
-      if (document.hidden) return;
-      setHeroProg((p) => {
-        if (p >= 100) {
-          setHeroIdx((i) => (i + 1) % HERO_SHOTS.length);
-          return 0;
-        }
-        return p + 1.6;
-      });
-    }, 80);
-    return () => clearInterval(id);
-  }, [heroPaused]);
+  // Live Mouse-Tracking Neon Sheen + 3D Card Tilt helper
+  const handleTiltMove = (e: React.MouseEvent<HTMLElement>, enableTilt = true) => {
+    const el = e.currentTarget;
+    const r = el.getBoundingClientRect();
+    const px = (e.clientX - r.left) / r.width;
+    const py = (e.clientY - r.top) / r.height;
+    el.style.setProperty("--mx", `${(px * 100).toFixed(1)}%`);
+    el.style.setProperty("--my", `${(py * 100).toFixed(1)}%`);
+    if (enableTilt) {
+      const rotX = (0.5 - py) * 11;
+      const rotY = (px - 0.5) * 11;
+      el.style.transform = `perspective(1000px) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) scale3d(1.02,1.02,1.02)`;
+    }
+  };
+  const handleTiltLeave = (e: React.MouseEvent<HTMLElement>) => {
+    e.currentTarget.style.transform = "perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1,1,1)";
+  };
 
-  // Services NLE playhead auto-scrub
-  useEffect(() => {
-    if (svcPaused) return;
-    const id = setInterval(() => {
-      if (document.hidden) return;
-      setSvcProg((p) => {
-        if (p >= 100) {
-          setSvcIdx((i) => (i + 1) % NLE_SERVICES.length);
-          return 0;
-        }
-        return p + 2.2;
-      });
-    }, 80);
-    return () => clearInterval(id);
-  }, [svcPaused]);
-
-  // Workflow, Live Cams, Studio, Story loops
-  useEffect(() => {
-    const id = setInterval(() => {
-      if (document.hidden) return;
-      if (!flowPaused) setFlowIdx((i) => (i + 1) % PIPELINE.length);
-      setLiveCam((c) => (c + 1) % LIVE_CAMS.length);
-      setShotIdx((s) => (s + 1) % STUDIO_SHOTS.length);
-      if (!yearPaused) setYearIdx((y) => (y + 1) % STORY_YEARS.length);
-    }, 3600);
-    return () => clearInterval(id);
-  }, [flowPaused, yearPaused]);
-
-  const activeHero = HERO_SHOTS[heroIdx];
-  const activeSvc = NLE_SERVICES[svcIdx];
-  const activeFlow = PIPELINE[flowIdx];
-  const activeCorner = STUDIO_CORNERS[cornerIdx];
-  const activeShot = STUDIO_SHOTS[shotIdx];
-  const activeYear = STORY_YEARS[yearIdx];
+  // WhatsApp Quote Link
   const whatsappUrl = `https://wa.me/967${whatsappClean}`;
-  const playheadPct = ((svcIdx + svcProg / 100) / NLE_SERVICES.length) * 100;
+  const calcExtras = [
+    addDrone ? (isEn ? "4K Aerial Drone" : "تصوير جوي درون 4K") : "",
+    addPortal ? (isEn ? "Cloud Vault + QR" : "بوابة أرشيف + QR") : "",
+    addReels ? (isEn ? "Fast Social Reels" : "ريلز سوشل ميديا سريع") : "",
+  ]
+    .filter(Boolean)
+    .join(" + ");
+  const calcSummary = isEn
+    ? `Service: ${calcService} · Cameras: ${calcCams}${calcExtras ? ` · Add-ons: ${calcExtras}` : ""}`
+    : `الخدمة: ${calcService} · الكاميرات: ${calcCams}${calcExtras ? ` · الإضافات: ${calcExtras}` : ""}`;
+  const calcWaUrl = `${whatsappUrl}?text=${encodeURIComponent(
+    `${isEn ? "Hello Photomedia, I'd like a quote for: " : "مرحباً فوتوميديا، أرغب بطلب عرض سعر: "}${calcSummary}`
+  )}`;
 
-  // Secret copyright click counter (single click navigates to /admin)
-  const splashRef = useRef<HTMLDivElement>(null);
+  const railItems = [
+    { id: "hero", ar: "الرئيسية", en: "Home" },
+    { id: "services", ar: "خدماتنا", en: "Services" },
+    { id: "features", ar: "المزايا", en: "Features" },
+    { id: "works", ar: "الأعمال", en: "Works" },
+    { id: "portalshow", ar: "الأرشيف", en: "Portal" },
+    { id: "calculator", ar: "الحاسبة", en: "Quote" },
+    { id: "story", ar: "من نحن", en: "About" },
+    { id: "contact", ar: "تواصل", en: "Contact" },
+  ];
+
+  const spreadX = isMobile ? 205 : 315;
 
   return (
-    <div>
-      {/* Top Scroll Progress Line */}
-      <div className="fixed inset-x-0 top-0 z-[120] h-[3px] pointer-events-none">
-        <div
-          className="h-full bg-[var(--primary)] origin-right transition-transform duration-75"
-          style={{ transform: `scaleX(${scrollPct / 100})` }}
-        />
+    <div className="relative min-h-screen">
+      {/* SUBTLE AMBIENT CURSOR GLOW */}
+      <div
+        ref={cursorGlowRef}
+        aria-hidden="true"
+        className="pointer-events-none fixed top-0 left-0 z-[5] h-[280px] w-[280px] rounded-full opacity-0 transition-opacity duration-300"
+        style={{
+          background:
+            "radial-gradient(circle, rgba(255,107,0,0.08) 0%, rgba(139,53,246,0.06) 45%, transparent 72%)",
+          filter: "blur(28px)",
+        }}
+      />
+
+      {/* SCROLL-REACTIVE BRAND BACKDROP PLATES */}
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+        <div className="grid-bg absolute inset-0" />
+        {(
+          [
+            { key: "top", src: "/brand/plates/plate-digital-grid.png" },
+            { key: "services", src: "/brand/plates/plate-bokeh.png" },
+            { key: "works", src: "/brand/plates/plate-film-ribbon.png" },
+            { key: "portal", src: "/brand/plates/plate-neon-arcs.png" },
+          ] as const
+        ).map((plate) => (
+          <img
+            key={plate.key}
+            src={plate.src}
+            alt=""
+            className="absolute inset-0 h-full w-full object-cover transition-opacity duration-700"
+            style={{ opacity: activePlate === plate.key ? 0.22 : 0 }}
+          />
+        ))}
+        <div className="absolute -top-36 right-[-10%] h-[500px] w-[500px] rounded-full bg-[#ff6b00]/16 blur-[130px]" />
+        <div className="absolute bottom-[-10%] left-[-10%] h-[500px] w-[500px] rounded-full bg-[#8b35f6]/16 blur-[130px]" />
       </div>
 
-      {/* 0. CINEMATIC LOGO INTRO VIDEO SPLASH */}
+      {/* FLOATING SPATIAL SECTION RAIL */}
+      <aside
+        aria-label={isEn ? "Section progress" : "تنقل الأقسام"}
+        className="fixed top-1/2 left-4 z-30 hidden -translate-y-1/2 flex-col gap-2.5 xl:flex"
+      >
+        {railItems.map((item) => {
+          const on = activeSection === item.id;
+          return (
+            <a
+              key={item.id}
+              href={`#${item.id}`}
+              aria-label={isEn ? item.en : item.ar}
+              className="group relative flex w-2.5 items-center justify-center rounded-full transition-all duration-300"
+              style={{
+                height: on ? 24 : 10,
+                background: on ? "linear-gradient(180deg, #ff6b00, #8b35f6)" : "rgba(160,155,180,0.35)",
+                boxShadow: on ? "0 0 14px rgba(255,107,0,0.75)" : "none",
+              }}
+            >
+              <span className="pointer-events-none absolute right-5 whitespace-nowrap rounded-lg bg-[#111015]/90 px-2.5 py-1 text-[10px] font-bold text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100">
+                {isEn ? item.en : item.ar}
+              </span>
+            </a>
+          );
+        })}
+      </aside>
+
+      {/* 0. LIGHT SWEEP BRAND INTRO (NEW IDENTITY) */}
       {showSplash && (
         <div
-          ref={splashRef}
           role="dialog"
           aria-modal="true"
-          aria-label="إنترو شعار فوتوميديا"
-          className={`fixed inset-0 z-[200] flex items-center justify-center overflow-hidden bg-[#050507] text-white transition-all duration-500 ${
-            splashExiting ? "pointer-events-none scale-105 opacity-0" : "opacity-100"
+          aria-label={isEn ? "PHOTO MEDIA Brand Intro" : "افتتاحية هوية فوتوميديا"}
+          className={`fixed inset-0 z-[200] flex flex-col items-center justify-center overflow-hidden bg-[#111015] text-white transition-all duration-500 ${
+            splashExiting ? "pointer-events-none -translate-y-5 opacity-0 blur-sm" : "opacity-100"
           }`}
         >
-          {/* Ambient Copper Glow */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(65%_55%_at_50%_50%,rgba(232,122,36,0.16),transparent_70%)]"
+            className="anim-intro-glow pointer-events-none absolute h-[480px] w-[480px] rounded-full"
+            style={{
+              background:
+                "radial-gradient(circle at 38% 44%, rgba(255,107,0,0.28) 0%, rgba(139,53,246,0.24) 52%, transparent 76%)",
+              filter: "blur(42px)",
+            }}
           />
-
-          {/* Cinema Video Stage */}
-          <div className="relative h-full w-full max-w-[1440px] flex items-center justify-center px-3 py-14 sm:px-8">
-            <div className="relative w-full max-h-[82vh] aspect-video overflow-hidden rounded-2xl border border-white/10 bg-black shadow-[0_24px_90px_rgba(0,0,0,0.85)]">
-              <video
-                ref={introVideoRef}
-                src="/brand/intro.mp4"
-                autoPlay
-                muted={splashMuted}
-                playsInline
-                preload="auto"
-                onTimeUpdate={(e) => {
-                  const v = e.currentTarget;
-                  if (v.duration > 0) {
-                    setSplashProgress(Math.min(100, (v.currentTime / v.duration) * 100));
-                  }
+          <button
+            type="button"
+            onClick={dismissSplash}
+            className="adaptive-glass absolute top-6 left-6 z-20 rounded-xl px-4 py-2 text-xs font-bold text-white/90"
+          >
+            {isEn ? "Skip Intro" : "تخطي الانترو"}
+          </button>
+          <div className="relative z-10 flex flex-col items-center px-6 text-center">
+            <div className="anim-intro-logo flex items-center justify-center p-2">
+              <img
+                src="/brand/photomedia-logo.png"
+                alt="PHOTO MEDIA"
+                width={220}
+                height={150}
+                className="h-32 w-auto object-contain sm:h-40"
+                style={{
+                  filter:
+                    "drop-shadow(0 14px 32px rgba(255,107,0,0.30)) drop-shadow(0 8px 24px rgba(139,53,246,0.28))",
                 }}
-                onEnded={dismissSplash}
-                onError={dismissSplash}
-                className="h-full w-full object-contain bg-black"
               />
-
-              {/* Subtle Viewfinder Corner Ticks */}
-              <span aria-hidden="true" className="pointer-events-none absolute top-3.5 right-3.5 h-4 w-4 border-t-2 border-r-2 border-[var(--primary)]/80" />
-              <span aria-hidden="true" className="pointer-events-none absolute top-3.5 left-3.5 h-4 w-4 border-t-2 border-l-2 border-[var(--primary)]/80" />
-              <span aria-hidden="true" className="pointer-events-none absolute bottom-3.5 right-3.5 h-4 w-4 border-b-2 border-r-2 border-[var(--primary)]/80" />
-              <span aria-hidden="true" className="pointer-events-none absolute bottom-3.5 left-3.5 h-4 w-4 border-b-2 border-l-2 border-[var(--primary)]/80" />
-
-              {/* Bottom Video Progress Bar */}
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1 bg-white/10">
-                <div
-                  className="h-full bg-[var(--primary)] transition-all duration-150"
-                  style={{ width: `${splashProgress}%` }}
-                />
-              </div>
             </div>
-          </div>
-
-          {/* Top Bar: Studio Badge & Audio/Skip Controls */}
-          <div className="absolute inset-x-0 top-0 flex items-center justify-between px-5 py-4 sm:px-8">
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/60 px-3.5 py-1.5 text-[11px] font-bold tracking-wide text-white/90 backdrop-blur-md">
-              <span className="h-2 w-2 rounded-full bg-[var(--primary)]" />
-              <span>PHOTOMEDIA · ADEN</span>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                aria-label={splashMuted ? "تشغيل الصوت" : "كتم الصوت"}
-                onClick={() => {
-                  const next = !splashMuted;
-                  setSplashMuted(next);
-                  if (introVideoRef.current) {
-                    introVideoRef.current.muted = next;
-                  }
-                }}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-black/60 text-white backdrop-blur-md transition-colors hover:border-[var(--primary)]"
-              >
-                {splashMuted ? (
-                  <VolumeX className="h-4 w-4" aria-hidden="true" />
-                ) : (
-                  <Volume2 className="h-4 w-4" aria-hidden="true" />
-                )}
-              </button>
-              <button
-                type="button"
-                onClick={dismissSplash}
-                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/20 bg-black/65 px-4 text-xs font-bold text-white backdrop-blur-md transition-colors hover:border-[var(--primary)] hover:bg-[var(--primary)]"
-              >
-                <span>{isEn ? "Skip Intro" : "تخطي الإنترو"}</span>
-                <span aria-hidden="true">{isEn ? "→" : "←"}</span>
-              </button>
+            <span className="mt-4 text-xs font-medium text-white/75">
+              الصورة تحكي القصة · A FRAME. A STORY.
+            </span>
+            <div className="mt-5 h-[2.5px] w-48 overflow-hidden rounded-full bg-white/10">
+              <div
+                className="anim-intro-sweep h-full w-full bg-gradient-to-l from-[#ff6b00] to-[#8b35f6]"
+                style={{ transformOrigin: isEn ? "left center" : "right center" }}
+              />
             </div>
           </div>
         </div>
       )}
 
-      {/* 1. STICKY HEADER */}
-      <Navbar sections={sections} />
+      {/* 1. GLASS NAVBAR */}
+      <Navbar sections={sections} activeSection={activeSection} />
 
-      <main id="main-content">
+      <main id="main-content" className="pt-[68px]">
         {/* 2. HERO VIEWFINDER */}
         {isVisible("hero") && (
-          <section
-            id="hero"
-            aria-label="الواجهة"
-            className="relative min-h-[100svh] bg-[#000a19] px-3 pt-[76px] pb-3.5 text-white select-none sm:px-4"
-          >
-            <div className="relative h-[calc(100svh-90px)] min-h-[560px] overflow-hidden rounded-[26px] bg-black">
-              <img
-                src={activeHero.img}
-                alt={activeHero.label}
-                width={1440}
-                height={900}
-                fetchPriority="high"
-                className="anim-kb absolute inset-0 h-full w-full object-cover"
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#000a19]/95 via-[#000a19]/30 to-[#000a19]/50"
-              />
-
-              {/* Viewfinder corner brackets */}
-              <span aria-hidden="true" className="pointer-events-none absolute top-5 right-5 h-7 w-7 border-t-2 border-r-2 border-white/80" />
-              <span aria-hidden="true" className="pointer-events-none absolute top-5 left-5 h-7 w-7 border-t-2 border-l-2 border-white/80" />
-              <span aria-hidden="true" className="pointer-events-none absolute bottom-5 right-5 h-7 w-7 border-b-2 border-r-2 border-white/80" />
-              <span aria-hidden="true" className="pointer-events-none absolute bottom-5 left-5 h-7 w-7 border-b-2 border-l-2 border-white/80" />
-
-              {/* HUD Top */}
-              <div className="absolute inset-x-8 top-8 z-10 flex items-center justify-between font-mono text-xs" dir="ltr">
-                <div className="inline-flex items-center gap-2 rounded-lg bg-black/55 px-3 py-1.5 backdrop-blur-sm">
-                  <span className="anim-blink inline-block h-2.5 w-2.5 rounded-full bg-[#ef4444]" />
-                  <span>REC {tc}</span>
+          <section id="hero" className="pt-8 pb-16 lg:pt-12 lg:pb-24">
+            <div className="mx-auto max-w-[1280px] px-5 sm:px-8">
+              <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] pb-5">
+                <div className="flex flex-wrap items-center gap-2.5 text-xs font-medium text-[var(--muted-fg)]">
+                  <span className="font-bold text-[#ff6b00]">
+                    {isEn ? "PHOTO MEDIA · ADEN" : "فوتو ميديا · عدن"}
+                  </span>
+                  <span>·</span>
+                  <span>{isEn ? "The Frame Tells the Story" : "الصورة تحكي القصة"}</span>
+                  <span>·</span>
+                  <span className="font-mono text-[#8b35f6] dark:text-[#a86bff]" dir="ltr">
+                    A FRAME. A STORY.
+                  </span>
                 </div>
-                <div className="hidden items-center gap-3 rounded-lg bg-black/55 px-3 py-1.5 backdrop-blur-sm sm:inline-flex">
-                  <span>4K 25P · ISO 800</span>
-                </div>
+                <button
+                  type="button"
+                  onClick={replayIntro}
+                  className="adaptive-glass inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold"
+                >
+                  <Play className="h-3 w-3 text-[#ff6b00]" aria-hidden="true" />
+                  <span>{isEn ? "Replay Intro" : "إعادة الإنترو"}</span>
+                </button>
               </div>
 
-              {/* Audio VU Meter Bottom Left */}
-              <div className="absolute bottom-9 left-8 z-10 hidden items-center gap-2 rounded-lg bg-black/55 px-3 py-2 font-mono text-[11px] sm:flex" dir="ltr">
-                <span>CH1/CH2</span>
-                <div className="flex h-3.5 items-end gap-0.5">
-                  {[0, 1, 2, 3, 4].map((b) => (
-                    <span
-                      key={b}
-                      className="anim-vu w-[3px] rounded-sm bg-[#22c55e]"
-                      style={{ animationDelay: `${b * 0.12}s` }}
-                    />
-                  ))}
-                </div>
-              </div>
-
-              {/* Lower-Third Headline Overlay */}
-              <div className="absolute right-6 bottom-24 z-10 max-w-2xl sm:right-10 lg:right-12">
-                <h1 className="inline-block rounded-xl bg-[var(--primary)] px-4 py-2 text-2xl font-extrabold leading-snug text-white shadow-xl sm:text-4xl lg:text-[42px]">
-                  {isEn ? activeHero.titleEn : activeHero.title}
-                </h1>
-                <p className="mt-3 max-w-xl rounded-full border border-white/20 bg-black/65 px-4 py-2 text-xs text-white/95 backdrop-blur-md sm:text-sm">
-                  {isEn ? activeHero.subEn : activeHero.sub}
-                </p>
-              </div>
-
-              {/* Vertical Shot Strip (Left side in RTL) */}
-              <div className="absolute top-24 bottom-28 left-5 z-10 hidden w-36 flex-col gap-2.5 lg:flex">
-                <span className="text-[11px] font-medium text-white/80">لقطات من خدماتنا</span>
-                {HERO_SHOTS.map((shot, idx) => (
-                  <button
-                    key={shot.label}
-                    type="button"
-                    onClick={() => {
-                      setHeroIdx(idx);
-                      setHeroProg(0);
-                    }}
-                    className={`relative flex-1 overflow-hidden rounded-xl border-2 text-right transition-transform ${
-                      idx === heroIdx
-                        ? "scale-[1.03] border-[var(--primary)]"
-                        : "border-transparent opacity-75 hover:opacity-100"
-                    }`}
-                  >
-                    <img
-                      src={shot.img}
-                      alt={shot.label}
-                      width={160}
-                      height={90}
-                      className="h-full w-full object-cover"
-                    />
-                    <span className="absolute inset-x-2 bottom-1.5 text-[11px] font-bold text-white drop-shadow">
-                      {shot.label}
+              <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
+                <div className="space-y-5 lg:col-span-6">
+                  <h1 className="text-3xl font-extrabold leading-[1.24] sm:text-5xl">
+                    <span>{isEn ? "Cinematic Coverage & Creative Production" : "تغطية سينمائية وإنتاج إبداعي"}</span>
+                    <span className="text-gradient-brand mt-1 block">
+                      {isEn ? "Crafted to Last." : "يصنع أثراً لا يُنسى."}
                     </span>
-                  </button>
-                ))}
-              </div>
-
-              {/* Hero Actions Bottom Right */}
-              <div className="absolute right-6 bottom-8 z-10 flex flex-wrap gap-2.5 sm:right-10 lg:right-12">
-                <Link
-                  href="/portal"
-                  className="inline-flex h-11 items-center rounded-full bg-[var(--primary)] px-6 text-sm font-bold text-white shadow-lg transition-transform hover:-translate-y-0.5"
-                >
-                  دخول أرشيف العملاء ←
-                </Link>
-                <a
-                  href={whatsappUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex h-11 items-center rounded-full border border-white/25 bg-white/10 px-5 text-sm font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/20"
-                >
-                  احجز تغطية
-                </a>
-              </div>
-
-              {/* Pause button */}
-              <button
-                type="button"
-                onClick={() => setHeroPaused((v) => !v)}
-                aria-label={heroPaused ? "تشغيل الحركة" : "إيقاف الحركة"}
-                className="absolute bottom-8 left-24 z-10 hidden h-10 w-10 items-center justify-center rounded-full border border-white/30 bg-black/60 text-white sm:inline-flex"
-              >
-                {heroPaused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
-              </button>
-
-              {/* Shot Progress Line */}
-              <div className="absolute inset-x-0 bottom-0 z-10 h-1 bg-white/15">
-                <div
-                  className="h-full origin-right bg-[var(--primary)]"
-                  style={{ transform: `scaleX(${heroProg / 100})` }}
-                />
-              </div>
-            </div>
-          </section>
-        )}
-
-        {/* 3. WORKS INFINITE REEL */}
-        {isVisible("works") && (
-          <section id="works" className="py-20 lg:py-28">
-            <div className="pm-reveal mx-auto max-w-[1280px] px-4 sm:px-8">
-              <div className="mb-9 flex flex-wrap items-end justify-between gap-4">
-                <div>
-                  <div className="text-xs font-bold text-[var(--primary)]">{isEn ? "Our Works" : "أعمالنا"}</div>
-                  <h2 className="mt-1 text-3xl font-extrabold sm:text-4xl">
-                    {isEn ? "Featured Works" : "أعمالنا"}
-                    <span className="mt-1 block text-xl font-bold text-[var(--primary)] sm:text-2xl">
-                      {isEn ? "Our work speaks for itself." : "أعمالنا تتحدّث عن نفسها."}
-                    </span>
-                  </h2>
+                  </h1>
+                  <p className="max-w-xl text-sm leading-relaxed text-[var(--muted-fg)] sm:text-base">
+                    {isEn
+                      ? "Full-service production studio in Aden for events, weddings, graduations, conferences, commercials, TV & social shows, 4K video, motion graphics, audio, and a private cloud archive for every client."
+                      : "فريق متكامل في عدن لتغطية الفعاليات والأعراس وحفلات التخرج والمؤتمرات والافتتاحات، الإعلانات التجارية، برامج السوشل ميديا والتلفزيون، إنتاج الفيديو والموشن جرافيك والصوت والتصميم الجرافيكي — مع بوابة أرشيف سحابي آمن لعملائنا."}
+                  </p>
+                  <div className="flex flex-wrap gap-3">
+                    <a
+                      href="#calculator"
+                      className="gradient-btn inline-flex h-12 items-center rounded-xl px-6 text-sm font-bold text-white"
+                    >
+                      {isEn ? "Estimate Project Quote →" : "احسب تكلفة مشروعك ←"}
+                    </a>
+                    <Link
+                      href="/portal"
+                      className="adaptive-glass inline-flex h-12 items-center rounded-xl px-6 text-sm font-bold"
+                    >
+                      {isEn ? "Client Archive Portal" : "بوابة أرشيف العملاء"}
+                    </Link>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3 pt-2 sm:grid-cols-4">
+                    {[
+                      { v: "14", ar: "خدمة متكاملة", en: "Services" },
+                      { v: `${studentCount}+`, ar: "خريج مؤرشف", en: "Graduates" },
+                      { v: `${detailsCount}+`, ar: "صورة تفاصيل", en: "Detail Shots" },
+                      { v: "100%", ar: "أرشيف خاص", en: "Private Vault" },
+                    ].map((m) => (
+                      <div
+                        key={m.ar}
+                        onMouseMove={(e) => handleTiltMove(e, false)}
+                        className="adaptive-glass neon-sheen rounded-2xl p-3.5"
+                      >
+                        <div className="font-mono text-xl font-extrabold text-gradient-brand tabular-nums">
+                          {m.v}
+                        </div>
+                        <div className="text-[11px] text-[var(--muted-fg)]">{isEn ? m.en : m.ar}</div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-                <a
-                  href={instagramUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex h-11 items-center rounded-full border border-[var(--border)] bg-[var(--card)] px-5 text-sm font-bold shadow-xs transition-colors hover:border-[var(--primary)]"
-                >
-                  {isEn ? "All Works →" : "كل الأعمال ←"}
-                </a>
-              </div>
-            </div>
 
-            <div className="reel-mask">
-              <div className="anim-reel flex w-max gap-5">
-                {[...WORKS, ...WORKS].map((w, idx) => (
-                  <article
-                    key={idx}
-                    className="w-[330px] shrink-0 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] shadow-sm transition-transform duration-300 hover:-translate-y-1.5 sm:w-[370px]"
+                {/* Orbiting Neon 3D Tilt Viewfinder */}
+                <div className="lg:col-span-6">
+                  <div
+                    onMouseMove={(e) => handleTiltMove(e, true)}
+                    onMouseLeave={handleTiltLeave}
+                    className="neon-orbit neon-sheen adaptive-glass-glow rounded-3xl p-2.5 transition-transform duration-200"
                   >
-                    <div className="aspect-[16/10] overflow-hidden bg-[var(--muted)]">
+                    <div className="relative aspect-[16/11] overflow-hidden rounded-2xl bg-black">
                       <img
-                        src={w.img}
-                        alt={w.title}
-                        width={400}
-                        height={250}
-                        loading="lazy"
+                        src="/portfolio/hero-new.jpg"
+                        alt="Photomedia Cinema Studio"
+                        width={1200}
+                        height={825}
+                        fetchPriority="high"
                         className="h-full w-full object-cover"
                       />
+                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#111015]/85 via-transparent to-[#111015]/35" />
+                      <span className="pointer-events-none absolute top-4 right-4 h-6 w-6 border-t-2 border-r-2 border-[#ff6b00]" />
+                      <span className="pointer-events-none absolute top-4 left-4 h-6 w-6 border-t-2 border-l-2 border-[#8b35f6]" />
+                      <span className="pointer-events-none absolute bottom-4 right-4 h-6 w-6 border-b-2 border-r-2 border-[#ff6b00]" />
+                      <span className="pointer-events-none absolute bottom-4 left-4 h-6 w-6 border-b-2 border-l-2 border-[#8b35f6]" />
+                      <div
+                        dir="ltr"
+                        className="absolute inset-x-4 top-4 flex justify-between font-mono text-[11px] text-white"
+                      >
+                        <span className="inline-flex items-center gap-1.5 rounded-lg bg-black/65 px-2.5 py-1 backdrop-blur-md">
+                          <span className="anim-blink h-2 w-2 rounded-full bg-red-500" />
+                          <span>REC {tc}</span>
+                        </span>
+                        <span className="rounded-lg bg-black/65 px-2.5 py-1 backdrop-blur-md">
+                          ACEScct · 4K 25P
+                        </span>
+                      </div>
+                      <div className="absolute inset-x-4 bottom-4 flex items-center justify-between text-xs font-bold text-white">
+                        <span className="rounded-lg bg-black/65 px-3 py-1.5 backdrop-blur-md">
+                          {isEn ? "Photomedia Studio — Aden" : "استوديو فوتوميديا — عدن"}
+                        </span>
+                        <img src="/brand/photomedia-logo.png" alt="PM" width={64} height={32} className="h-8 w-auto" />
+                      </div>
                     </div>
-                    <div className="p-4">
-                      <h3 className="text-base font-bold">{isEn ? w.titleEn : w.title}</h3>
-                      <p className="mt-1 text-xs font-semibold text-[var(--primary)]">{isEn ? w.subEn : w.sub}</p>
-                    </div>
-                  </article>
-                ))}
+                  </div>
+                </div>
               </div>
             </div>
           </section>
         )}
 
-        {/* 4. SERVICES + NLE TIMELINE */}
+        {/* 3. SERVICES: CURVED 3D HORIZONTAL CAROUSEL + STORY INDICATORS (ALL 14 SERVICES, NO FILTER) */}
         {isVisible("services") && (
-          <section id="services" className="bg-[var(--muted)] py-20 lg:py-28">
-            <div className="pm-reveal mx-auto max-w-[1280px] px-4 sm:px-8">
+          <section id="services" className="scene-3d overflow-hidden py-16 lg:py-24">
+            <div className="optical-beam" />
+            <div className="scene-3d-inner mx-auto max-w-[1280px] px-5 sm:px-8">
               <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
                 <div>
-                  <div className="text-xs font-bold text-[var(--primary)]">{isEn ? "Our Services" : "خدماتنا"}</div>
-                  <h2 className="mt-1 text-3xl font-extrabold sm:text-4xl">
-                    {isEn ? "Our Services" : "خدماتنا"}
-                    <span className="mt-1 block text-xl font-bold text-[var(--primary)] sm:text-2xl">
-                      {isEn ? "From first concept to cloud archive." : "من الفكرة إلى الأرشيف."}
+                  <span className="text-xs font-bold text-[#ff6b00]">
+                    {isEn ? "ALL 14 SERVICES" : "خدماتنا الـ 14"}
+                  </span>
+                  <h2 className="mt-1 text-2xl font-extrabold sm:text-4xl">
+                    <span>{isEn ? "Complete Production Suite" : "منظومة إنتاج متكاملة"}</span>
+                    <span className="text-gradient-brand">
+                      {isEn ? " in 3D Horizontal Carousel" : " بكاروسيل 3D أفقي"}
                     </span>
                   </h2>
                 </div>
                 <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setSvcPaused((v) => !v)}
-                    aria-label={svcPaused ? (isEn ? "Play timeline" : "تشغيل الشريط") : (isEn ? "Pause timeline" : "إيقاف الشريط")}
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--card)]"
-                  >
-                    {svcPaused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
-                  </button>
-                  <a
-                    href={whatsappUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex h-10 items-center rounded-full border border-[var(--border)] bg-[var(--card)] px-5 text-sm font-bold"
-                  >
-                    {isEn ? "Request a Service →" : "اطلب خدمة ←"}
-                  </a>
-                </div>
-              </div>
-
-              {/* Scroll-Driven 3D Interactive Services Presentation */}
-              <ServicesScrollStage
-                whatsappUrl={whatsappUrl}
-                onActiveServiceChange={(idx) => {
-                  setSvcIdx(idx);
-                  setSvcProg(0);
-                }}
-              />
-
-              <div className="mb-3 flex items-center justify-between gap-2">
-                <h3 className="text-base font-extrabold sm:text-lg">
-                  {isEn ? "All 14 Photomedia Services (NLE Studio)" : "دليل جميع خدمات فوتوميديا الـ 14 (شريط المونتاج)"}
-                </h3>
-                <span className="font-mono text-xs text-[var(--muted-fg)]" dir="ltr">
-                  {svcIdx + 1} / {NLE_SERVICES.length}
-                </span>
-              </div>
-
-              <div className="mb-4 flex gap-2 overflow-x-auto pb-2">
-                {NLE_SERVICES.map((s, idx) => (
-                  <button
-                    key={s.name}
-                    type="button"
-                    onClick={() => {
-                      setSvcIdx(idx);
-                      setSvcProg(0);
-                    }}
-                    className={`h-10 shrink-0 rounded-full border px-4 text-xs font-bold transition-colors sm:text-sm ${
-                      idx === svcIdx
-                        ? "border-[var(--primary)] bg-[var(--primary)] text-white"
-                        : "border-[var(--border)] bg-[var(--card)] text-[var(--muted-fg)] hover:border-[var(--primary)]"
-                    }`}
-                  >
-                    {isEn ? s.nameEn : s.name}
-                  </button>
-                ))}
-              </div>
-
-              <div className="relative h-[340px] overflow-hidden rounded-2xl bg-black sm:h-[460px]">
-                <img
-                  src={activeSvc.img}
-                  alt={isEn ? activeSvc.nameEn : activeSvc.name}
-                  width={1200}
-                  height={500}
-                  loading="lazy"
-                  className="anim-kb h-full w-full object-cover"
-                />
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-0 bg-gradient-to-t from-[#000a19]/90 via-transparent to-transparent"
-                />
-                <span className="absolute top-4 left-4 rounded-lg bg-black/70 px-3 py-1.5 font-mono text-xs text-white" dir="ltr">
-                  {tc}
-                </span>
-                <div className="absolute right-6 bottom-6 max-w-xl">
-                  <div className="inline-block rounded-lg bg-[var(--primary)] px-4 py-1.5 text-lg font-extrabold text-white sm:text-2xl">
-                    {isEn ? activeSvc.nameEn : activeSvc.name}
-                  </div>
-                  <p className="mt-2 rounded-xl bg-black/75 px-4 py-2.5 text-sm text-white backdrop-blur-md">
-                    {isEn ? activeSvc.descEn : activeSvc.desc}
-                  </p>
-                </div>
-              </div>
-
-              {/* NLE Timeline Scrubber */}
-              <div className="relative mt-3.5 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
-                <div className="flex justify-between border-b border-[var(--border)] pb-2 font-mono text-[11px] text-[var(--muted-fg)]" dir="ltr">
-                  <span>00:00</span>
-                  <span>00:03</span>
-                  <span>00:07</span>
-                  <span>00:11</span>
-                  <span>00:15</span>
-                  <span>00:19</span>
-                </div>
-                <div className="relative mt-2.5 grid grid-cols-7 gap-1.5">
-                  {NLE_SERVICES.map((s, idx) => (
-                    <button
-                      key={s.name}
-                      type="button"
-                      aria-label={s.name}
-                      onClick={() => {
-                        setSvcIdx(idx);
-                        setSvcProg(0);
-                      }}
-                      className={`h-12 overflow-hidden rounded-lg border-2 transition-opacity ${
-                        idx === svcIdx ? "border-[var(--primary)] opacity-100" : "border-transparent opacity-65"
-                      }`}
-                    >
-                      <img src={s.img} alt="" width={100} height={50} className="h-full w-full object-cover" />
-                    </button>
-                  ))}
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute top-[-6px] bottom-[-6px] w-[2.5px] bg-[#ef4444] shadow-[0_0_10px_#ef4444]"
-                    style={{ right: `${Math.min(98, playheadPct)}%` }}
-                  />
-                </div>
-              </div>
-            </div>
-          </section>
-        )}
-
-        {/* 5. WORKFLOW 7-STEP PIPELINE + SYSTEM HUB */}
-        {isVisible("workflow") && (
-          <section id="workflow" className="py-20 lg:py-28">
-            <div className="pm-reveal mx-auto max-w-[1280px] px-4 sm:px-8">
-              <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
-                <div className="lg:col-span-6">
-                  <div className="text-xs font-bold text-[var(--primary)]">{isEn ? "Workflow" : "آلية عملنا"}</div>
-                  <h2 className="mt-1 text-3xl font-extrabold sm:text-4xl">
-                    {isEn ? "Our Workflow" : "آلية عملنا"}
-                    <span className="mt-1 block text-xl font-bold text-[var(--primary)] sm:text-2xl">
-                      {isEn ? "From first message… to the final archived file." : "من أول رسالة… إلى آخر ملف في الأرشيف."}
-                    </span>
-                  </h2>
-                </div>
-                <div className="grid grid-cols-3 gap-3 lg:col-span-6">
-                  <div className="rounded-2xl border border-[var(--primary)]/20 bg-[var(--p50)] p-5">
-                    <div className="font-mono text-2xl font-extrabold text-[var(--primary)] tabular-nums sm:text-3xl">
-                      {studentCount}
-                    </div>
-                    <div className="mt-1 text-xs font-semibold text-[var(--muted-fg)]">{isEn ? "Archived Graduates" : "خريجاً مؤرشفاً"}</div>
-                  </div>
-                  <div className="rounded-2xl border border-[var(--primary)]/20 bg-[var(--p50)] p-5">
-                    <div className="font-mono text-2xl font-extrabold text-[var(--primary)] tabular-nums sm:text-3xl">
-                      {detailsCount}
-                    </div>
-                    <div className="mt-1 text-xs font-semibold text-[var(--muted-fg)]">{isEn ? "Detail Photos" : "صورة تفاصيل"}</div>
-                  </div>
-                  <div className="rounded-2xl border border-[var(--primary)]/20 bg-[var(--p50)] p-5">
-                    <div className="font-mono text-2xl font-extrabold text-[var(--primary)] tabular-nums sm:text-3xl">
-                      100%
-                    </div>
-                    <div className="mt-1 text-xs font-semibold text-[var(--muted-fg)]">{isEn ? "Private Secure Vault" : "أرشفة خاصة آمنة"}</div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-9 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
-                {PIPELINE.map((step, idx) => (
-                  <button
-                    key={step.n}
-                    type="button"
-                    onClick={() => setFlowIdx(idx)}
-                    className={`rounded-xl border p-3.5 text-center transition-transform ${
-                      idx === flowIdx
-                        ? "-translate-y-1 border-[var(--primary)] bg-[var(--primary)] text-white shadow-lg"
-                        : "border-[var(--border)] bg-[var(--card)]"
-                    }`}
-                  >
-                    <div className="font-mono text-[11px] opacity-75">{step.n}</div>
-                    <div className="mt-1 text-sm font-bold">{isEn ? step.titleEn : step.title}</div>
-                  </button>
-                ))}
-              </div>
-              <div className="mt-4 h-1 overflow-hidden rounded-full bg-[var(--border)]">
-                <div
-                  className="h-full bg-[var(--primary)] transition-all duration-500"
-                  style={{ width: `${((flowIdx + 1) / PIPELINE.length) * 100}%` }}
-                />
-              </div>
-
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5">
-                <div>
-                  <div className="font-mono text-xs font-bold text-[var(--primary)]">
-                    {flowIdx + 1} / {PIPELINE.length}
-                  </div>
-                  <h3 className="text-lg font-bold">{isEn ? activeFlow.titleEn : activeFlow.title}</h3>
-                  <p className="text-sm text-[var(--muted-fg)]">{isEn ? activeFlow.descEn : activeFlow.desc}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setFlowPaused((v) => !v)}
-                  aria-label={flowPaused ? "تشغيل الخطوات" : "إيقاف الخطوات"}
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--muted)]"
-                >
-                  {flowPaused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
-                </button>
-              </div>
-            </div>
-          </section>
-        )}
-
-        {/* 6. LIVE MULTI-CAM */}
-        {isVisible("live") && (
-          <section id="live" className="bg-[var(--muted)] py-20 lg:py-28">
-            <div className="pm-reveal mx-auto max-w-[1280px] px-4 sm:px-8">
-              <div className="mb-8">
-                <div className="text-xs font-bold text-[var(--primary)]">{isEn ? "Live Coverage" : "التغطية المباشرة"}</div>
-                <h2 className="mt-1 text-3xl font-extrabold sm:text-4xl">
-                  {isEn ? "Multi-Cam Live" : "البث المباشر"}
-                  <span className="mt-1 block text-xl font-bold text-[var(--primary)] sm:text-2xl">
-                    {isEn ? "Every camera… a new angle of the story." : "كل كاميرا… زاوية جديدة للحكاية."}
+                  <span className="px-2 font-mono text-xs font-bold text-[#ff6b00]" dir="ltr">
+                    {String(activeSvc3d + 1).padStart(2, "0")} / {SERVICES_14.length}
                   </span>
-                </h2>
+                  <button
+                    type="button"
+                    aria-label={isEn ? "Previous service" : "الخدمة السابقة"}
+                    onClick={() => goToService(activeSvc3d - 1)}
+                    className="adaptive-glass flex h-10 w-10 items-center justify-center rounded-xl text-sm font-bold"
+                  >
+                    →
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={isEn ? "Next service" : "الخدمة التالية"}
+                    onClick={() => goToService(activeSvc3d + 1)}
+                    className="gradient-btn flex h-10 w-10 items-center justify-center rounded-xl text-sm font-bold text-white"
+                  >
+                    ←
+                  </button>
+                </div>
               </div>
 
-              <div className="flex flex-col gap-3 sm:h-[340px] sm:flex-row">
-                {LIVE_CAMS.map((cam, idx) => {
-                  const isLive = idx === liveCam;
-                  const isNext = idx === (liveCam + 1) % LIVE_CAMS.length;
+              {/* Story-Style 14-Segment Autoplay Indicators */}
+              <div
+                className="mx-auto mb-5 grid max-w-4xl gap-1.5"
+                style={{ gridTemplateColumns: `repeat(${SERVICES_14.length}, minmax(0, 1fr))` }}
+              >
+                {SERVICES_14.map((s, i) => {
+                  const pct = i < activeSvc3d ? 100 : i === activeSvc3d ? storyPct : 0;
                   return (
                     <button
-                      key={cam.title}
+                      key={s.badge}
                       type="button"
-                      onClick={() => setLiveCam(idx)}
-                      className={`relative min-h-[160px] overflow-hidden rounded-2xl border-2 text-right transition-all duration-500 ${
-                        isLive
-                          ? "flex-[2.6] border-[#ef4444]"
-                          : isNext
-                            ? "flex-1 border-[#16a34a]"
-                            : "flex-1 border-[var(--border)]"
+                      aria-label={isEn ? s.nameEn : s.nameAr}
+                      onClick={() => goToService(i)}
+                      className="story-bar-track"
+                    >
+                      <div className="story-bar-fill" style={{ width: `${pct}%` }} />
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Curved 3D Horizontal Carousel Stage */}
+              <div
+                onMouseEnter={() => setCarouselPaused(true)}
+                onMouseLeave={() => setCarouselPaused(false)}
+                onTouchStart={(e) => {
+                  touchStartXRef.current = e.touches[0].clientX;
+                  setCarouselPaused(true);
+                }}
+                onTouchEnd={(e) => {
+                  setCarouselPaused(false);
+                  const dx = e.changedTouches[0].clientX - touchStartXRef.current;
+                  if (Math.abs(dx) > 40) {
+                    const step = dx > 0 ? (isEn ? -1 : 1) : isEn ? 1 : -1;
+                    goToService(activeSvc3d + step);
+                  }
+                }}
+                className="carousel-3d-stage relative mx-auto h-[370px] w-full select-none sm:h-[420px]"
+              >
+                {SERVICES_14.map((s, i) => {
+                  const n = SERVICES_14.length;
+                  let diff = i - activeSvc3d;
+                  if (diff > n / 2) diff -= n;
+                  if (diff < -n / 2) diff += n;
+                  const abs = Math.abs(diff);
+                  if (abs > 2) return null;
+
+                  const dirSign = isEn ? 1 : -1;
+                  const angle = diff * 28 * dirSign;
+                  const x = Math.sin((diff * 36 * Math.PI) / 180) * spreadX * 1.45 * dirSign;
+                  const z = (Math.cos((diff * 36 * Math.PI) / 180) - 1) * 420;
+                  const scale = abs === 0 ? 1 : abs === 1 ? 0.86 : 0.72;
+                  const opacity = abs === 0 ? 1 : abs === 1 ? 0.74 : 0.36;
+                  const zIndex = 40 - abs * 10;
+                  const blur = abs === 0 ? 0 : abs === 1 ? 0.6 : 1.8;
+                  const title = isEn ? s.nameEn : s.nameAr;
+                  const desc = isEn ? s.descEn : s.descAr;
+                  const themeGrad = CARD_THEMES[i % CARD_THEMES.length];
+
+                  return (
+                    <article
+                      key={s.badge}
+                      onMouseMove={(e) => handleTiltMove(e, false)}
+                      onClick={() => {
+                        if (abs !== 0) {
+                          goToService(i);
+                        } else {
+                          setLightbox({ img: s.img, title, desc });
+                        }
+                      }}
+                      style={{
+                        width: "min(84vw, 430px)",
+                        height: 355,
+                        zIndex,
+                        opacity,
+                        filter: `blur(${blur}px)`,
+                        transform: `translate(-50%, -50%) translate3d(${x.toFixed(1)}px, 0px, ${z.toFixed(1)}px) rotateY(${(-angle).toFixed(1)}deg) scale(${scale})`,
+                      }}
+                      className={`carousel-3d-card neon-sheen cursor-pointer overflow-hidden rounded-[26px] border text-white ${
+                        abs === 0
+                          ? "neon-orbit border-[#ff6b00]/60 shadow-[0_26px_70px_-14px_rgba(255,107,0,0.45),0_20px_60px_-14px_rgba(139,53,246,0.42)]"
+                          : "border-white/15 shadow-2xl"
                       }`}
                     >
                       <img
-                        src={cam.img}
-                        alt={cam.title}
-                        width={600}
-                        height={360}
+                        src={s.img}
+                        alt={title}
+                        width={640}
+                        height={420}
                         loading="lazy"
-                        className="h-full w-full object-cover"
-                      />
-                      <span
-                        className={`absolute top-3 right-3 rounded-full px-3 py-1 text-[11px] font-bold text-white ${
-                          isLive ? "bg-[#ef4444]" : isNext ? "bg-[#16a34a]" : "bg-black/65"
+                        className={`absolute inset-0 h-full w-full object-cover transition-transform duration-700 ${
+                          abs === 0 ? "scale-105" : "scale-100"
                         }`}
-                      >
-                        {isLive ? `مباشر · CAM ${idx + 1}` : isNext ? `التالي · CAM ${idx + 1}` : `CAM ${idx + 1}`}
-                      </span>
-                      <div className="absolute inset-x-3 bottom-3 flex justify-between text-xs font-bold text-white drop-shadow">
-                        <span>{cam.title}</span>
-                        <span dir="ltr">{cam.lens}</span>
+                      />
+                      <div className={`absolute inset-0 bg-gradient-to-t ${themeGrad}`} />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#0d0b14]/95 via-[#0d0b14]/45 to-transparent" />
+
+                      <div className="relative z-10 flex h-full flex-col justify-between p-5 sm:p-6">
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            dir="ltr"
+                            className="rounded-full border border-white/25 bg-black/55 px-3 py-1 font-mono text-[10px] font-bold tracking-wider text-[#ff8533] backdrop-blur-md"
+                          >
+                            {s.badge}
+                          </span>
+                          {abs === 0 && (
+                            <span className="rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-bold backdrop-blur-md">
+                              {isEn ? "Click to Preview" : "انقر للمعاينة"}
+                            </span>
+                          )}
+                        </div>
+
+                        <div>
+                          <h3 className="text-lg font-extrabold leading-snug sm:text-2xl">{title}</h3>
+                          <p className="mt-1.5 text-xs leading-relaxed text-white/85 sm:text-sm">{desc}</p>
+                          {abs === 0 && (
+                            <div className="mt-4 flex flex-wrap items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setLightbox({ img: s.img, title, desc });
+                                }}
+                                className="gradient-btn rounded-xl px-4 py-2 text-xs font-bold text-white"
+                              >
+                                {isEn ? "Preview Details" : "معاينة الخدمة"}
+                              </button>
+                              <a
+                                href="#calculator"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setCalcService(s.nameAr);
+                                }}
+                                className="rounded-xl border border-white/25 bg-black/50 px-4 py-2 text-xs font-bold text-white backdrop-blur-md hover:border-[#ff6b00]"
+                              >
+                                {isEn ? "Request Quote →" : "اطلب عرض سعر ←"}
+                              </a>
+                            </div>
+                          )}
+                        </div>
                       </div>
-                    </button>
+                    </article>
+                  );
+                })}
+              </div>
+
+              {/* Horizontal Quick-Select Ribbon */}
+              <div className="mt-5 flex gap-2 overflow-x-auto pb-2">
+                {SERVICES_14.map((s, i) => (
+                  <button
+                    key={s.badge}
+                    type="button"
+                    onClick={() => goToService(i)}
+                    className={`shrink-0 rounded-full px-3.5 py-2 text-xs font-bold transition-all ${
+                      i === activeSvc3d
+                        ? "gradient-btn text-white"
+                        : "adaptive-glass opacity-75 hover:opacity-100"
+                    }`}
+                  >
+                    {isEn ? s.nameEn : s.nameAr}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* 4. FEATURES & ADVANTAGES */}
+        <section id="features" className="scene-3d py-16 lg:py-24">
+          <div className="optical-beam" />
+          <div className="scene-3d-inner mx-auto max-w-[1280px] px-5 sm:px-8">
+            <h2 className="mb-10 text-2xl font-extrabold sm:text-4xl">
+              <span>{isEn ? "Why Clients Choose" : "لماذا يختارنا العملاء"}</span>
+              <span className="text-gradient-brand">
+                {isEn ? " Photo Media?" : " في كل مناسبة كبرى؟"}
+              </span>
+            </h2>
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+              <div
+                onMouseMove={(e) => handleTiltMove(e, true)}
+                onMouseLeave={handleTiltLeave}
+                className="adaptive-glass neon-sheen rounded-3xl p-6"
+              >
+                <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#ff6b00]/20 to-[#8b35f6]/20">
+                  <svg viewBox="0 0 48 48" className="anim-spin-slow h-10 w-10" aria-hidden="true">
+                    <circle cx="24" cy="24" r="19" fill="none" stroke="#ff6b00" strokeWidth="2.5" strokeDasharray="14 8" />
+                  </svg>
+                </div>
+                <h3 className="text-lg font-extrabold">
+                  {isEn ? "Smart Per-Client Archiving" : "تنظيم وأرشفة ذكية لكل عميل"}
+                </h3>
+                <p className="mt-2 text-xs leading-relaxed text-[var(--muted-fg)] sm:text-sm">
+                  {isEn
+                    ? "Structured folders with individual access codes, QR cards, and granular shared folder permissions."
+                    : "مجلدات مقسمة تلقائياً مع رموز دخول فردية وبطاقات QR وصلاحيات دقيقة للمجلدات المشتركة."}
+                </p>
+              </div>
+
+              <div
+                onMouseMove={(e) => handleTiltMove(e, true)}
+                onMouseLeave={handleTiltLeave}
+                className="adaptive-glass neon-sheen rounded-3xl p-6"
+              >
+                <div className="mb-4 flex h-14 w-fit items-end gap-1.5 rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 py-2.5">
+                  {[0, 0.2, 0.4, 0.6].map((delay) => (
+                    <span
+                      key={delay}
+                      style={{ animationDelay: `${delay}s` }}
+                      className="anim-eq h-7 w-1.5 rounded-full bg-gradient-to-t from-[#ff6b00] to-[#8b35f6]"
+                    />
+                  ))}
+                </div>
+                <h3 className="text-lg font-extrabold">
+                  {isEn ? "Broadcast Audio & ACEScct Color" : "معايير بث وصوت وتلوين ACEScct"}
+                </h3>
+                <p className="mt-2 text-xs leading-relaxed text-[var(--muted-fg)] sm:text-sm">
+                  {isEn
+                    ? "Studio audio engineering and cinema color grading ensuring consistent luxury quality."
+                    : "هندسة صوت احترافية وتلوين سينمائي متسق يضمن خروج كل فيلم وإعلان بأعلى جودة عرض."}
+                </p>
+              </div>
+
+              <div
+                onMouseMove={(e) => handleTiltMove(e, true)}
+                onMouseLeave={handleTiltLeave}
+                className="adaptive-glass neon-sheen rounded-3xl p-6"
+              >
+                <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#8b35f6]/20 to-[#ff6b00]/20 font-mono text-sm font-extrabold text-[#ff8533]">
+                  4K
+                </div>
+                <h3 className="text-lg font-extrabold">
+                  {isEn ? "Multi-Cam Field Crew" : "فريق ميداني متعدد الكاميرات"}
+                </h3>
+                <p className="mt-2 text-xs leading-relaxed text-[var(--muted-fg)] sm:text-sm">
+                  {isEn
+                    ? "Synchronized multi-angle filming with mobile lighting and 4K aerial coverage."
+                    : "تغطية متزامنة من عدة زوايا مع إضاءة استوديو متنقلة وتصوير جوي 4K لعدم تفويت أي لحظة."}
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 5. WORKS SHOWCASE */}
+        {isVisible("works") && (
+          <section id="works" className="scene-3d py-16 lg:py-24">
+            <div className="optical-beam" />
+            <div className="scene-3d-inner mx-auto max-w-[1280px] px-5 sm:px-8">
+              <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <span className="text-xs font-bold text-[#8b35f6]">
+                    {isEn ? "PORTFOLIO SHOWCASE" : "معرض الأعمال"}
+                  </span>
+                  <h2 className="mt-1 text-2xl font-extrabold sm:text-4xl">
+                    {isEn ? "Selected Recent Productions" : "مختارات من أحدث إنتاجاتنا"}
+                  </h2>
+                </div>
+                <a
+                  href={contacts.find((c) => c.url.includes("instagram"))?.url || "https://www.instagram.com/hassanfilmmaker/"}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="adaptive-glass rounded-xl px-5 py-2.5 text-xs font-bold"
+                >
+                  {isEn ? "More on Instagram →" : "المزيد على إنستغرام ←"}
+                </a>
+              </div>
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                {WORKS.map((w) => {
+                  const title = isEn ? w.titleEn : w.titleAr;
+                  const sub = isEn ? w.subEn : w.subAr;
+                  return (
+                    <article
+                      key={w.img}
+                      onMouseMove={(e) => handleTiltMove(e, true)}
+                      onMouseLeave={handleTiltLeave}
+                      onClick={() => setLightbox({ img: w.img, title, desc: sub })}
+                      className="adaptive-glass neon-sheen cursor-pointer overflow-hidden rounded-2xl"
+                    >
+                      <div className="overflow-hidden">
+                        <img
+                          src={w.img}
+                          alt={title}
+                          width={500}
+                          height={375}
+                          loading="lazy"
+                          className="aspect-[4/3] w-full object-cover transition-transform duration-500 hover:scale-105"
+                        />
+                      </div>
+                      <div className="p-4">
+                        <div className="text-sm font-extrabold">{title}</div>
+                        <div className="mt-0.5 text-xs font-semibold text-[#ff6b00]">{sub}</div>
+                      </div>
+                    </article>
                   );
                 })}
               </div>
@@ -964,199 +998,68 @@ export function HomeClient({
           </section>
         )}
 
-        {/* 7. STUDIO + LENS FOCUS SCALE */}
-        {isVisible("studio") && (
-          <section id="studio" className="py-20 lg:py-28">
-            <div className="pm-reveal mx-auto max-w-[1280px] px-4 sm:px-8">
-              <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-                <div>
-                  <div className="text-xs font-bold text-[var(--primary)]">{isEn ? "The Studio" : "الاستوديو"}</div>
-                  <h2 className="mt-1 text-3xl font-extrabold sm:text-4xl">
-                    {isEn ? "Our Studio" : "الاستوديو"}
-                    <span className="mt-1 block text-xl font-bold text-[var(--primary)] sm:text-2xl">
-                      {isEn ? "Your vision, crafted in every detail." : "فكرتك، مرسومة بكل تفاصيلها."}
-                    </span>
-                  </h2>
-                </div>
-                <a
-                  href={whatsappUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex h-11 items-center rounded-full bg-[var(--primary)] px-6 text-sm font-bold text-white"
-                >
-                  {isEn ? "Book the Studio →" : "احجز الاستوديو ←"}
-                </a>
-              </div>
-
-              <div className="mb-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                {STUDIO_CORNERS.map((c, idx) => (
-                  <button
-                    key={c.name}
-                    type="button"
-                    onClick={() => {
-                      setCornerIdx(idx);
-                      setShotIdx(0);
-                    }}
-                    className={`flex items-center gap-3 rounded-xl border p-2 text-right transition-colors ${
-                      idx === cornerIdx
-                        ? "border-[var(--primary)] bg-[var(--accent)]"
-                        : "border-[var(--border)] bg-[var(--card)]"
-                    }`}
-                  >
-                    <img src={c.img} alt="" width={54} height={40} className="h-10 w-14 rounded-lg object-cover" />
-                    <span className="text-xs font-bold sm:text-sm">{c.name}</span>
-                  </button>
-                ))}
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-4 sm:h-[360px]">
-                {STUDIO_SHOTS.map((sh, idx) => (
-                  <button
-                    key={sh.label}
-                    type="button"
-                    onClick={() => setShotIdx(idx)}
-                    className={`relative h-56 overflow-hidden rounded-2xl bg-black sm:h-full ${
-                      idx === shotIdx ? "ring-3 ring-[var(--primary)]" : "opacity-75"
-                    }`}
-                  >
-                    <img
-                      src={activeCorner.img}
-                      alt={sh.label}
-                      width={400}
-                      height={360}
-                      className="h-full w-full object-cover transition-transform duration-700"
-                      style={{ objectPosition: sh.pos, transform: `scale(${sh.scale})` }}
-                    />
-                    <span className="absolute right-3 bottom-3 text-xs font-bold text-white drop-shadow">
-                      {sh.label}
-                    </span>
-                  </button>
-                ))}
-                <div className="flex flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5">
-                  <div>
-                    <div className="text-xs font-bold text-[var(--primary)]">
-                      {activeCorner.name} · اللقطة {shotIdx + 1} من 3
-                    </div>
-                    <h3 className="mt-2 text-xl font-extrabold">لكل تفصيلة حسابها.</h3>
-                  </div>
-                  <div className="mt-4 flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setShotIdx((s) => (s + 2) % 3)}
-                      aria-label="اللقطة السابقة"
-                      className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border)]"
-                    >
-                      →
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setShotIdx((s) => (s + 1) % 3)}
-                      aria-label="اللقطة التالية"
-                      className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border)]"
-                    >
-                      ←
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Lens Focus Distance Scale */}
-              <div className="relative mt-5 rounded-xl border border-[var(--border)] bg-[var(--card)] px-5 py-3.5">
-                <div className="flex justify-between font-mono text-xs font-semibold text-[var(--muted-fg)]" dir="ltr">
-                  <span>0.5</span>
-                  <span>0.7</span>
-                  <span>1</span>
-                  <span>1.5</span>
-                  <span>2</span>
-                  <span>3</span>
-                  <span>5</span>
-                  <span>∞ م</span>
-                </div>
-                <div
-                  aria-hidden="true"
-                  className="absolute top-1.5 bottom-1.5 w-[3px] rounded-full bg-[#ef4444] shadow-[0_0_10px_#ef4444] transition-all duration-500"
-                  style={{ right: `${activeShot.needle}%` }}
-                />
-              </div>
-            </div>
-          </section>
-        )}
-
-        {/* 8. CLIENT PORTAL SHOWCASE */}
+        {/* 6. CLIENT ARCHIVE PORTAL SHOWCASE */}
         {isVisible("portalshow") && (
-          <section id="portalshow" className="bg-[var(--muted)] py-20 lg:py-28">
-            <div className="pm-reveal mx-auto max-w-[1280px] px-4 sm:px-8">
-              <div className="mb-8">
-                <div className="text-xs font-bold text-[var(--primary)]">{isEn ? "Client Portal" : "بوابة العملاء"}</div>
-                <h2 className="mt-1 text-3xl font-extrabold sm:text-4xl">
-                  {isEn ? "Your Private Archive" : "أرشيفك الخاص"}
-                  <span className="mt-1 block text-xl font-bold text-[var(--primary)] sm:text-2xl">
-                    {isEn ? "Your photos & 4K videos… unlocked with your personal code." : "صورك وفيديوهاتك… برمز دخول لك وحدك."}
-                  </span>
-                </h2>
-              </div>
-
-              <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] shadow-xl">
-                <div className="flex items-center gap-2 border-b border-[var(--border)] bg-[var(--muted)] px-4 py-2.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[var(--border-strong)]" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-[var(--border-strong)]" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-[var(--border-strong)]" />
-                  <span className="mx-auto rounded-full bg-[var(--card)] px-4 py-1 font-mono text-xs text-[var(--muted-fg)]" dir="ltr">
-                    photomedia / portal
-                  </span>
-                </div>
-                <div className="grid grid-cols-1 items-center gap-8 bg-gradient-to-l from-[var(--p50)] to-[var(--card)] p-6 sm:p-12 lg:grid-cols-12">
+          <section id="portalshow" className="scene-3d py-16 lg:py-24">
+            <div className="optical-beam" />
+            <div className="scene-3d-inner mx-auto max-w-[1280px] px-5 sm:px-8">
+              <div className="adaptive-glass-glow neon-orbit overflow-hidden rounded-[28px] p-6 sm:p-10">
+                <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
                   <div className="space-y-4 lg:col-span-7">
-                    <h3 className="text-2xl font-extrabold leading-snug sm:text-3xl">
+                    <span className="inline-flex rounded-full border border-[#8b35f6]/40 bg-[#8b35f6]/15 px-3.5 py-1 text-xs font-bold text-[#a86bff]">
+                      {isEn ? "CLIENT CLOUD PORTAL" : "بوابة العملاء السحابية"}
+                    </span>
+                    <h2 className="text-2xl font-extrabold sm:text-4xl">
+                      {isEn ? "Your Private Archive… Unlocked Only for You." : "أرشيفك الخاص… برمز دخول لك وحدك."}
+                    </h2>
+                    <p className="text-sm leading-relaxed text-[var(--muted-fg)] sm:text-base">
                       {isEn
-                        ? "A personal access code for every graduate & client, with permissions you control."
-                        : "رمز دخول لكل خريج وعميل، وصلاحيات تُمنح بقرارك."}
-                    </h3>
-                    <p className="text-sm text-[var(--muted-fg)] sm:text-base">
-                      {isEn
-                        ? "Activate your code on first login with your name & phone, browse 4K photos and videos, select album favorites, and rate the service."
-                        : "فعّل رمزك لأول مرة بالاسم ورقم الهاتف، تصفّح صورك وفيديوهاتك بدقة 4K، اختر المفضلة للألبوم، وقيّم الخدمة مباشرة."}
+                        ? "Activate your code on first login with your name & phone, browse 4K photos and videos, select album favorites, and access shared folders managed by Photomedia."
+                        : "فعّل رمزك لأول مرة بالاسم ورقم الهاتف، تصفّح صورك وفيديوهاتك بدقة 4K، اختر صورك المفضلة للألبوم، واحصل على صلاحيات مجلد التفاصيل والتكريم العام بإدارة كاملة من فريق فوتوميديا."}
                     </p>
                     <div className="flex flex-wrap gap-2">
                       {(isEn
-                        ? ["First-Login Verification", "4K Photos & Video", "Details Folder", "Shared Honors", "Album Favorites"]
-                        : ["تفعيل أول دخول", "صور وفيديو 4K", "مجلد التفاصيل", "تكريم عام ومشترك", "المفضلة للألبوم"]
-                      ).map(
-                        (chip) => (
-                          <span
-                            key={chip}
-                            className="rounded-full border border-[var(--border)] bg-[var(--card)] px-3.5 py-1.5 text-xs font-bold text-[var(--primary)]"
-                          >
-                            {chip}
-                          </span>
-                        )
-                      )}
+                        ? ["First-Login Activation", "4K Photos & Video", "Details & Shared Honors", "Album Favorites", "QR Cards"]
+                        : ["تفعيل أول دخول", "صور وفيديو 4K", "مجلد التفاصيل والتكريم", "المفضلة للألبوم", "بطاقات QR"]
+                      ).map((chip) => (
+                        <span
+                          key={chip}
+                          className="adaptive-glass rounded-full px-3.5 py-1.5 text-xs font-bold text-[#ff8533]"
+                        >
+                          {chip}
+                        </span>
+                      ))}
                     </div>
                     <div className="pt-2">
                       <Link
                         href="/portal"
-                        className="inline-flex h-11 items-center rounded-full bg-[var(--primary)] px-6 text-sm font-bold text-white"
+                        className="gradient-btn inline-flex h-12 items-center rounded-xl px-6 text-sm font-bold text-white"
                       >
                         {isEn ? "Open Client Portal →" : "افتح بوابة العملاء ←"}
                       </Link>
                     </div>
                   </div>
-                  <div className="relative flex items-center justify-center py-4 lg:col-span-5">
-                    <div aria-hidden="true" className="anim-spin-slow absolute h-72 w-72 rounded-full border-2 border-dashed border-[var(--primary)]/35" />
-                    <Tilt3DCard className="anim-float relative w-64 rounded-2xl border border-[var(--primary)]/30 bg-[#0b0b0d] p-3 shadow-2xl">
+                  <div className="flex justify-center lg:col-span-5">
+                    <div
+                      onMouseMove={(e) => handleTiltMove(e, true)}
+                      onMouseLeave={handleTiltLeave}
+                      className="anim-float adaptive-glass-glow neon-sheen w-72 rounded-2xl p-3"
+                    >
                       <img
                         src="/3d/cloud-vault.jpg"
-                        alt="أرشيف فوتوميديا السحابي الآمن"
+                        alt="Cloud Vault 3D"
                         width={400}
                         height={400}
                         loading="lazy"
-                        className="aspect-square w-full rounded-xl object-contain bg-[#0b0b0d]"
+                        className="aspect-square w-full rounded-xl bg-[#0b0b0d] object-contain"
                       />
-                      <div className="mt-2 flex items-center justify-between px-1 text-[11px] font-bold text-white">
-                        <span>أرشيفك الخاص المشفّر</span>
-                        <span className="font-mono text-[var(--primary)]" dir="ltr">4K VAULT</span>
+                      <div className="mt-2.5 flex items-center justify-between px-1 text-xs font-bold">
+                        <span>{isEn ? "Encrypted 4K Vault" : "خزنة الأرشيف المشفّرة"}</span>
+                        <span className="font-mono text-[#ff6b00]" dir="ltr">
+                          PM-VAULT
+                        </span>
                       </div>
-                    </Tilt3DCard>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1164,83 +1067,167 @@ export function HomeClient({
           </section>
         )}
 
-        {/* 9. STORY (من نحن) + PUBLISHED REVIEWS */}
-        {isVisible("story") && (
-          <section id="story" className="py-20 lg:py-28">
-            <div className="pm-reveal mx-auto max-w-[1280px] px-4 sm:px-8">
-              <div className="mb-6 flex items-end justify-between gap-4">
-                <div>
-                  <div className="text-xs font-bold text-[var(--primary)]">{isEn ? "About Us" : "من نحن"}</div>
-                  <h2 className="mt-1 text-3xl font-extrabold sm:text-4xl">
-                    {isEn ? "We don't just count years" : "لسنا نعدّ الأعوام"}
-                    <span className="mt-1 block text-xl font-bold text-[var(--primary)] sm:text-2xl">
-                      {isEn ? "we leave stories worth telling." : "بل نترك فيها أثراً يُروى."}
-                    </span>
-                  </h2>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setYearPaused((v) => !v)}
-                  aria-label={yearPaused ? "تشغيل الأعوام" : "إيقاف الأعوام"}
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--card)]"
-                >
-                  {yearPaused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
-                </button>
-              </div>
-
-              <div className="font-mono text-7xl font-extrabold leading-none text-[var(--primary)] opacity-15 tabular-nums sm:text-9xl">
-                {activeYear.year}
-              </div>
-
-              <div className="mt-4 grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
-                <div className="lg:col-span-6">
-                  <span className="inline-block -rotate-1 rounded-xl bg-[var(--primary)] px-5 py-2 text-sm font-bold text-white shadow-lg">
-                    {activeYear.title}
-                  </span>
-                  <p className="mt-4 max-w-lg text-base text-[var(--muted-fg)] sm:text-lg">
-                    {activeYear.text}
-                  </p>
-                  <div className="mt-6 flex flex-wrap gap-2">
-                    {STORY_YEARS.map((y, idx) => (
-                      <button
-                        key={y.year}
-                        type="button"
-                        onClick={() => setYearIdx(idx)}
-                        className={`rounded-full border px-4 py-1.5 font-mono text-xs font-bold ${
-                          idx === yearIdx
-                            ? "border-[var(--primary)] bg-[var(--primary)] text-white"
-                            : "border-[var(--border)] bg-[var(--card)]"
-                        }`}
+        {/* 7. INTERACTIVE PRICING & BOOKING CALCULATOR */}
+        <section id="calculator" className="scene-3d py-16 lg:py-24">
+          <div className="optical-beam" />
+          <div className="scene-3d-inner mx-auto max-w-[1280px] px-5 sm:px-8">
+            <div className="adaptive-glass rounded-[28px] p-6 sm:p-10">
+              <span className="text-xs font-bold text-[#ff6b00]">
+                {isEn ? "INTERACTIVE QUOTE CALCULATOR" : "حاسبة الحجز والعرض السريع"}
+              </span>
+              <h2 className="mt-1 text-2xl font-extrabold sm:text-3xl">
+                {isEn
+                  ? "Configure Your Package & Send Directly to WhatsApp"
+                  : "جهّز باقة تغطيتك وأرسلها مباشرة لواتساب"}
+              </h2>
+              <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
+                <div className="space-y-4 lg:col-span-8">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="calcSvc" className="mb-1.5 block text-xs font-bold">
+                        {isEn ? "Service Type" : "نوع الخدمة"}
+                      </label>
+                      <select
+                        id="calcSvc"
+                        value={calcService}
+                        onChange={(e) => setCalcService(e.target.value)}
+                        className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 text-sm font-semibold"
                       >
-                        {y.year}
-                      </button>
-                    ))}
+                        {SERVICES_14.map((s) => (
+                          <option key={s.badge} value={s.nameAr}>
+                            {isEn ? s.nameEn : s.nameAr}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label htmlFor="calcCams" className="mb-1.5 block text-xs font-bold">
+                        {isEn ? "Cameras Count" : "عدد الكاميرات"}
+                      </label>
+                      <select
+                        id="calcCams"
+                        value={calcCams}
+                        onChange={(e) => setCalcCams(e.target.value)}
+                        className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 text-sm font-semibold"
+                      >
+                        <option value="1">{isEn ? "1 Cinema 4K Camera" : "1 كاميرا سينمائية 4K"}</option>
+                        <option value="2">{isEn ? "2 Cameras (Dual Coverage)" : "2 كاميرات (تغطية مزدوجة)"}</option>
+                        <option value="3+">{isEn ? "3+ Cameras (Full Crew)" : "3+ كاميرات (فريق بث كامل)"}</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-3 text-xs font-bold">
+                    <label className="adaptive-glass flex cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2.5">
+                      <input type="checkbox" checked={addDrone} onChange={(e) => setAddDrone(e.target.checked)} className="accent-[#ff6b00]" />
+                      <span>{isEn ? "4K Aerial Drone" : "تصوير جوي (درون 4K)"}</span>
+                    </label>
+                    <label className="adaptive-glass flex cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2.5">
+                      <input type="checkbox" checked={addPortal} onChange={(e) => setAddPortal(e.target.checked)} className="accent-[#8b35f6]" />
+                      <span>{isEn ? "Cloud Vault + QR Codes" : "بوابة أرشيف سحابي + رموز QR"}</span>
+                    </label>
+                    <label className="adaptive-glass flex cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2.5">
+                      <input type="checkbox" checked={addReels} onChange={(e) => setAddReels(e.target.checked)} className="accent-[#ff6b00]" />
+                      <span>{isEn ? "Fast Social Reels" : "ريلز سوشل ميديا سريع"}</span>
+                    </label>
                   </div>
                 </div>
-
-                <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[var(--border)] bg-[var(--muted)] p-5 lg:col-span-6">
-                  {[
-                    { img: IM.a, cap: "الكادر الأول", rot: "-rotate-2" },
-                    { img: IM.b, cap: "أول تخرج", rot: "rotate-2 mt-4" },
-                    { img: IM.d, cap: "عدن", rot: "rotate-1" },
-                    { img: IM.c, cap: "الاستوديو", rot: "-rotate-2 -mt-2" },
-                  ].map((p) => (
-                    <div key={p.cap} className={`rounded-md bg-white p-2 pb-6 shadow-md transition-transform hover:rotate-0 ${p.rot}`}>
-                      <img src={p.img} alt={p.cap} width={280} height={210} className="aspect-[4/3] w-full object-cover" />
-                      <span className="mt-1.5 block text-[11px] font-bold text-[#0a1b3d]">{p.cap}</span>
+                <div className="adaptive-glass-glow flex flex-col justify-between rounded-2xl p-5 lg:col-span-4">
+                  <div>
+                    <div className="text-xs font-bold text-[#ff8533]">
+                      {isEn ? "Ready Booking Summary" : "ملخص الطلب الجاهز"}
                     </div>
+                    <p className="mt-2 text-xs leading-relaxed text-[var(--muted-fg)]">{calcSummary}</p>
+                  </div>
+                  <a
+                    href={calcWaUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="gradient-btn mt-4 inline-flex h-11 items-center justify-center rounded-xl text-xs font-bold text-white"
+                  >
+                    {isEn ? "Send Quote via WhatsApp →" : "إرسال التفاصيل عبر واتساب ←"}
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 8. PARTNER MARQUEE + REVIEWS + ABOUT TEAM */}
+        {isVisible("story") && (
+          <section id="story" className="scene-3d py-16 lg:py-24">
+            <div className="optical-beam" />
+            <div className="scene-3d-inner mx-auto max-w-[1280px] px-5 sm:px-8">
+              <div className="mb-12 overflow-hidden rounded-2xl border border-[var(--border)] py-4">
+                <div className="anim-marquee flex w-max gap-5 px-4 text-xs font-bold">
+                  {[
+                    "جامعة عدن — كلية الحاسب الآلي",
+                    "استوديو فوتوميديا عدن",
+                    "مؤتمرات وفعاليات عدن",
+                    "علامات تجارية وإعلانية",
+                    "جامعة عدن — كلية الحاسب الآلي",
+                    "استوديو فوتوميديا عدن",
+                    "مؤتمرات وفعاليات عدن",
+                    "علامات تجارية وإعلانية",
+                  ].map((p, idx) => (
+                    <span key={idx} className="adaptive-glass rounded-xl px-5 py-2.5">
+                      {p}
+                    </span>
                   ))}
                 </div>
               </div>
 
+              <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
+                <div className="lg:col-span-6">
+                  <div
+                    onMouseMove={(e) => handleTiltMove(e, true)}
+                    onMouseLeave={handleTiltLeave}
+                    className="adaptive-glass-glow neon-orbit neon-sheen rounded-3xl p-2.5"
+                  >
+                    <div className="relative overflow-hidden rounded-2xl bg-black">
+                      <img
+                        src="/portfolio/about-new.jpg"
+                        alt="Photomedia Team"
+                        width={900}
+                        height={620}
+                        loading="lazy"
+                        className="aspect-[16/11] w-full object-cover"
+                      />
+                      <div className="absolute inset-x-4 bottom-4 flex justify-between text-xs font-bold text-white">
+                        <span>{isEn ? "Photomedia Creative Crew" : "فريق فوتوميديا الإبداعي"}</span>
+                        <span className="font-mono text-[#ff8533]" dir="ltr">
+                          ACEScct · Broadcast
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div className="space-y-4 lg:col-span-6">
+                  <span className="text-xs font-bold text-[#ff6b00]">{isEn ? "ABOUT US" : "من نحن"}</span>
+                  <h2 className="text-2xl font-extrabold sm:text-4xl">
+                    {isEn
+                      ? "A team dedicated to turning every moment into a timeless visual story"
+                      : "فريق شغوف بتحويل كل لحظة إلى قصة بصرية خالدة"}
+                  </h2>
+                  <p className="text-sm leading-relaxed text-[var(--muted-fg)] sm:text-base">
+                    {isEn
+                      ? "We combine cinema direction, modern lighting & audio gear in Aden, and a bespoke cloud archiving platform delivering an unmatched client experience."
+                      : "نجمع بين خبرة الإخراج السينمائي، وأحدث معدات التصوير والإضاءة والصوت في عدن، ومنظومة أرشفة سحابية خاصة تمنح كل عميل وخريج تجربة تسليم احترافية غير مسبوقة."}
+                  </p>
+                </div>
+              </div>
+
               {reviews.length > 0 && (
-                <div className="mt-16 grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div className="mt-14 grid grid-cols-1 gap-5 md:grid-cols-2">
                   {reviews.slice(0, 4).map((r) => (
-                    <article key={r.id} className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 shadow-xs">
+                    <article
+                      key={r.id}
+                      onMouseMove={(e) => handleTiltMove(e, false)}
+                      className="adaptive-glass neon-sheen rounded-2xl p-6"
+                    >
                       <div className="text-base text-amber-500" aria-label={`${r.stars} من 5 نجوم`}>
                         {"★".repeat(r.stars)}
                       </div>
-                      <p className="mt-2 text-sm leading-relaxed">“{r.comment}”</p>
+                      <p className="mt-2 text-sm leading-relaxed">«{r.comment}»</p>
                       <div className="mt-4 text-xs font-bold">
                         {r.author_name}{" "}
                         <span className="font-normal text-[var(--muted-fg)]">· {r.author_role}</span>
@@ -1252,110 +1239,59 @@ export function HomeClient({
             </div>
           </section>
         )}
-
-        {/* 10. DUAL 50/50 CTA CARD */}
-        {isVisible("contact") && (
-          <section id="contact" className="pb-16">
-            <div className="pm-reveal mx-auto max-w-[1280px] px-4 sm:px-8">
-              <div className="grid grid-cols-1 overflow-hidden rounded-[28px] border border-[var(--border)] shadow-lg md:grid-cols-2">
-                <div className="flex flex-col justify-between gap-6 bg-[var(--p50)] p-8 sm:p-12">
-                  <div>
-                    <h2 className="text-2xl font-extrabold sm:text-3xl">{isEn ? "Contact Us" : "تواصل معنا"}</h2>
-                    <p className="mt-2 text-sm text-[var(--muted-fg)]">
-                      {isEn
-                        ? "Book your next production or event coverage in Aden directly on WhatsApp."
-                        : "احجز تغطيتك القادمة في عدن مباشرة عبر واتساب."}
-                    </p>
-                  </div>
-                  <div className="font-mono text-xl font-bold text-[var(--primary)]" dir="ltr">
-                    +967 {whatsappClean}
-                  </div>
-                  <div>
-                    <a
-                      href={whatsappUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex h-11 items-center rounded-full bg-[var(--primary)] px-6 text-sm font-bold text-white"
-                    >
-                      {isEn ? "Message Us →" : "راسلنا ←"}
-                    </a>
-                  </div>
-                </div>
-
-                <div className="flex flex-col justify-between gap-6 bg-[var(--card)] p-8 sm:p-12">
-                  <div>
-                    <h2 className="text-2xl font-extrabold sm:text-3xl">{isEn ? "Client Archive" : "أرشيف العملاء"}</h2>
-                    <p className="mt-2 text-sm text-[var(--muted-fg)]">
-                      {isEn
-                        ? "Open your private photos & videos folder with your code or submit a verification request."
-                        : "افتح مجلد صورك وفيديوهاتك برمزك الخاص أو قدّم طلب توثيق."}
-                    </p>
-                  </div>
-                  <div>
-                    <Link
-                      href="/portal"
-                      className="inline-flex h-11 items-center rounded-full bg-[var(--primary)] px-6 text-sm font-bold text-white"
-                    >
-                      {isEn ? "Client Portal →" : "بوابة العملاء ←"}
-                    </Link>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-        )}
       </main>
 
-      {/* ROUNDED BRAND FOOTER WITH HIDDEN ADMIN COPYRIGHT TRIGGER */}
-      <footer className="mx-auto mb-6 max-w-[1280px] px-4 sm:px-8">
-        <div className="rounded-[30px] bg-[var(--primary)] px-6 py-12 text-white sm:px-12">
-          <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
+      {/* 9. BRAND GLASS FOOTER WITH BOTTOM AR/EN SWITCHER & HIDDEN ADMIN TRIGGER */}
+      <footer id="contact" className="mx-auto mb-8 max-w-[1280px] px-5 pt-6 sm:px-8">
+        <div className="adaptive-glass-glow neon-orbit rounded-[30px] p-8 sm:p-12">
+          <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
             <div>
-              <span className="inline-block rounded-full bg-[#000a19] px-4 py-2">
-                <img src="/brand/photomedia-logo.png" alt="فوتوميديا" width={96} height={28} className="h-7 w-auto" />
+              <span className="inline-flex rounded-xl bg-[#111015] px-3 py-1.5">
+                <img src="/brand/photomedia-logo.png" alt="PHOTO MEDIA" width={110} height={44} className="h-11 w-auto" />
               </span>
-              <p className="mt-3 text-sm text-white/90">
+              <p className="mt-3 text-sm text-[var(--muted-fg)]">
                 {isEn
-                  ? "Cinema production, graduation, wedding & event coverage in Aden with a private cloud archive for every client."
-                  : "فريق إنتاج مرئي وتغطية تخرجات وأعراس وفعاليات في عدن، مع أرشيف سحابي خاص لكل عميل."}
+                  ? "Photo Media — Aden, Yemen. A Frame. A Story."
+                  : "فوتو ميديا — عدن، اليمن. الصورة تحكي القصة."}
               </p>
             </div>
-            <div>
-              <h3 className="mb-3 text-sm font-bold">{isEn ? "Pages" : "صفحات"}</h3>
-              <div className="flex flex-col gap-2 text-sm text-white/85">
-                <Link href="/#hero" className="hover:text-white">{isEn ? "Home" : "الرئيسية"}</Link>
-                <Link href="/#works" className="hover:text-white">{isEn ? "Works" : "أعمالنا"}</Link>
-                <Link href="/#services" className="hover:text-white">{isEn ? "Services" : "خدماتنا"}</Link>
-                <Link href="/#studio" className="hover:text-white">{isEn ? "Studio" : "الاستوديو"}</Link>
-                <Link href="/#story" className="hover:text-white">{isEn ? "About Us" : "من نحن"}</Link>
+            <div className="space-y-2 text-sm">
+              <div className="font-extrabold text-[#ff6b00]">
+                {isEn ? "Contact Channels" : "قنوات التواصل"}
               </div>
+              {contacts.map((c) => (
+                <a
+                  key={c.label + c.value}
+                  href={c.url}
+                  target={c.url.startsWith("http") ? "_blank" : undefined}
+                  rel="noopener noreferrer"
+                  className="block text-[var(--muted-fg)] hover:text-[#ff6b00]"
+                >
+                  {c.label}: <span dir="ltr" className="font-mono">{c.value}</span>
+                </a>
+              ))}
             </div>
-            <div>
-              <h3 className="mb-3 text-sm font-bold">{isEn ? "Cloud Services" : "الخدمات السحابية"}</h3>
-              <div className="flex flex-col gap-2 text-sm text-white/85">
-                <Link href="/portal" className="hover:text-white">{isEn ? "Client Portal" : "بوابة العملاء"}</Link>
-                <Link href="/#workflow" className="hover:text-white">{isEn ? "Workflow" : "آلية عملنا"}</Link>
-                <Link href="/#contact" className="hover:text-white">{isEn ? "Contact" : "تواصل"}</Link>
-              </div>
-            </div>
-            <div>
-              <h3 className="mb-3 text-sm font-bold">{isEn ? "Contact Us" : "تواصل معنا"}</h3>
-              <div className="flex flex-col gap-2 text-sm text-white/85">
-                {contacts.map((c) => (
-                  <a key={c.label + c.value} href={c.url} target={c.url.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer" className="hover:text-white">
-                    {c.label}: <span dir="ltr">{c.value}</span>
-                  </a>
-                ))}
-              </div>
+            <div className="flex flex-col justify-between gap-3 md:items-end">
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="gradient-btn inline-flex h-12 items-center rounded-xl px-6 text-sm font-bold text-white"
+              >
+                {isEn ? "Chat on WhatsApp →" : "تواصل معنا عبر واتساب ←"}
+              </a>
+              <Link href="/portal" className="text-xs font-bold text-[#ff8533] hover:underline">
+                {isEn ? "Open Client Portal →" : "افتح بوابة العملاء ←"}
+              </Link>
             </div>
           </div>
 
-          <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-white/25 pt-5 text-xs text-white/90">
+          <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-5 text-xs">
             {/* Hidden Admin Entry inside Copyright Text */}
             <button
               type="button"
               onClick={() => router.push("/admin")}
-              className="cursor-default select-none text-right hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              className="cursor-default select-none text-[var(--muted-fg)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff6b00]"
             >
               {isEn
                 ? "© 2026 Photomedia — Aden, Yemen. All rights reserved."
@@ -1366,24 +1302,63 @@ export function HomeClient({
                 type="button"
                 onClick={toggleLang}
                 aria-label={isEn ? "Switch to Arabic" : "التبديل إلى الإنجليزية"}
-                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/35 bg-black/20 px-3.5 text-xs font-bold text-white transition-colors hover:bg-black/35"
+                className="adaptive-glass inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 text-xs font-bold"
               >
-                <Globe className="h-3.5 w-3.5" aria-hidden="true" />
+                <Globe className="h-3.5 w-3.5 text-[#ff6b00]" aria-hidden="true" />
                 <span>{lang === "ar" ? "English" : "العربية"}</span>
               </button>
-              <span>{isEn ? "Aden · Yemen" : "عدن · اليمن"}</span>
+              <span className="font-mono text-[var(--muted-fg)]" dir="ltr">
+                ADEN · YEMEN
+              </span>
             </div>
           </div>
         </div>
       </footer>
+
+      {/* SMOOTH ANIMATED LIGHTBOX MODAL */}
+      <div
+        role="dialog"
+        aria-modal="true"
+        onClick={() => setLightbox(null)}
+        className={`fixed inset-0 z-[170] flex items-center justify-center bg-black/85 p-4 backdrop-blur-md transition-opacity duration-300 ${
+          lightbox ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
+        }`}
+      >
+        {lightbox && (
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="adaptive-glass-glow neon-orbit w-full max-w-3xl overflow-hidden rounded-3xl p-3 text-white transition-all duration-300"
+          >
+            <img
+              src={lightbox.img}
+              alt={lightbox.title}
+              className="aspect-video w-full rounded-2xl object-cover"
+            />
+            <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+              <div>
+                <h3 className="text-lg font-extrabold">{lightbox.title}</h3>
+                <p className="mt-1 text-xs text-white/80">{lightbox.desc}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLightbox(null)}
+                className="gradient-btn inline-flex items-center gap-1.5 rounded-xl px-5 py-2 text-xs font-bold text-white"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{isEn ? "Close" : "إغلاق"}</span>
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
 
       {/* Back to Top */}
       {showTop && (
         <button
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-          aria-label="العودة للأعلى"
-          className="fixed bottom-6 left-6 z-40 inline-flex h-12 w-12 items-center justify-center rounded-full bg-[var(--primary)] text-white shadow-lg transition-transform hover:-translate-y-1"
+          aria-label={isEn ? "Back to top" : "العودة للأعلى"}
+          className="gradient-btn fixed bottom-6 left-6 z-40 inline-flex h-12 w-12 items-center justify-center rounded-full text-white shadow-lg"
         >
           <ArrowUp className="h-5 w-5" aria-hidden="true" />
         </button>

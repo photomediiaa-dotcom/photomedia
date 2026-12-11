@@ -374,11 +374,11 @@ export default function AdminPage() {
     <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)]">
       <Navbar solid />
 
-      <div className="bg-[#000a19] pt-28 pb-10 text-white">
+      <div className="bg-[#111015] pt-28 pb-10 text-white">
         <div className="mx-auto flex max-w-[1280px] flex-wrap items-end justify-between gap-4 px-4 sm:px-8">
           <div>
-            <div className="text-xs font-bold text-[#93a0f9]">لوحة تحكم الإدارة المخفية</div>
-            <h1 className="mt-1 text-3xl font-extrabold sm:text-4xl">إدارة فوتوميديا الشاملة</h1>
+            <div className="text-xs font-bold text-[#ff8533]">لوحة تحكم الإدارة المخفية</div>
+            <h1 className="mt-1 text-3xl font-extrabold sm:text-4xl">إدارة فوتو ميديا الشاملة</h1>
           </div>
           {authed && (
             <div className="flex gap-2">
@@ -477,7 +477,7 @@ export default function AdminPage() {
 
                   <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--primary)]/30 bg-[var(--accent)] p-4">
                     <div>
-                      <div className="text-sm font-bold">الواجهة الافتتاحية — إنترو شعار فوتوميديا بالفيديو</div>
+                      <div className="text-sm font-bold">الواجهة الافتتاحية — إنترو شعار PHOTO MEDIA الضوئي</div>
                       <div className="text-xs text-[var(--muted-fg)]">
                         {splashEnabled
                           ? "مفعّلة — تظهر عند فتح الصفحة الرئيسية"

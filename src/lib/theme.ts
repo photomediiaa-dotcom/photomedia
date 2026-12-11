@@ -13,25 +13,25 @@ export interface DualThemeConfig {
   dark: ThemePalette;
 }
 
-// Default: Photomedia Brand Identity (Burnt Copper Aperture + Warm Alabaster / Cinema Obsidian)
+// Default: New PHOTO MEDIA (PM) Identity — Photo Orange (#FF6B00) + Media Violet (#8B35F6) + Ink Black (#111015) / Gallery Light (#F8F7FA)
 export const PHOTOMEDIA_THEME_CONFIG: DualThemeConfig = {
   light: {
-    primary: "#c85d0e",
-    background: "#fbf9f6",
+    primary: "#ff6b00",
+    background: "#f8f7fa",
     card: "#ffffff",
-    foreground: "#171412",
-    mutedFg: "#665d56",
-    border: "#e8dfd6",
-    surface2: "#f5f0ea",
+    foreground: "#111015",
+    mutedFg: "#554e66",
+    border: "#e6e2ee",
+    surface2: "#f3f0f8",
   },
   dark: {
-    primary: "#e87a24",
-    background: "#0b0b0d",
-    card: "#141418",
-    foreground: "#f7f4f0",
-    mutedFg: "#a59c94",
-    border: "#2a2522",
-    surface2: "#1a191e",
+    primary: "#ff6b00",
+    background: "#111015",
+    card: "#191624",
+    foreground: "#ffffff",
+    mutedFg: "#a9a2b8",
+    border: "#2a2538",
+    surface2: "#161320",
   },
 };
 
@@ -60,6 +60,8 @@ export const PALM_MEDIA_THEME_CONFIG: DualThemeConfig = {
 export const DEFAULT_THEME_CONFIG: DualThemeConfig = PHOTOMEDIA_THEME_CONFIG;
 
 const SAFE_HEX = /^#[0-9a-fA-F]{6}$/;
+const LEGACY_DEFAULTS = new Set(["#5569f5", "#c85d0e"]);
+
 function safeColor(val: unknown, fallback: string): string {
   return typeof val === "string" && SAFE_HEX.test(val.trim()) ? val.trim() : fallback;
 }
@@ -68,7 +70,7 @@ export function normalizeThemeConfig(raw?: string, fallbackPrimary?: string): Du
   const useFallbackPrimary =
     typeof fallbackPrimary === "string" &&
     SAFE_HEX.test(fallbackPrimary.trim()) &&
-    fallbackPrimary.trim().toLowerCase() !== "#5569f5";
+    !LEGACY_DEFAULTS.has(fallbackPrimary.trim().toLowerCase());
 
   const base: DualThemeConfig = {
     light: {
@@ -111,8 +113,8 @@ export function buildThemeCss(cfg: DualThemeConfig): string {
 :root {
   --primary: ${cfg.light.primary};
   --primary-dark: color-mix(in srgb, ${cfg.light.primary} 82%, #000000);
-  --accent: color-mix(in srgb, ${cfg.light.primary} 11%, transparent);
-  --accent-fg: color-mix(in srgb, ${cfg.light.primary} 84%, #000000);
+  --accent: color-mix(in srgb, ${cfg.light.primary} 12%, transparent);
+  --accent-fg: color-mix(in srgb, ${cfg.light.primary} 86%, #000000);
   --background: ${cfg.light.background};
   --card: ${cfg.light.card};
   --foreground: ${cfg.light.foreground};
@@ -126,7 +128,7 @@ html[data-theme="dark"] {
   --primary: ${cfg.dark.primary};
   --primary-dark: color-mix(in srgb, ${cfg.dark.primary} 82%, #000000);
   --accent: color-mix(in srgb, ${cfg.dark.primary} 16%, transparent);
-  --accent-fg: color-mix(in srgb, ${cfg.dark.primary} 40%, #ffffff);
+  --accent-fg: color-mix(in srgb, ${cfg.dark.primary} 42%, #ffffff);
   --background: ${cfg.dark.background};
   --card: ${cfg.dark.card};
   --foreground: ${cfg.dark.foreground};
