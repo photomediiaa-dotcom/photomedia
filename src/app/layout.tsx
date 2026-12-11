@@ -26,15 +26,41 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : process.env.VERCEL_URL
+      ? `https://${process.env.VERCEL_URL}`
+      : "https://photomedia-sgkr.vercel.app");
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: "فوتو ميديا | PHOTO MEDIA — الصورة تحكي القصة",
   description:
     "فريق فوتوميديا المتكامل في عدن لتغطية الفعاليات والأعراس وحفلات التخرج والمؤتمرات، الإعلانات التجارية، إنتاج الفيديو والموشن جرافيك والصوت، وأرشيف العملاء السحابي الآمن.",
   openGraph: {
+    type: "website",
+    locale: "ar_YE",
+    siteName: "فوتو ميديا | PHOTO MEDIA",
     title: "فوتو ميديا | PHOTO MEDIA — الصورة تحكي القصة",
     description:
       "تغطية سينمائية وإنتاج إبداعي وأرشيف عملاء سحابي آمن في عدن.",
-    images: ["/brand/photomedia-logo.png"],
+    images: [
+      {
+        url: "/brand/og-cover.png",
+        width: 1200,
+        height: 630,
+        alt: "واجهة موقع فوتو ميديا | PHOTO MEDIA",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "فوتو ميديا | PHOTO MEDIA — الصورة تحكي القصة",
+    description:
+      "تغطية سينمائية وإنتاج إبداعي وأرشيف عملاء سحابي آمن في عدن.",
+    images: ["/brand/og-cover.png"],
   },
 };
 
