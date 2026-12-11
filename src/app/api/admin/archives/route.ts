@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/auth";
-import { execSql, generateRandomAccessCode, queryAll } from "@/lib/db";
-import { extractDriveFolderId, isDriveApiConfigured, listSubfolders } from "@/lib/drive";
+import { execSql, queryAll, queryOne, type ArchiveRecord } from "@/lib/db";
+import {
+  analyzeAndSyncDriveArchive,
+  extractDriveFolderId,
+  isDriveApiConfigured,
+} from "@/lib/drive";
 
 export async function GET() {
   const session = await getAdminSession();
@@ -52,6 +56,9 @@ export async function POST(request: Request) {
 
     const folderId = extractDriveFolderId(driveUrl);
     const slug = `archive-${Date.now()}`;
+    const canonicalUrl = driveUrl.startsWith("http")
+      ? driveUrl
+      : `https://drive.google.com/drive/folders/${folderId}`;
 
     const res = await execSql(
       `INSERT INTO archives (title, slug, category, drive_folder_id, drive_folder_url, event_date, location, is_active)
@@ -61,57 +68,35 @@ export async function POST(request: Request) {
         slug,
         body.category || "graduation",
         folderId,
-        driveUrl.startsWith("http")
-          ? driveUrl
-          : `https://drive.google.com/drive/folders/${folderId}`,
+        canonicalUrl,
         body.eventDate || new Date().toISOString().slice(0, 10),
         body.location || "عدن",
       ]
     );
 
     const archiveId = Number(res.lastInsertRowid);
-    let syncedCount = 0;
+    let syncedStudents = 0;
+    let syncedFiles = 0;
 
-    if (body.syncSubfolders && isDriveApiConfigured()) {
-      const topFolders = await listSubfolders(folderId);
-      for (const f of topFolders) {
-        if (f.name.includes("تفاصيل")) {
-          await execSql("UPDATE archives SET details_folder_id = ? WHERE id = ?", [f.id, archiveId]);
-        } else if (f.name.includes("أولاد") || f.name.includes("بنات")) {
-          const gender = f.name.includes("بنات") ? "girls" : "boys";
-          const children = await listSubfolders(f.id);
-          for (const child of children) {
-            if (child.name.includes("تكريم عام")) {
-              const col = gender === "boys" ? "boys_honors_folder_id" : "girls_honors_folder_id";
-              await execSql(`UPDATE archives SET ${col} = ? WHERE id = ?`, [child.id, archiveId]);
-            } else {
-              await execSql(
-                `INSERT INTO students (archive_id, full_name, gender, drive_folder_id, access_code)
-                 VALUES (?, ?, ?, ?, ?)`,
-                [archiveId, child.name.trim(), gender, child.id, generateRandomAccessCode(gender)]
-              );
-              syncedCount++;
-            }
-          }
-        } else {
-          await execSql(
-            `INSERT INTO students (archive_id, full_name, gender, drive_folder_id, access_code)
-             VALUES (?, ?, 'boys', ?, ?)`,
-            [archiveId, f.name.trim(), f.id, generateRandomAccessCode("boys")]
-          );
-          syncedCount++;
-        }
+    if (body.syncSubfolders !== false) {
+      try {
+        const analysis = await analyzeAndSyncDriveArchive(archiveId, folderId);
+        syncedStudents = analysis.syncedStudents;
+        syncedFiles = analysis.syncedFiles;
+      } catch (err) {
+        console.error("Auto-analyze Drive folder error:", err);
       }
     }
 
     return NextResponse.json({
       ok: true,
       archiveId,
-      syncedCount,
+      syncedStudents,
+      syncedFiles,
       message:
-        syncedCount > 0
-          ? `تم إضافة الأرشيف ومزامنة ${syncedCount} مجلد طالب تلقائياً.`
-          : "تم إضافة الأرشيف بنجاح.",
+        syncedStudents > 0 || syncedFiles > 0
+          ? `تم إضافة الأرشيف وتحليل المجلد: ${syncedStudents} مجلد عميل/خريج و ${syncedFiles} ملف/صورة.`
+          : "تم إضافة الأرشيف بنجاح (تأكد أن مجلد درايف مشارك بوضع «أي شخص لديه الرابط» ليتم التحليل التلقائي).",
     });
   } catch (err) {
     console.error("Archive create error:", err);
@@ -120,4 +105,90 @@ export async function POST(request: Request) {
       { status: 500 }
     );
   }
+}
+
+export async function PATCH(request: Request) {
+  const session = await getAdminSession();
+  if (!session) {
+    return NextResponse.json({ error: "غير مصرح." }, { status: 401 });
+  }
+
+  try {
+    const body = (await request.json()) as {
+      archiveId?: number;
+      title?: string;
+      category?: string;
+      driveUrl?: string;
+      eventDate?: string;
+      location?: string;
+      resync?: boolean;
+    };
+
+    const archiveId = Number(body.archiveId);
+    if (!archiveId) {
+      return NextResponse.json({ error: "معرف الأرشيف مطلوب." }, { status: 400 });
+    }
+
+    const existing = await queryOne<ArchiveRecord>("SELECT * FROM archives WHERE id = ?", [archiveId]);
+    if (!existing) {
+      return NextResponse.json({ error: "الأرشيف غير موجود." }, { status: 404 });
+    }
+
+    const nextTitle = body.title?.trim() || existing.title;
+    const nextCategory = body.category?.trim() || existing.category;
+    const nextDate = body.eventDate?.trim() || existing.event_date;
+    const nextLocation = body.location?.trim() || existing.location;
+    let nextFolderId = existing.drive_folder_id;
+    let nextDriveUrl = existing.drive_folder_url;
+
+    if (body.driveUrl?.trim()) {
+      nextFolderId = extractDriveFolderId(body.driveUrl.trim());
+      nextDriveUrl = body.driveUrl.trim().startsWith("http")
+        ? body.driveUrl.trim()
+        : `https://drive.google.com/drive/folders/${nextFolderId}`;
+    }
+
+    await execSql(
+      `UPDATE archives
+       SET title = ?, category = ?, drive_folder_id = ?, drive_folder_url = ?, event_date = ?, location = ?
+       WHERE id = ?`,
+      [nextTitle, nextCategory, nextFolderId, nextDriveUrl, nextDate, nextLocation, archiveId]
+    );
+
+    let syncedStudents = 0;
+    let syncedFiles = 0;
+    if (body.resync) {
+      const analysis = await analyzeAndSyncDriveArchive(archiveId, nextFolderId);
+      syncedStudents = analysis.syncedStudents;
+      syncedFiles = analysis.syncedFiles;
+    }
+
+    return NextResponse.json({
+      ok: true,
+      syncedStudents,
+      syncedFiles,
+      message: body.resync
+        ? `تمت إعادة تحليل المجلد: +${syncedStudents} مجلد جديد و ${syncedFiles} ملف/صورة.`
+        : "تم تحديث بيانات الأرشيف بنجاح.",
+    });
+  } catch (err) {
+    console.error("Archive update error:", err);
+    return NextResponse.json({ error: "تعذر تحديث الأرشيف." }, { status: 500 });
+  }
+}
+
+export async function DELETE(request: Request) {
+  const session = await getAdminSession();
+  if (!session) {
+    return NextResponse.json({ error: "غير مصرح." }, { status: 401 });
+  }
+
+  const { searchParams } = new URL(request.url);
+  const id = Number(searchParams.get("id"));
+  if (!id) {
+    return NextResponse.json({ error: "معرف الأرشيف مطلوب." }, { status: 400 });
+  }
+
+  await execSql("DELETE FROM archives WHERE id = ?", [id]);
+  return NextResponse.json({ ok: true, message: "تم حذف مجلد الأرشيف." });
 }

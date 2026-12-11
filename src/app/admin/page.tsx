@@ -16,6 +16,7 @@ import {
   MessageCircle,
   Moon,
   Palette,
+  Plus,
   QrCode,
   RefreshCw,
   RotateCcw,
@@ -25,6 +26,7 @@ import {
   Sliders,
   Star,
   Sun,
+  Trash2,
   UserCheck,
   XCircle,
 } from "lucide-react";
@@ -131,6 +133,12 @@ export default function AdminPage() {
   // Data
   const [archives, setArchives] = useState<ArchiveInfo[]>([]);
   const [openArchiveId, setOpenArchiveId] = useState<number | null>(null);
+  const [newArchTitle, setNewArchTitle] = useState("");
+  const [newArchCat, setNewArchCat] = useState("graduation");
+  const [newArchUrl, setNewArchUrl] = useState("");
+  const [newArchLoc, setNewArchLoc] = useState("عدن");
+  const [archBusy, setArchBusy] = useState(false);
+  const [editingArch, setEditingArch] = useState<ArchiveInfo | null>(null);
   const [students, setStudents] = useState<AdminStudent[]>([]);
   const [requests, setRequests] = useState<VerificationReq[]>([]);
   const [reviews, setReviews] = useState<ReviewItem[]>([]);
@@ -264,6 +272,91 @@ export default function AdminPage() {
       body: JSON.stringify(patch),
     });
     if (res.ok) showToast(msg);
+  }
+
+  async function handleCreateArchive(e: React.FormEvent) {
+    e.preventDefault();
+    if (!newArchTitle.trim() || !newArchUrl.trim()) return;
+    setArchBusy(true);
+    try {
+      const res = await fetch("/api/admin/archives", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: newArchTitle.trim(),
+          category: newArchCat,
+          driveUrl: newArchUrl.trim(),
+          location: newArchLoc.trim() || "عدن",
+          syncSubfolders: true,
+        }),
+      });
+      const d = (await res.json()) as { message?: string; error?: string };
+      if (res.ok) {
+        setNewArchTitle("");
+        setNewArchUrl("");
+        await loadAll();
+        showToast(d.message || "تمت إضافة وتحليل مجلد الأرشيف بنجاح.");
+      } else {
+        showToast(d.error || "تعذر إضافة الأرشيف.");
+      }
+    } finally {
+      setArchBusy(false);
+    }
+  }
+
+  async function handleResyncArchive(a: ArchiveInfo) {
+    setArchBusy(true);
+    try {
+      const res = await fetch("/api/admin/archives", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ archiveId: a.id, resync: true }),
+      });
+      const d = (await res.json()) as { message?: string; error?: string };
+      await loadAll();
+      showToast(d.message || d.error || "تمت إعادة تحليل المجلد.");
+    } finally {
+      setArchBusy(false);
+    }
+  }
+
+  async function handleSaveArchiveEdit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editingArch) return;
+    setArchBusy(true);
+    try {
+      const res = await fetch("/api/admin/archives", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          archiveId: editingArch.id,
+          title: editingArch.title,
+          category: editingArch.category,
+          driveUrl: editingArch.drive_folder_url,
+          location: editingArch.location,
+          resync: true,
+        }),
+      });
+      const d = (await res.json()) as { message?: string; error?: string };
+      if (res.ok) {
+        setEditingArch(null);
+        await loadAll();
+        showToast(d.message || "تم تحديث وإعادة تحليل الأرشيف.");
+      } else {
+        showToast(d.error || "تعذر التحديث.");
+      }
+    } finally {
+      setArchBusy(false);
+    }
+  }
+
+  async function handleDeleteArchive(a: ArchiveInfo) {
+    if (!window.confirm(`هل أنت متأكد من حذف مجلد «${a.title}» من الموقع؟ (لن تُحذف ملفات Google Drive الأصلية)`)) return;
+    const res = await fetch(`/api/admin/archives?id=${a.id}`, { method: "DELETE" });
+    if (res.ok) {
+      await loadAll();
+      showToast("تم حذف مجلد الأرشيف من القائمة.");
+    }
   }
 
   async function toggleStudentField(
@@ -581,28 +674,189 @@ export default function AdminPage() {
               {tab === "archives" && (
                 <div>
                   {!openArchiveId ? (
-                    <div>
-                      <h2 className="text-xl font-extrabold">مجلدات الأرشيف</h2>
-                      <p className="mt-1 text-xs text-[var(--muted-fg)]">
-                        اختر مجلد الدفعة أو المناسبة للدخول إلى تفاصيل الطلاب والصلاحيات.
-                      </p>
-                      <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        {archives.map((a) => (
+                    <div className="space-y-6">
+                      <div>
+                        <h2 className="text-xl font-extrabold">إدارة مجلدات الأرشيف (Google Drive)</h2>
+                        <p className="mt-1 text-xs text-[var(--muted-fg)]">
+                          أضف رابط أي مجلد Google Drive عام (مشارك بوضع «أي شخص لديه الرابط») ليقوم الموقع بتحليل المجلدات والأسماء والصور تلقائياً، أو عدّل وأعد مزامنة المجلدات الحالية.
+                        </p>
+                      </div>
+
+                      {/* Add New Archive Folder Form */}
+                      <form
+                        onSubmit={handleCreateArchive}
+                        className="rounded-2xl border border-[var(--primary)]/35 bg-[var(--muted)] p-4 space-y-3"
+                      >
+                        <div className="text-sm font-extrabold">+ إضافة مجلد أرشيف جديد وتحليله من درايف</div>
+                        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+                          <input
+                            required
+                            value={newArchTitle}
+                            onChange={(e) => setNewArchTitle(e.target.value)}
+                            placeholder="اسم الدفعة أو المناسبة…"
+                            className="h-10 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 text-xs"
+                          />
+                          <select
+                            value={newArchCat}
+                            onChange={(e) => setNewArchCat(e.target.value)}
+                            className="h-10 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 text-xs font-bold"
+                          >
+                            <option value="graduation">تخرجات</option>
+                            <option value="wedding">أعراس</option>
+                            <option value="events">فعاليات ومؤتمرات</option>
+                            <option value="commercial">إعلانات ومشاريع</option>
+                          </select>
+                          <input
+                            required
+                            dir="ltr"
+                            value={newArchUrl}
+                            onChange={(e) => setNewArchUrl(e.target.value)}
+                            placeholder="https://drive.google.com/drive/folders/..."
+                            className="h-10 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 font-mono text-xs sm:col-span-2"
+                          />
+                        </div>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <input
+                            value={newArchLoc}
+                            onChange={(e) => setNewArchLoc(e.target.value)}
+                            placeholder="المدينة / الموقع (مثال: عدن)"
+                            className="h-9 w-48 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 text-xs"
+                          />
                           <button
+                            type="submit"
+                            disabled={archBusy}
+                            className="gradient-btn inline-flex h-10 items-center gap-1.5 rounded-full px-5 text-xs font-bold text-white disabled:opacity-60"
+                          >
+                            <Plus className="h-4 w-4" aria-hidden="true" />
+                            <span>{archBusy ? "جارٍ تحليل المجلد…" : "تحليل وإضافة المجلد من درايف"}</span>
+                          </button>
+                        </div>
+                      </form>
+
+                      {/* Inline Edit Archive Panel */}
+                      {editingArch && (
+                        <form
+                          onSubmit={handleSaveArchiveEdit}
+                          className="rounded-2xl border border-[var(--primary)] bg-[var(--accent)] p-4 space-y-3"
+                        >
+                          <div className="flex items-center justify-between">
+                            <span className="text-sm font-extrabold">تعديل مجلد: {editingArch.title}</span>
+                            <button
+                              type="button"
+                              onClick={() => setEditingArch(null)}
+                              className="text-xs font-bold underline"
+                            >
+                              إلغاء
+                            </button>
+                          </div>
+                          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                            <input
+                              required
+                              value={editingArch.title}
+                              onChange={(e) => setEditingArch({ ...editingArch, title: e.target.value })}
+                              className="h-10 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 text-xs"
+                            />
+                            <select
+                              value={editingArch.category}
+                              onChange={(e) => setEditingArch({ ...editingArch, category: e.target.value })}
+                              className="h-10 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 text-xs font-bold"
+                            >
+                              <option value="graduation">تخرجات</option>
+                              <option value="wedding">أعراس</option>
+                              <option value="events">فعاليات ومؤتمرات</option>
+                              <option value="commercial">إعلانات ومشاريع</option>
+                            </select>
+                            <input
+                              required
+                              dir="ltr"
+                              value={editingArch.drive_folder_url}
+                              onChange={(e) =>
+                                setEditingArch({ ...editingArch, drive_folder_url: e.target.value })
+                              }
+                              className="h-10 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 font-mono text-xs sm:col-span-2"
+                            />
+                          </div>
+                          <button
+                            type="submit"
+                            disabled={archBusy}
+                            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--primary)] px-5 text-xs font-bold text-white"
+                          >
+                            <Save className="h-3.5 w-3.5" />
+                            <span>{archBusy ? "جارٍ الحفظ والمزامنة…" : "حفظ وإعادة تحليل درايف"}</span>
+                          </button>
+                        </form>
+                      )}
+
+                      {/* Existing Archives Grid */}
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        {archives.map((a) => (
+                          <div
                             key={a.id}
-                            type="button"
-                            onClick={() => setOpenArchiveId(a.id)}
                             className="rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] p-5 text-right transition-colors hover:border-[var(--primary)]"
                           >
-                            <span className="rounded-full bg-[var(--accent)] px-3 py-1 text-[11px] font-bold text-[var(--primary)]">
-                              {a.category === "graduation" ? "تخرجات" : a.category}
-                            </span>
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="rounded-full bg-[var(--accent)] px-3 py-1 text-[11px] font-bold text-[var(--primary)]">
+                                {a.category === "graduation"
+                                  ? "تخرجات"
+                                  : a.category === "wedding"
+                                    ? "أعراس"
+                                    : a.category === "events"
+                                      ? "فعاليات"
+                                      : a.category}
+                              </span>
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  disabled={archBusy}
+                                  title="إعادة تحليل المجلد من درايف"
+                                  onClick={() => void handleResyncArchive(a)}
+                                  className="rounded-lg border border-[var(--border)] bg-[var(--card)] p-1.5 text-xs hover:border-[var(--primary)]"
+                                >
+                                  <RefreshCw className={`h-3.5 w-3.5 ${archBusy ? "animate-spin" : ""}`} />
+                                </button>
+                                <button
+                                  type="button"
+                                  title="تعديل بيانات المجلد"
+                                  onClick={() => setEditingArch(a)}
+                                  className="rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1 text-[11px] font-bold hover:border-[var(--primary)]"
+                                >
+                                  تعديل
+                                </button>
+                                <button
+                                  type="button"
+                                  title="حذف المجلد"
+                                  onClick={() => void handleDeleteArchive(a)}
+                                  className="rounded-lg border border-red-400/40 bg-[var(--card)] p-1.5 text-red-500"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            </div>
                             <h3 className="mt-3 text-base font-extrabold">{a.title}</h3>
                             <p className="mt-1 text-xs text-[var(--muted-fg)]">
-                              {a.student_count} مجلد طالب · {a.details_granted_count} صلاحية تفاصيل ·{" "}
+                              {a.student_count} مجلد طالب/عميل · {a.details_granted_count} صلاحية تفاصيل ·{" "}
                               {a.honors_granted_count} تكريم عام
                             </p>
-                          </button>
+                            <div className="mt-4 flex flex-wrap items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setOpenArchiveId(a.id)}
+                                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--primary)] px-4 text-xs font-bold text-white"
+                              >
+                                <FolderOpen className="h-3.5 w-3.5" />
+                                <span>فتح المجلد والرموز</span>
+                              </button>
+                              <a
+                                href={a.drive_folder_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex h-9 items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--card)] px-3.5 text-xs font-bold"
+                              >
+                                <ExternalLink className="h-3.5 w-3.5" />
+                                <span>درايف</span>
+                              </a>
+                            </div>
+                          </div>
                         ))}
                       </div>
                     </div>

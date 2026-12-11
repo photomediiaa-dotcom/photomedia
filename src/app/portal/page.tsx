@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
+import { SelfieFaceVerify } from "@/components/SelfieFaceVerify";
 
 interface DriveFile {
   fileId: string;
@@ -67,7 +68,7 @@ function formatBytes(bytes: number): string {
 export default function PortalPage() {
   const [loading, setLoading] = useState(true);
   const [session, setSession] = useState<PortalSessionData | null>(null);
-  const [authTab, setAuthTab] = useState<"login" | "verify">("login");
+  const [authTab, setAuthTab] = useState<"login" | "selfie" | "verify">("login");
 
   // First-time activation login
   const [accessCode, setAccessCode] = useState("");
@@ -312,6 +313,17 @@ export default function PortalPage() {
               </button>
               <button
                 type="button"
+                onClick={() => setAuthTab("selfie")}
+                className={`rounded-full px-5 py-2.5 text-xs font-bold transition-colors sm:text-sm ${
+                  authTab === "selfie"
+                    ? "bg-[var(--primary)] text-white shadow-sm"
+                    : "text-[var(--muted-fg)]"
+                }`}
+              >
+                التحقق بالسيلفي والوجه (AI)
+              </button>
+              <button
+                type="button"
                 onClick={() => setAuthTab("verify")}
                 className={`rounded-full px-5 py-2.5 text-xs font-bold transition-colors sm:text-sm ${
                   authTab === "verify"
@@ -423,6 +435,8 @@ export default function PortalPage() {
                   </button>
                 </div>
               </form>
+            ) : authTab === "selfie" ? (
+              <SelfieFaceVerify />
             ) : (
               <form onSubmit={handleVerifySubmit} className="space-y-4">
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
