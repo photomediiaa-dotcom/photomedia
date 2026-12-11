@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowUp, Globe, Play, X } from "lucide-react";
 import { Navbar, type NavSectionItem } from "./Navbar";
 import { useLang } from "./LanguageProvider";
+import { DEFAULT_SITE_CONTENT, type SiteContentConfig } from "@/lib/site-content";
 
 export interface ContactItem {
   label: string;
@@ -26,6 +27,7 @@ interface HomeClientProps {
   sections: NavSectionItem[];
   contacts: ContactItem[];
   reviews: PublishedReview[];
+  content?: SiteContentConfig;
   studentCount: number;
   detailsCount: number;
   whatsappClean: string;
@@ -179,12 +181,15 @@ export function HomeClient({
   sections,
   contacts,
   reviews,
-  studentCount,
-  detailsCount,
+  content = DEFAULT_SITE_CONTENT,
   whatsappClean,
 }: HomeClientProps) {
   const router = useRouter();
   const { lang, toggleLang, isEn, logoSrc } = useLang();
+  const servicesList = content.services.length > 0 ? content.services : SERVICES_14;
+  const featuresList = content.features.length > 0 ? content.features : DEFAULT_SITE_CONTENT.features;
+  const worksList = content.works.length > 0 ? content.works : WORKS;
+  const partnersList = content.partners.length > 0 ? content.partners : DEFAULT_SITE_CONTENT.partners;
 
   // LightSweepIntro state
   const [showSplash, setShowSplash] = useState(splashEnabled);
@@ -208,7 +213,7 @@ export function HomeClient({
   const [lightbox, setLightbox] = useState<{ img: string; title: string; desc: string } | null>(null);
 
   // Quote Calculator
-  const [calcService, setCalcService] = useState(SERVICES_14[0].nameAr);
+  const [calcService, setCalcService] = useState(servicesList[0]?.nameAr || SERVICES_14[0].nameAr);
   const [calcCams, setCalcCams] = useState("2");
   const [addDrone, setAddDrone] = useState(false);
   const [addPortal, setAddPortal] = useState(true);
@@ -288,16 +293,16 @@ export function HomeClient({
       if (storyElapsedRef.current >= AUTOPLAY_MS) {
         storyElapsedRef.current = 0;
         setStoryPct(0);
-        setActiveSvc3d((prev) => (prev + 1) % SERVICES_14.length);
+        setActiveSvc3d((prev) => (prev + 1) % servicesList.length);
       }
     }, 50);
     return () => window.clearInterval(id);
-  }, [carouselPaused, lightbox]);
+  }, [carouselPaused, lightbox, servicesList.length]);
 
   const goToService = (idx: number) => {
     storyElapsedRef.current = 0;
     setStoryPct(0);
-    setActiveSvc3d((idx + SERVICES_14.length) % SERVICES_14.length);
+    setActiveSvc3d((idx + servicesList.length) % servicesList.length);
   };
 
   // Scroll-Spy + Dynamic Backdrop Plates + 3D Section Reveal Observer
@@ -544,10 +549,10 @@ export function HomeClient({
               <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] pb-5">
                 <div className="flex flex-wrap items-center gap-2.5 text-xs font-medium text-[var(--muted-fg)]">
                   <span className="font-bold text-[#ff6b00]">
-                    {isEn ? "PHOTO MEDIA · ADEN" : "فوتو ميديا · عدن"}
+                    {isEn ? content.hero.brandEn : content.hero.brandAr}
                   </span>
                   <span>·</span>
-                  <span>{isEn ? "The Frame Tells the Story" : "الصورة تحكي القصة"}</span>
+                  <span>{isEn ? content.hero.sloganEn : content.hero.sloganAr}</span>
                   <span>·</span>
                   <span className="font-mono text-[#8b35f6] dark:text-[#a86bff]" dir="ltr">
                     A FRAME. A STORY.
@@ -566,46 +571,41 @@ export function HomeClient({
               <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
                 <div className="space-y-5 lg:col-span-6">
                   <h1 className="text-3xl font-extrabold leading-[1.24] sm:text-5xl">
-                    <span>{isEn ? "Cinematic Coverage & Creative Production" : "تغطية سينمائية وإنتاج إبداعي"}</span>
+                    <span>{isEn ? content.hero.titleLine1En : content.hero.titleLine1Ar}</span>
                     <span className="text-gradient-brand mt-1 block">
-                      {isEn ? "Crafted to Last." : "يصنع أثراً لا يُنسى."}
+                      {isEn ? content.hero.titleLine2En : content.hero.titleLine2Ar}
                     </span>
                   </h1>
                   <p className="max-w-xl text-sm leading-relaxed text-[var(--muted-fg)] sm:text-base">
-                    {isEn
-                      ? "Full-service production studio in Aden for events, weddings, graduations, conferences, commercials, TV & social shows, 4K video, motion graphics, audio, and a private cloud archive for every client."
-                      : "فريق متكامل في عدن لتغطية الفعاليات والأعراس وحفلات التخرج والمؤتمرات والافتتاحات، الإعلانات التجارية، برامج السوشل ميديا والتلفزيون، إنتاج الفيديو والموشن جرافيك والصوت والتصميم الجرافيكي — مع بوابة أرشيف سحابي آمن لعملائنا."}
+                    {isEn ? content.hero.descEn : content.hero.descAr}
                   </p>
                   <div className="flex flex-wrap gap-3">
                     <a
                       href="#calculator"
                       className="gradient-btn inline-flex h-12 items-center rounded-xl px-6 text-sm font-bold text-white"
                     >
-                      {isEn ? "Estimate Project Quote →" : "احسب تكلفة مشروعك ←"}
+                      {isEn ? content.hero.ctaPrimaryEn : content.hero.ctaPrimaryAr}
                     </a>
                     <Link
                       href="/portal"
                       className="adaptive-glass inline-flex h-12 items-center rounded-xl px-6 text-sm font-bold"
                     >
-                      {isEn ? "Client Archive Portal" : "بوابة أرشيف العملاء"}
+                      {isEn ? content.hero.ctaSecondaryEn : content.hero.ctaSecondaryAr}
                     </Link>
                   </div>
                   <div className="grid grid-cols-2 gap-3 pt-2 sm:grid-cols-4">
-                    {[
-                      { v: "14", ar: "خدمة متكاملة", en: "Services" },
-                      { v: `${studentCount}+`, ar: "خريج مؤرشف", en: "Graduates" },
-                      { v: `${detailsCount}+`, ar: "صورة تفاصيل", en: "Detail Shots" },
-                      { v: "100%", ar: "أرشيف خاص", en: "Private Vault" },
-                    ].map((m) => (
+                    {content.hero.stats.map((m, idx) => (
                       <div
-                        key={m.ar}
+                        key={idx}
                         onMouseMove={(e) => handleTiltMove(e, false)}
                         className="adaptive-glass neon-sheen rounded-2xl p-3.5"
                       >
                         <div className="font-mono text-xl font-extrabold text-gradient-brand tabular-nums">
-                          {m.v}
+                          {m.value}
                         </div>
-                        <div className="text-[11px] text-[var(--muted-fg)]">{isEn ? m.en : m.ar}</div>
+                        <div className="text-[11px] text-[var(--muted-fg)]">
+                          {isEn ? m.labelEn : m.labelAr}
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -620,7 +620,7 @@ export function HomeClient({
                   >
                     <div className="relative aspect-[16/11] overflow-hidden rounded-2xl bg-black">
                       <img
-                        src="/portfolio/hero-new.jpg"
+                        src={content.hero.imageUrl || "/portfolio/hero-new.jpg"}
                         alt="Photomedia Cinema Studio"
                         width={1200}
                         height={825}
@@ -646,7 +646,7 @@ export function HomeClient({
                       </div>
                       <div className="absolute inset-x-4 bottom-4 flex items-center justify-between text-xs font-bold text-white">
                         <span className="rounded-lg bg-black/65 px-3 py-1.5 backdrop-blur-md">
-                          {isEn ? "Photomedia Studio — Aden" : "استوديو فوتوميديا — عدن"}
+                          {isEn ? content.hero.badgeCaptionEn : content.hero.badgeCaptionAr}
                         </span>
                         <img src={logoSrc} alt="PM" width={64} height={32} className="h-8 w-auto" />
                       </div>
@@ -666,18 +666,18 @@ export function HomeClient({
               <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
                 <div>
                   <span className="text-xs font-bold text-[#ff6b00]">
-                    {isEn ? "ALL 14 SERVICES" : "خدماتنا الـ 14"}
+                    {isEn ? content.servicesHeading.eyebrowEn : content.servicesHeading.eyebrowAr}
                   </span>
                   <h2 className="mt-1 text-2xl font-extrabold sm:text-4xl">
-                    <span>{isEn ? "Complete Production Suite" : "منظومة إنتاج متكاملة"}</span>
+                    <span>{isEn ? content.servicesHeading.titleEn : content.servicesHeading.titleAr}</span>
                     <span className="text-gradient-brand">
-                      {isEn ? " in 3D Horizontal Carousel" : " بكاروسيل 3D أفقي"}
+                      {isEn ? content.servicesHeading.highlightEn : content.servicesHeading.highlightAr}
                     </span>
                   </h2>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="px-2 font-mono text-xs font-bold text-[#ff6b00]" dir="ltr">
-                    {String(activeSvc3d + 1).padStart(2, "0")} / {SERVICES_14.length}
+                    {String((activeSvc3d % servicesList.length) + 1).padStart(2, "0")} / {servicesList.length}
                   </span>
                   <button
                     type="button"
@@ -698,16 +698,17 @@ export function HomeClient({
                 </div>
               </div>
 
-              {/* Story-Style 14-Segment Autoplay Indicators */}
+              {/* Story-Style Segmented Autoplay Indicators */}
               <div
                 className="mx-auto mb-5 grid max-w-4xl gap-1.5"
-                style={{ gridTemplateColumns: `repeat(${SERVICES_14.length}, minmax(0, 1fr))` }}
+                style={{ gridTemplateColumns: `repeat(${servicesList.length}, minmax(0, 1fr))` }}
               >
-                {SERVICES_14.map((s, i) => {
-                  const pct = i < activeSvc3d ? 100 : i === activeSvc3d ? storyPct : 0;
+                {servicesList.map((s, i) => {
+                  const safeActive = activeSvc3d % servicesList.length;
+                  const pct = i < safeActive ? 100 : i === safeActive ? storyPct : 0;
                   return (
                     <button
-                      key={s.badge}
+                      key={`${s.badge}-${i}`}
                       type="button"
                       aria-label={isEn ? s.nameEn : s.nameAr}
                       onClick={() => goToService(i)}
@@ -737,9 +738,10 @@ export function HomeClient({
                 }}
                 className="carousel-3d-stage relative mx-auto h-[370px] w-full select-none sm:h-[420px]"
               >
-                {SERVICES_14.map((s, i) => {
-                  const n = SERVICES_14.length;
-                  let diff = i - activeSvc3d;
+                {servicesList.map((s, i) => {
+                  const n = servicesList.length;
+                  const safeActive = activeSvc3d % n;
+                  let diff = i - safeActive;
                   if (diff > n / 2) diff -= n;
                   if (diff < -n / 2) diff += n;
                   const abs = Math.abs(diff);
@@ -759,7 +761,7 @@ export function HomeClient({
 
                   return (
                     <article
-                      key={s.badge}
+                      key={`${s.badge}-${i}`}
                       onMouseMove={(e) => handleTiltMove(e, false)}
                       onClick={() => {
                         if (abs !== 0) {
@@ -846,13 +848,13 @@ export function HomeClient({
 
               {/* Horizontal Quick-Select Ribbon */}
               <div className="mt-5 flex gap-2 overflow-x-auto pb-2">
-                {SERVICES_14.map((s, i) => (
+                {servicesList.map((s, i) => (
                   <button
-                    key={s.badge}
+                    key={`${s.badge}-tab-${i}`}
                     type="button"
                     onClick={() => goToService(i)}
                     className={`shrink-0 rounded-full px-3.5 py-2 text-xs font-bold transition-all ${
-                      i === activeSvc3d
+                      i === activeSvc3d % servicesList.length
                         ? "gradient-btn text-white"
                         : "adaptive-glass opacity-75 hover:opacity-100"
                     }`}
@@ -870,73 +872,46 @@ export function HomeClient({
           <div className="optical-beam" />
           <div className="scene-3d-inner mx-auto max-w-[1280px] px-5 sm:px-8">
             <h2 className="mb-10 text-2xl font-extrabold sm:text-4xl">
-              <span>{isEn ? "Why Clients Choose" : "لماذا يختارنا العملاء"}</span>
+              <span>{isEn ? content.featuresHeading.titleEn : content.featuresHeading.titleAr}</span>
               <span className="text-gradient-brand">
-                {isEn ? " Photo Media?" : " في كل مناسبة كبرى؟"}
+                {isEn ? content.featuresHeading.highlightEn : content.featuresHeading.highlightAr}
               </span>
             </h2>
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-              <div
-                onMouseMove={(e) => handleTiltMove(e, true)}
-                onMouseLeave={handleTiltLeave}
-                className="adaptive-glass neon-sheen rounded-3xl p-6"
-              >
-                <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#ff6b00]/20 to-[#8b35f6]/20">
-                  <svg viewBox="0 0 48 48" className="anim-spin-slow h-10 w-10" aria-hidden="true">
-                    <circle cx="24" cy="24" r="19" fill="none" stroke="#ff6b00" strokeWidth="2.5" strokeDasharray="14 8" />
-                  </svg>
+              {featuresList.map((feat, idx) => (
+                <div
+                  key={idx}
+                  onMouseMove={(e) => handleTiltMove(e, true)}
+                  onMouseLeave={handleTiltLeave}
+                  className="adaptive-glass neon-sheen rounded-3xl p-6"
+                >
+                  {idx % 3 === 0 ? (
+                    <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#ff6b00]/20 to-[#8b35f6]/20">
+                      <svg viewBox="0 0 48 48" className="anim-spin-slow h-10 w-10" aria-hidden="true">
+                        <circle cx="24" cy="24" r="19" fill="none" stroke="#ff6b00" strokeWidth="2.5" strokeDasharray="14 8" />
+                      </svg>
+                    </div>
+                  ) : idx % 3 === 1 ? (
+                    <div className="mb-4 flex h-14 w-fit items-end gap-1.5 rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 py-2.5">
+                      {[0, 0.2, 0.4, 0.6].map((delay) => (
+                        <span
+                          key={delay}
+                          style={{ animationDelay: `${delay}s` }}
+                          className="anim-eq h-7 w-1.5 rounded-full bg-gradient-to-t from-[#ff6b00] to-[#8b35f6]"
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#8b35f6]/20 to-[#ff6b00]/20 font-mono text-sm font-extrabold text-[#ff8533]">
+                      4K
+                    </div>
+                  )}
+                  <h3 className="text-lg font-extrabold">{isEn ? feat.titleEn : feat.titleAr}</h3>
+                  <p className="mt-2 text-xs leading-relaxed text-[var(--muted-fg)] sm:text-sm">
+                    {isEn ? feat.descEn : feat.descAr}
+                  </p>
                 </div>
-                <h3 className="text-lg font-extrabold">
-                  {isEn ? "Smart Per-Client Archiving" : "تنظيم وأرشفة ذكية لكل عميل"}
-                </h3>
-                <p className="mt-2 text-xs leading-relaxed text-[var(--muted-fg)] sm:text-sm">
-                  {isEn
-                    ? "Structured folders with individual access codes, QR cards, and granular shared folder permissions."
-                    : "مجلدات مقسمة تلقائياً مع رموز دخول فردية وبطاقات QR وصلاحيات دقيقة للمجلدات المشتركة."}
-                </p>
-              </div>
-
-              <div
-                onMouseMove={(e) => handleTiltMove(e, true)}
-                onMouseLeave={handleTiltLeave}
-                className="adaptive-glass neon-sheen rounded-3xl p-6"
-              >
-                <div className="mb-4 flex h-14 w-fit items-end gap-1.5 rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 py-2.5">
-                  {[0, 0.2, 0.4, 0.6].map((delay) => (
-                    <span
-                      key={delay}
-                      style={{ animationDelay: `${delay}s` }}
-                      className="anim-eq h-7 w-1.5 rounded-full bg-gradient-to-t from-[#ff6b00] to-[#8b35f6]"
-                    />
-                  ))}
-                </div>
-                <h3 className="text-lg font-extrabold">
-                  {isEn ? "Broadcast Audio & ACEScct Color" : "معايير بث وصوت وتلوين ACEScct"}
-                </h3>
-                <p className="mt-2 text-xs leading-relaxed text-[var(--muted-fg)] sm:text-sm">
-                  {isEn
-                    ? "Studio audio engineering and cinema color grading ensuring consistent luxury quality."
-                    : "هندسة صوت احترافية وتلوين سينمائي متسق يضمن خروج كل فيلم وإعلان بأعلى جودة عرض."}
-                </p>
-              </div>
-
-              <div
-                onMouseMove={(e) => handleTiltMove(e, true)}
-                onMouseLeave={handleTiltLeave}
-                className="adaptive-glass neon-sheen rounded-3xl p-6"
-              >
-                <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#8b35f6]/20 to-[#ff6b00]/20 font-mono text-sm font-extrabold text-[#ff8533]">
-                  4K
-                </div>
-                <h3 className="text-lg font-extrabold">
-                  {isEn ? "Multi-Cam Field Crew" : "فريق ميداني متعدد الكاميرات"}
-                </h3>
-                <p className="mt-2 text-xs leading-relaxed text-[var(--muted-fg)] sm:text-sm">
-                  {isEn
-                    ? "Synchronized multi-angle filming with mobile lighting and 4K aerial coverage."
-                    : "تغطية متزامنة من عدة زوايا مع إضاءة استوديو متنقلة وتصوير جوي 4K لعدم تفويت أي لحظة."}
-                </p>
-              </div>
+              ))}
             </div>
           </div>
         </section>
@@ -949,10 +924,10 @@ export function HomeClient({
               <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
                 <div>
                   <span className="text-xs font-bold text-[#8b35f6]">
-                    {isEn ? "PORTFOLIO SHOWCASE" : "معرض الأعمال"}
+                    {isEn ? content.worksHeading.eyebrowEn : content.worksHeading.eyebrowAr}
                   </span>
                   <h2 className="mt-1 text-2xl font-extrabold sm:text-4xl">
-                    {isEn ? "Selected Recent Productions" : "مختارات من أحدث إنتاجاتنا"}
+                    {isEn ? content.worksHeading.titleEn : content.worksHeading.titleAr}
                   </h2>
                 </div>
                 <a
@@ -965,12 +940,12 @@ export function HomeClient({
                 </a>
               </div>
               <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                {WORKS.map((w) => {
+                {worksList.map((w, idx) => {
                   const title = isEn ? w.titleEn : w.titleAr;
                   const sub = isEn ? w.subEn : w.subAr;
                   return (
                     <article
-                      key={w.img}
+                      key={`${w.img}-${idx}`}
                       onMouseMove={(e) => handleTiltMove(e, true)}
                       onMouseLeave={handleTiltLeave}
                       onClick={() => setLightbox({ img: w.img, title, desc: sub })}
@@ -1007,15 +982,13 @@ export function HomeClient({
                 <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
                   <div className="space-y-4 lg:col-span-7">
                     <span className="inline-flex rounded-full border border-[#8b35f6]/40 bg-[#8b35f6]/15 px-3.5 py-1 text-xs font-bold text-[#a86bff]">
-                      {isEn ? "CLIENT CLOUD PORTAL" : "بوابة العملاء السحابية"}
+                      {isEn ? content.portal.badgeEn : content.portal.badgeAr}
                     </span>
                     <h2 className="text-2xl font-extrabold sm:text-4xl">
-                      {isEn ? "Your Private Archive… Unlocked Only for You." : "أرشيفك الخاص… برمز دخول لك وحدك."}
+                      {isEn ? content.portal.titleEn : content.portal.titleAr}
                     </h2>
                     <p className="text-sm leading-relaxed text-[var(--muted-fg)] sm:text-base">
-                      {isEn
-                        ? "Activate your code on first login with your name & phone, browse 4K photos and videos, select album favorites, and access shared folders managed by Photomedia."
-                        : "فعّل رمزك لأول مرة بالاسم ورقم الهاتف، تصفّح صورك وفيديوهاتك بدقة 4K، اختر صورك المفضلة للألبوم، واحصل على صلاحيات مجلد التفاصيل والتكريم العام بإدارة كاملة من فريق فوتوميديا."}
+                      {isEn ? content.portal.descEn : content.portal.descAr}
                     </p>
                     <div className="flex flex-wrap gap-2">
                       {(isEn
@@ -1046,7 +1019,7 @@ export function HomeClient({
                       className="anim-float adaptive-glass-glow neon-sheen w-72 rounded-2xl p-3"
                     >
                       <img
-                        src="/3d/cloud-vault.jpg"
+                        src={content.portal.imageUrl || "/3d/cloud-vault.jpg"}
                         alt="Cloud Vault 3D"
                         width={400}
                         height={400}
@@ -1093,8 +1066,8 @@ export function HomeClient({
                         onChange={(e) => setCalcService(e.target.value)}
                         className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 text-sm font-semibold"
                       >
-                        {SERVICES_14.map((s) => (
-                          <option key={s.badge} value={s.nameAr}>
+                        {servicesList.map((s, idx) => (
+                          <option key={`${s.badge}-${idx}`} value={s.nameAr}>
                             {isEn ? s.nameEn : s.nameAr}
                           </option>
                         ))}
@@ -1159,16 +1132,7 @@ export function HomeClient({
             <div className="scene-3d-inner mx-auto max-w-[1280px] px-5 sm:px-8">
               <div className="mb-12 overflow-hidden rounded-2xl border border-[var(--border)] py-4">
                 <div className="anim-marquee flex w-max gap-5 px-4 text-xs font-bold">
-                  {[
-                    "جامعة عدن — كلية الحاسب الآلي",
-                    "استوديو فوتوميديا عدن",
-                    "مؤتمرات وفعاليات عدن",
-                    "علامات تجارية وإعلانية",
-                    "جامعة عدن — كلية الحاسب الآلي",
-                    "استوديو فوتوميديا عدن",
-                    "مؤتمرات وفعاليات عدن",
-                    "علامات تجارية وإعلانية",
-                  ].map((p, idx) => (
+                  {[...partnersList, ...partnersList].map((p, idx) => (
                     <span key={idx} className="adaptive-glass rounded-xl px-5 py-2.5">
                       {p}
                     </span>
@@ -1185,7 +1149,7 @@ export function HomeClient({
                   >
                     <div className="relative overflow-hidden rounded-2xl bg-black">
                       <img
-                        src="/portfolio/about-new.jpg"
+                        src={content.about.imageUrl || "/portfolio/about-new.jpg"}
                         alt="Photomedia Team"
                         width={900}
                         height={620}
@@ -1193,7 +1157,7 @@ export function HomeClient({
                         className="aspect-[16/11] w-full object-cover"
                       />
                       <div className="absolute inset-x-4 bottom-4 flex justify-between text-xs font-bold text-white">
-                        <span>{isEn ? "Photomedia Creative Crew" : "فريق فوتوميديا الإبداعي"}</span>
+                        <span>{isEn ? content.about.captionEn : content.about.captionAr}</span>
                         <span className="font-mono text-[#ff8533]" dir="ltr">
                           ACEScct · Broadcast
                         </span>
@@ -1202,16 +1166,14 @@ export function HomeClient({
                   </div>
                 </div>
                 <div className="space-y-4 lg:col-span-6">
-                  <span className="text-xs font-bold text-[#ff6b00]">{isEn ? "ABOUT US" : "من نحن"}</span>
+                  <span className="text-xs font-bold text-[#ff6b00]">
+                    {isEn ? content.about.eyebrowEn : content.about.eyebrowAr}
+                  </span>
                   <h2 className="text-2xl font-extrabold sm:text-4xl">
-                    {isEn
-                      ? "A team dedicated to turning every moment into a timeless visual story"
-                      : "فريق شغوف بتحويل كل لحظة إلى قصة بصرية خالدة"}
+                    {isEn ? content.about.titleEn : content.about.titleAr}
                   </h2>
                   <p className="text-sm leading-relaxed text-[var(--muted-fg)] sm:text-base">
-                    {isEn
-                      ? "We combine cinema direction, modern lighting & audio gear in Aden, and a bespoke cloud archiving platform delivering an unmatched client experience."
-                      : "نجمع بين خبرة الإخراج السينمائي، وأحدث معدات التصوير والإضاءة والصوت في عدن، ومنظومة أرشفة سحابية خاصة تمنح كل عميل وخريج تجربة تسليم احترافية غير مسبوقة."}
+                    {isEn ? content.about.storyEn : content.about.storyAr}
                   </p>
                 </div>
               </div>
@@ -1250,9 +1212,7 @@ export function HomeClient({
                 <img src={logoSrc} alt="PHOTO MEDIA" width={110} height={44} className="h-11 w-auto" />
               </span>
               <p className="mt-3 text-sm text-[var(--muted-fg)]">
-                {isEn
-                  ? "Photo Media — Aden, Yemen. A Frame. A Story."
-                  : "فوتو ميديا — عدن، اليمن. الصورة تحكي القصة."}
+                {isEn ? content.footer.taglineEn : content.footer.taglineAr}
               </p>
             </div>
             <div className="space-y-2 text-sm">
@@ -1293,9 +1253,7 @@ export function HomeClient({
               onClick={() => router.push("/admin")}
               className="cursor-default select-none text-[var(--muted-fg)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff6b00]"
             >
-              {isEn
-                ? "© 2026 Photomedia — Aden, Yemen. All rights reserved."
-                : "© 2026 فوتوميديا — عدن، اليمن. جميع الحقوق محفوظة."}
+              {isEn ? content.footer.copyrightEn : content.footer.copyrightAr}
             </button>
             <div className="flex items-center gap-3">
               <button
@@ -1308,7 +1266,7 @@ export function HomeClient({
                 <span>{lang === "ar" ? "English" : "العربية"}</span>
               </button>
               <span className="font-mono text-[var(--muted-fg)]" dir="ltr">
-                ADEN · YEMEN
+                {isEn ? content.footer.locationEn : content.footer.locationAr}
               </span>
             </div>
           </div>

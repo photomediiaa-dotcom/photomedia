@@ -1,6 +1,7 @@
 import { HomeClient, type ContactItem, type PublishedReview } from "@/components/HomeClient";
 import type { NavSectionItem } from "@/components/Navbar";
 import { DEFAULT_CONTACTS, DEFAULT_SECTIONS, getSiteSettings, queryAll, queryOne } from "@/lib/db";
+import { normalizeSiteContent } from "@/lib/site-content";
 
 export const dynamic = "force-dynamic";
 
@@ -38,12 +39,15 @@ export default async function HomePage() {
      WHERE folder_id IN (SELECT details_folder_id FROM archives WHERE details_folder_id IS NOT NULL)`
   );
 
+  const content = normalizeSiteContent(settings.content_json);
+
   return (
     <HomeClient
       splashEnabled={settings.splash_enabled !== "0"}
       sections={sections}
       contacts={contacts}
       reviews={reviews}
+      content={content}
       studentCount={Number(studentRow?.c ?? 71)}
       detailsCount={Number(detailsRow?.c ?? 156)}
       whatsappClean={(settings.whatsapp || "770697976").replace(/\D/g, "")}

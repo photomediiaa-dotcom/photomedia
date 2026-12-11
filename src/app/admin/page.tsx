@@ -8,6 +8,7 @@ import {
   Copy,
   Download,
   ExternalLink,
+  FileEdit,
   FolderOpen,
   Heart,
   Lock,
@@ -29,6 +30,12 @@ import {
 } from "lucide-react";
 import { Navbar, type NavSectionItem } from "@/components/Navbar";
 import { useLang, type LogoVariant } from "@/components/LanguageProvider";
+import { AdminContentEditor } from "@/components/AdminContentEditor";
+import {
+  DEFAULT_SITE_CONTENT,
+  normalizeSiteContent,
+  type SiteContentConfig,
+} from "@/lib/site-content";
 import {
   buildThemeCss,
   DEFAULT_THEME_CONFIG,
@@ -117,7 +124,8 @@ export default function AdminPage() {
   const [authError, setAuthError] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
 
-  const [tab, setTab] = useState<"cms" | "archives" | "requests" | "reviews" | "theme" | "sessions">("cms");
+  const [tab, setTab] = useState<"cms" | "content" | "archives" | "requests" | "reviews" | "theme" | "sessions">("cms");
+  const [siteContent, setSiteContent] = useState<SiteContentConfig>(DEFAULT_SITE_CONTENT);
   const [toast, setToast] = useState("");
 
   // Data
@@ -203,6 +211,7 @@ export default function AdminPage() {
       if (st.logo_variant === "old" || st.logo_variant === "new") {
         setLogoVariant(st.logo_variant);
       }
+      setSiteContent(normalizeSiteContent(st.content_json));
       try {
         if (st.sections_json) setSections(JSON.parse(st.sections_json));
         if (st.contacts_json) setContacts(JSON.parse(st.contacts_json));
@@ -446,7 +455,8 @@ export default function AdminPage() {
             <aside className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-xs lg:col-span-3">
               <div className="flex flex-col gap-1.5">
                 {[
-                  { id: "cms", label: "الافتتاحية والأقسام", icon: Sliders },
+                  { id: "cms", label: "الافتتاحية والقوائم", icon: Sliders },
+                  { id: "content", label: "تحرير بيانات الموقع", icon: FileEdit },
                   { id: "archives", label: `الأرشيف بالمجلد (${archives.length})`, icon: FolderOpen },
                   { id: "requests", label: `التوثيق والمختارات (${pendingReqCount})`, icon: UserCheck },
                   { id: "reviews", label: `تقييمات العملاء (${reviews.length})`, icon: Star },
@@ -551,6 +561,20 @@ export default function AdminPage() {
                     <span>حفظ ترتيب وظهور الأقسام</span>
                   </button>
                 </div>
+              )}
+
+              {/* TAB 1B: FULL SITE CONTENT CMS EDITOR */}
+              {tab === "content" && (
+                <AdminContentEditor
+                  value={siteContent}
+                  onChange={setSiteContent}
+                  onSave={(next) =>
+                    void saveCmsSettings(
+                      { content_json: next },
+                      "تم حفظ جميع تعديلات نصوص وبطائق الموقع بنجاح."
+                    )
+                  }
+                />
               )}
 
               {/* TAB 2: ARCHIVES BY FOLDER */}

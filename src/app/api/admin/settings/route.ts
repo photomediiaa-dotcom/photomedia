@@ -27,6 +27,7 @@ export async function PUT(request: Request) {
       "primary_color",
       "theme_json",
       "logo_variant",
+      "content_json",
       "splash_enabled",
       "sections_json",
       "contacts_json",
