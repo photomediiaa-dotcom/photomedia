@@ -1,206 +1,4 @@
-﻿{
-    "boys":  {
-                 "value":  [
-                               {
-                                   "id":  "1t8jtqPhKlYWq4ihWFm9C0YN0e5h-81KZ",
-                                   "mimeType":  "application/vnd.google-apps.folder",
-                                   "modifiedTime":  "2026-12-08T21:10:36.206Z",
-                                   "name":  "أحمد عادل معين أحمد"
-                               },
-                               {
-                                   "id":  "1gsl545iDhckg8dpvb3fvpliiiaWL3Vb_",
-                                   "mimeType":  "application/vnd.google-apps.folder",
-                                   "modifiedTime":  "2026-12-08T21:10:36.543Z",
-                                   "name":  "أحمد عبدالمجيد سعيد سالم"
-                               },
-                               {
-                                   "id":  "1Wgu442r4NO7NVYNY-wZHBRcBT8VZQNhu",
-                                   "mimeType":  "application/vnd.google-apps.folder",
-                                   "modifiedTime":  "2026-12-08T21:10:36.570Z",
-                                   "name":  "أحمد وهيب سيف ناجي"
-                               },
-                               {
-                                   "id":  "1N_lyYTVFriX7sZ9moVChWMllxbS6Fwjd",
-                                   "mimeType":  "application/vnd.google-apps.folder",
-                                   "modifiedTime":  "2026-12-08T21:10:36.916Z",
-                                   "name":  "أمجد حاشد أحمد حيدر"
-                               },
-                               {
-                                   "id":  "1tIjA2Ef1z7OgsLL8sdytgxbChJdpzI2Z",
-                                   "mimeType":  "application/vnd.google-apps.folder",
-                                   "modifiedTime":  "2026-12-08T21:10:37.213Z",
-                                   "name":  "أنس جلال عبدالملك علي"
-                               },
-                               {
-                                   "id":  "1JFk2HXmWvH4fwt816QsXJM99qyIR3Sci",
-                                   "mimeType":  "application/vnd.google-apps.folder",
-                                   "modifiedTime":  "2026-12-08T21:10:42.753Z",
-                                   "name":  "تكريم عام ومشترك"
-                               },
-                               {
-                                   "id":  "1LDpVqQ9L1L4FlmSeNLIN1G_RiF6oEMd8",
-                                   "mimeType":  "application/vnd.google-apps.folder",
-                                   "modifiedTime":  "2026-12-08T21:10:37.661Z",
-                                   "name":  "حسام محمد عبدالله البكري"
-                               },
-                               {
-                                   "id":  "1F-_GPeFcukxlP3HiLVQQfl17YySnQNFw",
-                                   "mimeType":  "application/vnd.google-apps.folder",
-                                   "modifiedTime":  "2026-12-08T21:10:37.932Z",
-                                   "name":  "حسن مهدي علي منصور"
-                               },
-                               {
-                                   "id":  "1ODe3JXRRDbm57WtyH_VRmk9OFuZydjsG",
-                                   "mimeType":  "application/vnd.google-apps.folder",
-                                   "modifiedTime":  "2026-12-08T21:10:38.337Z",
-                                   "name":  "حسين محمد مبارك المعيسي"
-                               },
-                               {
-                                   "id":  "1zQGBFywZRn5WSwm7vgnFqOtZHIP5Fuhp",
-                                   "mimeType":  "application/vnd.google-apps.folder",
-                                   "modifiedTime":  "2026-12-08T21:10:38.698Z",
-                                   "name":  "خالد برهان محمود عبدالمجيد"
-                               },
-                               {
-                                   "id":  "1k-Mr9Rq-VCC9T_T4f9ZhyMPHN8lkVAUf",
-                                   "mimeType":  "application/vnd.google-apps.folder",
-                                   "modifiedTime":  "2026-12-08T21:10:38.674Z",
-                                   "name":  "ريان عهد عبدالقادر محمد"
-                               },
-                               {
-                                   "id":  "118CKMcC-PV6UjbsBpXlkdJBIbGEolWb5",
-                                   "mimeType":  "application/vnd.google-apps.folder",
-                                   "modifiedTime":  "2026-12-08T21:10:39.138Z",
-                                   "name":  "عادل حسن أنور"
-                               },
-                               {
-                                   "id":  "1byMwk17XnFJNyXSbUy_TUYEoW1tuJa1O",
-                                   "mimeType":  "application/vnd.google-apps.folder",
-                                   "modifiedTime":  "2026-12-08T21:10:39.857Z",
-                                   "name":  "عبدالرحمن عصام عبدالرحمن سيف"
-                               },
-                               {
-                                   "id":  "13lPIQkwyNOqU29mD0oFTOKDS5WzXJK8z",
-                                   "mimeType":  "application/vnd.google-apps.folder",
-                                   "modifiedTime":  "2026-12-08T21:10:39.606Z",
-                                   "name":  "عبدالله حسن مهدي حسن"
-                               },
-                               {
-                                   "id":  "11CKtq48low4DS1Wv_2Uot57q9rDm7Gp1",
-                                   "mimeType":  "application/vnd.google-apps.folder",
-                                   "modifiedTime":  "2026-12-08T21:10:40.322Z",
-                                   "name":  "عوض صادق عبده أحمد"
-                               },
-                               {
-                                   "id":  "1_XzFdu0xwqSgwmw4R00DUwOJ68v2mGoA",
-                                   "mimeType":  "application/vnd.google-apps.folder",
-                                   "modifiedTime":  "2026-12-08T21:10:40.644Z",
-                                   "name":  "محمد نبيل أحمد العمودي"
-                               },
-                               {
-                                   "id":  "1fKD4MmoNweUo77KRGYwELbXxK9kki9UK",
-                                   "mimeType":  "application/vnd.google-apps.folder",
-                                   "modifiedTime":  "2026-12-08T21:10:40.711Z",
-                                   "name":  "محمد ياسر فضل الدلالي"
-                               },
-                               {
-                                   "id":  "1U_HkGZ7533mFlF-evUuCTS0X46dLQcrp",
-                                   "mimeType":  "application/vnd.google-apps.folder",
-                                   "modifiedTime":  "2026-12-08T21:10:40.835Z",
-                                   "name":  "مصطفى صلاح مصطفى شاهر"
-                               },
-                               {
-                                   "id":  "1PvhSfanHLardd0jbCUDjTQQilW1QNb13",
-                                   "mimeType":  "application/vnd.google-apps.folder",
-                                   "modifiedTime":  "2026-12-08T21:10:41.657Z",
-                                   "name":  "مصطفى منير أحمد محمد"
-                               },
-                               {
-                                   "id":  "1-jpNwx0Mqk7wv8B3jQDEhR2dENWrUWkc",
-                                   "mimeType":  "application/vnd.google-apps.folder",
-                                   "modifiedTime":  "2026-12-08T21:10:41.625Z",
-                                   "name":  "نور الدين محسن علي زيد"
-                               }
-                           ],
-                 "Count":  20
-             },
-    "details":  {
-                    "value":  [
-                                  {
-                                      "id":  "1VC3yqYx1zs7FMO9L3yEGIRfsJL9zBPb_",
-                                      "mimeType":  "application/vnd.google-apps.folder",
-                                      "modifiedTime":  "2026-12-08T22:45:15.257Z",
-                                      "name":  "01 - دخول الخريجين الافتتاحي"
-                                  },
-                                  {
-                                      "id":  "1Byetposa_REkbyf7KnPJb2rmnOJUBXYV",
-                                      "mimeType":  "application/vnd.google-apps.folder",
-                                      "modifiedTime":  "2026-12-08T22:45:15.254Z",
-                                      "name":  "02 - الصورة الجماعية"
-                                  },
-                                  {
-                                      "id":  "1K8wSE70ZUxb04vOqanW7QUx_vrZJS43I",
-                                      "mimeType":  "application/vnd.google-apps.folder",
-                                      "modifiedTime":  "2026-12-08T22:45:15.246Z",
-                                      "name":  "03 - المقدم هشام عيسى"
-                                  },
-                                  {
-                                      "id":  "10efjXv158cBVXN_-j1xS2Jm9FXe35kB6",
-                                      "mimeType":  "application/vnd.google-apps.folder",
-                                      "modifiedTime":  "2026-12-08T22:45:15.233Z",
-                                      "name":  "04 - كلمات الحفل والقرآن الكريم"
-                                  },
-                                  {
-                                      "id":  "1NFF_k29iyoUogEy2tZfNqYHSEdBpT28J",
-                                      "mimeType":  "application/vnd.google-apps.folder",
-                                      "modifiedTime":  "2026-12-08T22:45:15.253Z",
-                                      "name":  "05 - الفقرة الغنائية - الفنان ماجد باشماخ"
-                                  },
-                                  {
-                                      "id":  "1RmV7P3V_pfcXMU2ksEkPircifYKH28kv",
-                                      "mimeType":  "application/vnd.google-apps.folder",
-                                      "modifiedTime":  "2026-12-08T22:45:15.275Z",
-                                      "name":  "06 - العازف بسام كامبليت"
-                                  },
-                                  {
-                                      "id":  "1gLcobmiYf3ibBRmzPnUjQyB_gcr9PGIx",
-                                      "mimeType":  "application/vnd.google-apps.folder",
-                                      "modifiedTime":  "2026-12-08T22:45:16.823Z",
-                                      "name":  "07 - الفقرة الغنائية - الفنان نصر عيسى"
-                                  },
-                                  {
-                                      "id":  "1fPwRGwmbVX3JUaAp_qjC6UQUNg-6HDl6",
-                                      "mimeType":  "application/vnd.google-apps.folder",
-                                      "modifiedTime":  "2026-12-08T22:45:16.863Z",
-                                      "name":  "08 - الرقص الشعبي - فرقة أشبال عدن"
-                                  },
-                                  {
-                                      "id":  "1eCBo2gbfHqdhcKNx-TSrxYVOTSVYHt0D",
-                                      "mimeType":  "application/vnd.google-apps.folder",
-                                      "modifiedTime":  "2026-12-08T22:45:16.881Z",
-                                      "name":  "09 - فريق التصوير والتنظيم"
-                                  },
-                                  {
-                                      "id":  "1-sNegCas5jaNAVCKkvvOPodSfEToiEsK",
-                                      "mimeType":  "application/vnd.google-apps.folder",
-                                      "modifiedTime":  "2026-12-08T22:45:16.918Z",
-                                      "name":  "10 - الحضور والضيوف والأهالي"
-                                  },
-                                  {
-                                      "id":  "1EK91mLuwYvwMw6H0xPM-tmZDt033U7Ap",
-                                      "mimeType":  "application/vnd.google-apps.folder",
-                                      "modifiedTime":  "2026-12-08T22:45:16.948Z",
-                                      "name":  "11 - صور عفوية واحتفال الخريجين"
-                                  },
-                                  {
-                                      "id":  "1tPLtCxuHy6RDfHpaB13EnoIKfQXkuBrd",
-                                      "mimeType":  "application/vnd.google-apps.folder",
-                                      "modifiedTime":  "2026-12-08T22:45:16.979Z",
-                                      "name":  "12 - رمي القبعات الختامي"
-                                  }
-                              ],
-                    "Count":  12
-                },
+{
     "archive":  {
                     "slug":  "community-college-marketing-media",
                     "eventDate":  "2026-12-08",
@@ -212,129 +10,322 @@
                     "title":  "تسويق ووسائط كلية المجتمع - منظم",
                     "driveFolderId":  "19SgdjjvNq_QsjSPYezT6flrMFogwNxHq"
                 },
-    "girls":  {
-                  "value":  [
-                                {
-                                    "id":  "1H4D_F8XGQlG3kGZKpQATatOjsJKVJ4DR",
-                                    "mimeType":  "application/vnd.google-apps.folder",
-                                    "modifiedTime":  "2026-12-08T21:10:21.706Z",
-                                    "name":  "آلاء بسام عبدالله أحمد"
-                                },
-                                {
-                                    "id":  "16Mgfld19-JR74tPAdrwv796dOgGUGn1M",
-                                    "mimeType":  "application/vnd.google-apps.folder",
-                                    "modifiedTime":  "2026-12-08T21:10:21.387Z",
-                                    "name":  "أديان وجدان ناصر عبدالكبير"
-                                },
-                                {
-                                    "id":  "17Z047hO25jeExoFQKMKDl8fPKva3-GUG",
-                                    "mimeType":  "application/vnd.google-apps.folder",
-                                    "modifiedTime":  "2026-12-08T21:10:21.406Z",
-                                    "name":  "أشجان علي يوسف عيسى"
-                                },
-                                {
-                                    "id":  "1qlorV3hMas83KpOaJy5yZJLDcq0NhoHt",
-                                    "mimeType":  "application/vnd.google-apps.folder",
-                                    "modifiedTime":  "2026-12-08T21:10:21.270Z",
-                                    "name":  "أعياد نجيب عبدالملك عمر"
-                                },
-                                {
-                                    "id":  "11AsowHBl_8WrlykhEufbrmg_hEiK96dN",
-                                    "mimeType":  "application/vnd.google-apps.folder",
-                                    "modifiedTime":  "2026-12-08T21:10:21.630Z",
-                                    "name":  "أفنان أرشد عبدالقادر عبدالحكيم"
-                                },
-                                {
-                                    "id":  "1MmueIGbnvulnpb24FoOQ4T4ozdiEl9Dh",
-                                    "mimeType":  "application/vnd.google-apps.folder",
-                                    "modifiedTime":  "2026-12-08T21:10:21.671Z",
-                                    "name":  "أفنان خالد أحمد قائد"
-                                },
-                                {
-                                    "id":  "1JMCIXqCeMUQUOLeFiJUnZYspa6O6dYKN",
-                                    "mimeType":  "application/vnd.google-apps.folder",
-                                    "modifiedTime":  "2026-12-08T21:10:23.473Z",
-                                    "name":  "أفنان محمد عبده أحمد"
-                                },
-                                {
-                                    "id":  "1mZnHgnNPsRBuz95Gp0xz92Ri61djdIYZ",
-                                    "mimeType":  "application/vnd.google-apps.folder",
-                                    "modifiedTime":  "2026-12-08T21:10:23.446Z",
-                                    "name":  "أمة الرحمن ناصر أحمد محمد"
-                                },
-                                {
-                                    "id":  "1q4SH7cotW-rOQ9jKMptluoULPyEYzr7g",
-                                    "mimeType":  "application/vnd.google-apps.folder",
-                                    "modifiedTime":  "2026-12-08T21:10:23.769Z",
-                                    "name":  "أمل محمد سعيد محمد"
-                                },
-                                {
-                                    "id":  "1B0gc7lgUQnLopbdCohTi3s2s9V_MEbvm",
-                                    "mimeType":  "application/vnd.google-apps.folder",
-                                    "modifiedTime":  "2026-12-08T21:10:23.736Z",
-                                    "name":  "إكرام جمال علي محسن"
-                                },
-                                {
-                                    "id":  "1K0CroFoWSbnicW0kPZ1zOWRkG0PgUJ5h",
-                                    "mimeType":  "application/vnd.google-apps.folder",
-                                    "modifiedTime":  "2026-12-08T21:10:23.934Z",
-                                    "name":  "بسملة عبدالله الخضر سعيد"
-                                },
-                                {
-                                    "id":  "1czKI1RPhHxcAW-k3t2U-EBIFsmtnpa0y",
-                                    "mimeType":  "application/vnd.google-apps.folder",
-                                    "modifiedTime":  "2026-12-08T21:10:35.347Z",
-                                    "name":  "تكريم عام ومشترك"
-                                },
-                                {
-                                    "id":  "183B3naSnLkG3ZOPwHF_KdixeAdTlKS5P",
-                                    "mimeType":  "application/vnd.google-apps.folder",
-                                    "modifiedTime":  "2026-12-08T21:10:24.001Z",
-                                    "name":  "تهاني صلاح ناصر ناجي"
-                                },
-                                {
-                                    "id":  "16LmYSv502Q4x7PvNoWOi--kroH2kmqu3",
-                                    "mimeType":  "application/vnd.google-apps.folder",
-                                    "modifiedTime":  "2026-12-08T21:10:25.567Z",
-                                    "name":  "جيهان سامي عبدالملك علي"
-                                },
-                                {
-                                    "id":  "1tejw8dfBwvgAAYrGB9xeEJ0Qay_8P0QK",
-                                    "mimeType":  "application/vnd.google-apps.folder",
-                                    "modifiedTime":  "2026-12-08T21:10:25.670Z",
-                                    "name":  "حنين جمال ناصر قاسم"
-                                },
-                                {
-                                    "id":  "1VWeX7xnuJpsHP8-Q6kGMUtlM80ylVk2m",
-                                    "mimeType":  "application/vnd.google-apps.folder",
-                                    "modifiedTime":  "2026-12-08T21:10:25.991Z",
-                                    "name":  "حنين عبدالله علي عبدالله"
-                                },
-                                {
-                                    "id":  "1qhEH4uAqg4PNztep4Kxv9J_9AYa9PZSd",
-                                    "mimeType":  "application/vnd.google-apps.folder",
-                                    "modifiedTime":  "2026-12-08T21:10:26.110Z",
-                                    "name":  "دعاء أحمد خميس شايب"
-                                },
-                                {
-                                    "id":  "11RuHYWZhaBEnXK34yVWOrZYzDfaZWuR8",
-                                    "mimeType":  "application/vnd.google-apps.folder",
-                                    "modifiedTime":  "2026-12-08T21:10:26.168Z",
-                                    "name":  "رجاء طلال محمد نعمان"
-                                },
-                                {
-                                    "id":  "1OwrRCD4zh3VTloHCQAFZGwLtp2dZga0x",
-                                    "mimeType":  "application/vnd.google-apps.folder",
-                                    "modifiedTime":  "2026-12-08T21:10:26.150Z",
-                                    "name":  "رجاء عطاء عبده عثمان"
-                                },
-                                {
-                                    "id":  "1xQC2w48UYVHwwOWFjrMwN7UGAEyRgPOn",
-                                    "mimeType":  "application/vnd.google-apps.folder",
-                                    "modifiedTime":  "2026-12-08T21:10:27.500Z",
-                                    "name":  "رنا عبدربه محمد عبدربه"
-                                }
-                            ],
-                  "Count":  20
-              }
+    "boys":  [
+                 {
+                     "id":  "1t8jtqPhKlYWq4ihWFm9C0YN0e5h-81KZ",
+                     "mimeType":  "application/vnd.google-apps.folder",
+                     "modifiedTime":  "2026-12-08T21:10:36.206Z",
+                     "name":  "أحمد عادل معين أحمد"
+                 },
+                 {
+                     "id":  "1gsl545iDhckg8dpvb3fvpliiiaWL3Vb_",
+                     "mimeType":  "application/vnd.google-apps.folder",
+                     "modifiedTime":  "2026-12-08T21:10:36.543Z",
+                     "name":  "أحمد عبدالمجيد سعيد سالم"
+                 },
+                 {
+                     "id":  "1Wgu442r4NO7NVYNY-wZHBRcBT8VZQNhu",
+                     "mimeType":  "application/vnd.google-apps.folder",
+                     "modifiedTime":  "2026-12-08T21:10:36.570Z",
+                     "name":  "أحمد وهيب سيف ناجي"
+                 },
+                 {
+                     "id":  "1N_lyYTVFriX7sZ9moVChWMllxbS6Fwjd",
+                     "mimeType":  "application/vnd.google-apps.folder",
+                     "modifiedTime":  "2026-12-08T21:10:36.916Z",
+                     "name":  "أمجد حاشد أحمد حيدر"
+                 },
+                 {
+                     "id":  "1tIjA2Ef1z7OgsLL8sdytgxbChJdpzI2Z",
+                     "mimeType":  "application/vnd.google-apps.folder",
+                     "modifiedTime":  "2026-12-08T21:10:37.213Z",
+                     "name":  "أنس جلال عبدالملك علي"
+                 },
+                 {
+                     "id":  "1JFk2HXmWvH4fwt816QsXJM99qyIR3Sci",
+                     "mimeType":  "application/vnd.google-apps.folder",
+                     "modifiedTime":  "2026-12-08T21:10:42.753Z",
+                     "name":  "تكريم عام ومشترك"
+                 },
+                 {
+                     "id":  "1LDpVqQ9L1L4FlmSeNLIN1G_RiF6oEMd8",
+                     "mimeType":  "application/vnd.google-apps.folder",
+                     "modifiedTime":  "2026-12-08T21:10:37.661Z",
+                     "name":  "حسام محمد عبدالله البكري"
+                 },
+                 {
+                     "id":  "1F-_GPeFcukxlP3HiLVQQfl17YySnQNFw",
+                     "mimeType":  "application/vnd.google-apps.folder",
+                     "modifiedTime":  "2026-12-08T21:10:37.932Z",
+                     "name":  "حسن مهدي علي منصور"
+                 },
+                 {
+                     "id":  "1ODe3JXRRDbm57WtyH_VRmk9OFuZydjsG",
+                     "mimeType":  "application/vnd.google-apps.folder",
+                     "modifiedTime":  "2026-12-08T21:10:38.337Z",
+                     "name":  "حسين محمد مبارك المعيسي"
+                 },
+                 {
+                     "id":  "1zQGBFywZRn5WSwm7vgnFqOtZHIP5Fuhp",
+                     "mimeType":  "application/vnd.google-apps.folder",
+                     "modifiedTime":  "2026-12-08T21:10:38.698Z",
+                     "name":  "خالد برهان محمود عبدالمجيد"
+                 },
+                 {
+                     "id":  "1k-Mr9Rq-VCC9T_T4f9ZhyMPHN8lkVAUf",
+                     "mimeType":  "application/vnd.google-apps.folder",
+                     "modifiedTime":  "2026-12-08T21:10:38.674Z",
+                     "name":  "ريان عهد عبدالقادر محمد"
+                 },
+                 {
+                     "id":  "118CKMcC-PV6UjbsBpXlkdJBIbGEolWb5",
+                     "mimeType":  "application/vnd.google-apps.folder",
+                     "modifiedTime":  "2026-12-08T21:10:39.138Z",
+                     "name":  "عادل حسن أنور"
+                 },
+                 {
+                     "id":  "1byMwk17XnFJNyXSbUy_TUYEoW1tuJa1O",
+                     "mimeType":  "application/vnd.google-apps.folder",
+                     "modifiedTime":  "2026-12-08T21:10:39.857Z",
+                     "name":  "عبدالرحمن عصام عبدالرحمن سيف"
+                 },
+                 {
+                     "id":  "13lPIQkwyNOqU29mD0oFTOKDS5WzXJK8z",
+                     "mimeType":  "application/vnd.google-apps.folder",
+                     "modifiedTime":  "2026-12-08T21:10:39.606Z",
+                     "name":  "عبدالله حسن مهدي حسن"
+                 },
+                 {
+                     "id":  "11CKtq48low4DS1Wv_2Uot57q9rDm7Gp1",
+                     "mimeType":  "application/vnd.google-apps.folder",
+                     "modifiedTime":  "2026-12-08T21:10:40.322Z",
+                     "name":  "عوض صادق عبده أحمد"
+                 },
+                 {
+                     "id":  "1_XzFdu0xwqSgwmw4R00DUwOJ68v2mGoA",
+                     "mimeType":  "application/vnd.google-apps.folder",
+                     "modifiedTime":  "2026-12-08T21:10:40.644Z",
+                     "name":  "محمد نبيل أحمد العمودي"
+                 },
+                 {
+                     "id":  "1fKD4MmoNweUo77KRGYwELbXxK9kki9UK",
+                     "mimeType":  "application/vnd.google-apps.folder",
+                     "modifiedTime":  "2026-12-08T21:10:40.711Z",
+                     "name":  "محمد ياسر فضل الدلالي"
+                 },
+                 {
+                     "id":  "1U_HkGZ7533mFlF-evUuCTS0X46dLQcrp",
+                     "mimeType":  "application/vnd.google-apps.folder",
+                     "modifiedTime":  "2026-12-08T21:10:40.835Z",
+                     "name":  "مصطفى صلاح مصطفى شاهر"
+                 },
+                 {
+                     "id":  "1PvhSfanHLardd0jbCUDjTQQilW1QNb13",
+                     "mimeType":  "application/vnd.google-apps.folder",
+                     "modifiedTime":  "2026-12-08T21:10:41.657Z",
+                     "name":  "مصطفى منير أحمد محمد"
+                 },
+                 {
+                     "id":  "1-jpNwx0Mqk7wv8B3jQDEhR2dENWrUWkc",
+                     "mimeType":  "application/vnd.google-apps.folder",
+                     "modifiedTime":  "2026-12-08T21:10:41.625Z",
+                     "name":  "نور الدين محسن علي زيد"
+                 }
+             ],
+    "girls":  [
+                  {
+                      "id":  "1H4D_F8XGQlG3kGZKpQATatOjsJKVJ4DR",
+                      "mimeType":  "application/vnd.google-apps.folder",
+                      "modifiedTime":  "2026-12-08T21:10:21.706Z",
+                      "name":  "آلاء بسام عبدالله أحمد"
+                  },
+                  {
+                      "id":  "16Mgfld19-JR74tPAdrwv796dOgGUGn1M",
+                      "mimeType":  "application/vnd.google-apps.folder",
+                      "modifiedTime":  "2026-12-08T21:10:21.387Z",
+                      "name":  "أديان وجدان ناصر عبدالكبير"
+                  },
+                  {
+                      "id":  "17Z047hO25jeExoFQKMKDl8fPKva3-GUG",
+                      "mimeType":  "application/vnd.google-apps.folder",
+                      "modifiedTime":  "2026-12-08T21:10:21.406Z",
+                      "name":  "أشجان علي يوسف عيسى"
+                  },
+                  {
+                      "id":  "1qlorV3hMas83KpOaJy5yZJLDcq0NhoHt",
+                      "mimeType":  "application/vnd.google-apps.folder",
+                      "modifiedTime":  "2026-12-08T21:10:21.270Z",
+                      "name":  "أعياد نجيب عبدالملك عمر"
+                  },
+                  {
+                      "id":  "11AsowHBl_8WrlykhEufbrmg_hEiK96dN",
+                      "mimeType":  "application/vnd.google-apps.folder",
+                      "modifiedTime":  "2026-12-08T21:10:21.630Z",
+                      "name":  "أفنان أرشد عبدالقادر عبدالحكيم"
+                  },
+                  {
+                      "id":  "1MmueIGbnvulnpb24FoOQ4T4ozdiEl9Dh",
+                      "mimeType":  "application/vnd.google-apps.folder",
+                      "modifiedTime":  "2026-12-08T21:10:21.671Z",
+                      "name":  "أفنان خالد أحمد قائد"
+                  },
+                  {
+                      "id":  "1JMCIXqCeMUQUOLeFiJUnZYspa6O6dYKN",
+                      "mimeType":  "application/vnd.google-apps.folder",
+                      "modifiedTime":  "2026-12-08T21:10:23.473Z",
+                      "name":  "أفنان محمد عبده أحمد"
+                  },
+                  {
+                      "id":  "1mZnHgnNPsRBuz95Gp0xz92Ri61djdIYZ",
+                      "mimeType":  "application/vnd.google-apps.folder",
+                      "modifiedTime":  "2026-12-08T21:10:23.446Z",
+                      "name":  "أمة الرحمن ناصر أحمد محمد"
+                  },
+                  {
+                      "id":  "1q4SH7cotW-rOQ9jKMptluoULPyEYzr7g",
+                      "mimeType":  "application/vnd.google-apps.folder",
+                      "modifiedTime":  "2026-12-08T21:10:23.769Z",
+                      "name":  "أمل محمد سعيد محمد"
+                  },
+                  {
+                      "id":  "1B0gc7lgUQnLopbdCohTi3s2s9V_MEbvm",
+                      "mimeType":  "application/vnd.google-apps.folder",
+                      "modifiedTime":  "2026-12-08T21:10:23.736Z",
+                      "name":  "إكرام جمال علي محسن"
+                  },
+                  {
+                      "id":  "1K0CroFoWSbnicW0kPZ1zOWRkG0PgUJ5h",
+                      "mimeType":  "application/vnd.google-apps.folder",
+                      "modifiedTime":  "2026-12-08T21:10:23.934Z",
+                      "name":  "بسملة عبدالله الخضر سعيد"
+                  },
+                  {
+                      "id":  "1czKI1RPhHxcAW-k3t2U-EBIFsmtnpa0y",
+                      "mimeType":  "application/vnd.google-apps.folder",
+                      "modifiedTime":  "2026-12-08T21:10:35.347Z",
+                      "name":  "تكريم عام ومشترك"
+                  },
+                  {
+                      "id":  "183B3naSnLkG3ZOPwHF_KdixeAdTlKS5P",
+                      "mimeType":  "application/vnd.google-apps.folder",
+                      "modifiedTime":  "2026-12-08T21:10:24.001Z",
+                      "name":  "تهاني صلاح ناصر ناجي"
+                  },
+                  {
+                      "id":  "16LmYSv502Q4x7PvNoWOi--kroH2kmqu3",
+                      "mimeType":  "application/vnd.google-apps.folder",
+                      "modifiedTime":  "2026-12-08T21:10:25.567Z",
+                      "name":  "جيهان سامي عبدالملك علي"
+                  },
+                  {
+                      "id":  "1tejw8dfBwvgAAYrGB9xeEJ0Qay_8P0QK",
+                      "mimeType":  "application/vnd.google-apps.folder",
+                      "modifiedTime":  "2026-12-08T21:10:25.670Z",
+                      "name":  "حنين جمال ناصر قاسم"
+                  },
+                  {
+                      "id":  "1VWeX7xnuJpsHP8-Q6kGMUtlM80ylVk2m",
+                      "mimeType":  "application/vnd.google-apps.folder",
+                      "modifiedTime":  "2026-12-08T21:10:25.991Z",
+                      "name":  "حنين عبدالله علي عبدالله"
+                  },
+                  {
+                      "id":  "1qhEH4uAqg4PNztep4Kxv9J_9AYa9PZSd",
+                      "mimeType":  "application/vnd.google-apps.folder",
+                      "modifiedTime":  "2026-12-08T21:10:26.110Z",
+                      "name":  "دعاء أحمد خميس شايب"
+                  },
+                  {
+                      "id":  "11RuHYWZhaBEnXK34yVWOrZYzDfaZWuR8",
+                      "mimeType":  "application/vnd.google-apps.folder",
+                      "modifiedTime":  "2026-12-08T21:10:26.168Z",
+                      "name":  "رجاء طلال محمد نعمان"
+                  },
+                  {
+                      "id":  "1OwrRCD4zh3VTloHCQAFZGwLtp2dZga0x",
+                      "mimeType":  "application/vnd.google-apps.folder",
+                      "modifiedTime":  "2026-12-08T21:10:26.150Z",
+                      "name":  "رجاء عطاء عبده عثمان"
+                  },
+                  {
+                      "id":  "1xQC2w48UYVHwwOWFjrMwN7UGAEyRgPOn",
+                      "mimeType":  "application/vnd.google-apps.folder",
+                      "modifiedTime":  "2026-12-08T21:10:27.500Z",
+                      "name":  "رنا عبدربه محمد عبدربه"
+                  }
+              ],
+    "details":  [
+                    {
+                        "id":  "1VC3yqYx1zs7FMO9L3yEGIRfsJL9zBPb_",
+                        "mimeType":  "application/vnd.google-apps.folder",
+                        "modifiedTime":  "2026-12-08T22:45:15.257Z",
+                        "name":  "01 - دخول الخريجين الافتتاحي"
+                    },
+                    {
+                        "id":  "1Byetposa_REkbyf7KnPJb2rmnOJUBXYV",
+                        "mimeType":  "application/vnd.google-apps.folder",
+                        "modifiedTime":  "2026-12-08T22:45:15.254Z",
+                        "name":  "02 - الصورة الجماعية"
+                    },
+                    {
+                        "id":  "1K8wSE70ZUxb04vOqanW7QUx_vrZJS43I",
+                        "mimeType":  "application/vnd.google-apps.folder",
+                        "modifiedTime":  "2026-12-08T22:45:15.246Z",
+                        "name":  "03 - المقدم هشام عيسى"
+                    },
+                    {
+                        "id":  "10efjXv158cBVXN_-j1xS2Jm9FXe35kB6",
+                        "mimeType":  "application/vnd.google-apps.folder",
+                        "modifiedTime":  "2026-12-08T22:45:15.233Z",
+                        "name":  "04 - كلمات الحفل والقرآن الكريم"
+                    },
+                    {
+                        "id":  "1NFF_k29iyoUogEy2tZfNqYHSEdBpT28J",
+                        "mimeType":  "application/vnd.google-apps.folder",
+                        "modifiedTime":  "2026-12-08T22:45:15.253Z",
+                        "name":  "05 - الفقرة الغنائية - الفنان ماجد باشماخ"
+                    },
+                    {
+                        "id":  "1RmV7P3V_pfcXMU2ksEkPircifYKH28kv",
+                        "mimeType":  "application/vnd.google-apps.folder",
+                        "modifiedTime":  "2026-12-08T22:45:15.275Z",
+                        "name":  "06 - العازف بسام كامبليت"
+                    },
+                    {
+                        "id":  "1gLcobmiYf3ibBRmzPnUjQyB_gcr9PGIx",
+                        "mimeType":  "application/vnd.google-apps.folder",
+                        "modifiedTime":  "2026-12-08T22:45:16.823Z",
+                        "name":  "07 - الفقرة الغنائية - الفنان نصر عيسى"
+                    },
+                    {
+                        "id":  "1fPwRGwmbVX3JUaAp_qjC6UQUNg-6HDl6",
+                        "mimeType":  "application/vnd.google-apps.folder",
+                        "modifiedTime":  "2026-12-08T22:45:16.863Z",
+                        "name":  "08 - الرقص الشعبي - فرقة أشبال عدن"
+                    },
+                    {
+                        "id":  "1eCBo2gbfHqdhcKNx-TSrxYVOTSVYHt0D",
+                        "mimeType":  "application/vnd.google-apps.folder",
+                        "modifiedTime":  "2026-12-08T22:45:16.881Z",
+                        "name":  "09 - فريق التصوير والتنظيم"
+                    },
+                    {
+                        "id":  "1-sNegCas5jaNAVCKkvvOPodSfEToiEsK",
+                        "mimeType":  "application/vnd.google-apps.folder",
+                        "modifiedTime":  "2026-12-08T22:45:16.918Z",
+                        "name":  "10 - الحضور والضيوف والأهالي"
+                    },
+                    {
+                        "id":  "1EK91mLuwYvwMw6H0xPM-tmZDt033U7Ap",
+                        "mimeType":  "application/vnd.google-apps.folder",
+                        "modifiedTime":  "2026-12-08T22:45:16.948Z",
+                        "name":  "11 - صور عفوية واحتفال الخريجين"
+                    },
+                    {
+                        "id":  "1tPLtCxuHy6RDfHpaB13EnoIKfQXkuBrd",
+                        "mimeType":  "application/vnd.google-apps.folder",
+                        "modifiedTime":  "2026-12-08T22:45:16.979Z",
+                        "name":  "12 - رمي القبعات الختامي"
+                    }
+                ]
 }
