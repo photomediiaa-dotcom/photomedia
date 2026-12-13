@@ -1,6 +1,6 @@
 import { HomeClient, type ContactItem, type PublishedReview } from "@/components/HomeClient";
 import type { NavSectionItem } from "@/components/Navbar";
-import { DEFAULT_CONTACTS, DEFAULT_SECTIONS, getSiteSettings, queryAll, queryOne } from "@/lib/db";
+import { DEFAULT_CONTACTS, getSiteSettings, normalizeSections, queryAll, queryOne } from "@/lib/db";
 import { normalizeSiteContent } from "@/lib/site-content";
 
 export const dynamic = "force-dynamic";
@@ -8,12 +8,7 @@ export const dynamic = "force-dynamic";
 export default async function HomePage() {
   const settings = await getSiteSettings();
 
-  let sections: NavSectionItem[] = DEFAULT_SECTIONS;
-  try {
-    if (settings.sections_json) sections = JSON.parse(settings.sections_json);
-  } catch {
-    sections = DEFAULT_SECTIONS;
-  }
+  const sections: NavSectionItem[] = normalizeSections(settings.sections_json);
 
   let contacts: ContactItem[] = DEFAULT_CONTACTS;
   try {

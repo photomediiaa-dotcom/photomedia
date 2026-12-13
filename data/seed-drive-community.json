@@ -327,5 +327,433 @@
                         "modifiedTime":  "2026-12-08T22:45:16.979Z",
                         "name":  "12 - رمي القبعات الختامي"
                     }
-                ]
+                ],
+    "detailSubfolders":  [
+                             {
+                                 "id":  "1VC3yqYx1zs7FMO9L3yEGIRfsJL9zBPb_",
+                                 "name":  "01 - دخول الخريجين الافتتاحي",
+                                 "files":  [
+
+                                           ]
+                             },
+                             {
+                                 "id":  "1Byetposa_REkbyf7KnPJb2rmnOJUBXYV",
+                                 "name":  "02 - الصورة الجماعية",
+                                 "files":  [
+
+                                           ]
+                             },
+                             {
+                                 "id":  "1K8wSE70ZUxb04vOqanW7QUx_vrZJS43I",
+                                 "name":  "03 - المقدم هشام عيسى",
+                                 "files":  [
+
+                                           ]
+                             },
+                             {
+                                 "id":  "10efjXv158cBVXN_-j1xS2Jm9FXe35kB6",
+                                 "name":  "04 - كلمات الحفل والقرآن الكريم",
+                                 "files":  [
+                                               {
+                                                   "id":  "16Ilau4lZ0p2UqKtRh7sQv9ABvdzn9C0j",
+                                                   "mimeType":  "image/jpeg",
+                                                   "modifiedTime":  "2026-12-08T22:45:37.818Z",
+                                                   "name":  "DSC05974.jpg",
+                                                   "size":  "7640188"
+                                               },
+                                               {
+                                                   "id":  "1Jl-pDviLfPr7eiONOegSODnvjazmkhaG",
+                                                   "mimeType":  "image/jpeg",
+                                                   "modifiedTime":  "2026-12-08T22:45:37.895Z",
+                                                   "name":  "DSC05989.jpg",
+                                                   "size":  "7524012"
+                                               },
+                                               {
+                                                   "id":  "1iGrWpcA42PqpQNowXTDNzr9LUPc8xC9u",
+                                                   "mimeType":  "image/jpeg",
+                                                   "modifiedTime":  "2026-12-08T22:45:37.929Z",
+                                                   "name":  "DSC05996.jpg",
+                                                   "size":  "7579142"
+                                               }
+                                           ]
+                             },
+                             {
+                                 "id":  "1NFF_k29iyoUogEy2tZfNqYHSEdBpT28J",
+                                 "name":  "05 - الفقرة الغنائية - الفنان ماجد باشماخ",
+                                 "files":  [
+                                               {
+                                                   "id":  "1-nxPm0zZ9JA3w8Vh3KjHA-IsqPST8DQi",
+                                                   "mimeType":  "image/jpeg",
+                                                   "modifiedTime":  "2026-12-08T22:45:38.027Z",
+                                                   "name":  "DSC06065.jpg",
+                                                   "size":  "8536235"
+                                               },
+                                               {
+                                                   "id":  "1W5NcvdgNzgEIRywbVQdeWU5IzfTQk-nB",
+                                                   "mimeType":  "image/jpeg",
+                                                   "modifiedTime":  "2026-12-08T22:45:40.020Z",
+                                                   "name":  "DSC06128.jpg",
+                                                   "size":  "9619355"
+                                               },
+                                               {
+                                                   "id":  "1-v9n24QyDj-wDKGCIh7-_TCqefXnn2QP",
+                                                   "mimeType":  "image/jpeg",
+                                                   "modifiedTime":  "2026-12-08T22:45:40.162Z",
+                                                   "name":  "DSC06129.jpg",
+                                                   "size":  "9493869"
+                                               },
+                                               {
+                                                   "id":  "1fzVlXkPLuj_qN2QX7Lpt3zoQ8KHYHWN1",
+                                                   "mimeType":  "image/jpeg",
+                                                   "modifiedTime":  "2026-12-08T22:45:40.156Z",
+                                                   "name":  "DSC06133.jpg",
+                                                   "size":  "9879519"
+                                               },
+                                               {
+                                                   "id":  "1Cgxl6V9IRPqbg23ye73s0lFzr6KHzJVO",
+                                                   "mimeType":  "image/jpeg",
+                                                   "modifiedTime":  "2026-12-08T22:45:40.544Z",
+                                                   "name":  "DSC06136.jpg",
+                                                   "size":  "9173600"
+                                               }
+                                           ]
+                             },
+                             {
+                                 "id":  "1RmV7P3V_pfcXMU2ksEkPircifYKH28kv",
+                                 "name":  "06 - العازف بسام كامبليت",
+                                 "files":  [
+                                               {
+                                                   "id":  "1jKUid62BcmW9gyHyolJQbfn2ViWUu_qr",
+                                                   "mimeType":  "image/jpeg",
+                                                   "modifiedTime":  "2026-12-08T22:45:40.623Z",
+                                                   "name":  "DSC06070.jpg",
+                                                   "size":  "8530038"
+                                               },
+                                               {
+                                                   "id":  "1T0cntrWxmZKveTGGeiG2le7SY0XGgnEs",
+                                                   "mimeType":  "image/jpeg",
+                                                   "modifiedTime":  "2026-12-08T22:45:40.619Z",
+                                                   "name":  "DSC06072.jpg",
+                                                   "size":  "9048416"
+                                               }
+                                           ]
+                             },
+                             {
+                                 "id":  "1gLcobmiYf3ibBRmzPnUjQyB_gcr9PGIx",
+                                 "name":  "07 - الفقرة الغنائية - الفنان نصر عيسى",
+                                 "files":  [
+                                               {
+                                                   "id":  "1UUJXBt5k9XQLwETlqGjbZjQ7XPdoecU4",
+                                                   "mimeType":  "image/jpeg",
+                                                   "modifiedTime":  "2026-12-08T22:45:42.702Z",
+                                                   "name":  "DSC06199.jpg",
+                                                   "size":  "3527465"
+                                               },
+                                               {
+                                                   "id":  "1wLcuhpiH1Jt0L65pYHa33qceb7nxbGxi",
+                                                   "mimeType":  "image/jpeg",
+                                                   "modifiedTime":  "2026-12-08T22:45:42.842Z",
+                                                   "name":  "DSC06201.jpg",
+                                                   "size":  "3431728"
+                                               },
+                                               {
+                                                   "id":  "1_kbssthZBtkJ9OA9X_B5BCNnnW0fonlR",
+                                                   "mimeType":  "image/jpeg",
+                                                   "modifiedTime":  "2026-12-08T22:45:43.110Z",
+                                                   "name":  "DSC06279.jpg",
+                                                   "size":  "4636993"
+                                               },
+                                               {
+                                                   "id":  "1ymutikA-y9RZV12S61Abqb5UUTSOTK5e",
+                                                   "mimeType":  "image/jpeg",
+                                                   "modifiedTime":  "2026-12-08T22:45:43.164Z",
+                                                   "name":  "DSC06281.jpg",
+                                                   "size":  "3919669"
+                                               }
+                                           ]
+                             },
+                             {
+                                 "id":  "1fPwRGwmbVX3JUaAp_qjC6UQUNg-6HDl6",
+                                 "name":  "08 - الرقص الشعبي - فرقة أشبال عدن",
+                                 "files":  [
+                                               {
+                                                   "id":  "1hY7Pi7XcYjZYUEruXZOjsnJjXrHaFncw",
+                                                   "mimeType":  "image/jpeg",
+                                                   "modifiedTime":  "2026-12-08T22:45:43.191Z",
+                                                   "name":  "DSC06245.jpg",
+                                                   "size":  "9882338"
+                                               },
+                                               {
+                                                   "id":  "1Kl0401YDHlWyxdmFIGt0YZZUUti1XUhP",
+                                                   "mimeType":  "image/jpeg",
+                                                   "modifiedTime":  "2026-12-08T22:45:43.390Z",
+                                                   "name":  "DSC06249.jpg",
+                                                   "size":  "8519806"
+                                               },
+                                               {
+                                                   "id":  "13eN0CAWLUZjv9COq7Z4hlTqjLCrM5oci",
+                                                   "mimeType":  "image/jpeg",
+                                                   "modifiedTime":  "2026-12-08T22:45:44.832Z",
+                                                   "name":  "DSC06260.jpg",
+                                                   "size":  "9444902"
+                                               },
+                                               {
+                                                   "id":  "1rpiKVCwkNQQP875oiE9hvsk9XG5wWPp1",
+                                                   "mimeType":  "image/jpeg",
+                                                   "modifiedTime":  "2026-12-08T22:45:44.959Z",
+                                                   "name":  "DSC06274.jpg",
+                                                   "size":  "4739258"
+                                               },
+                                               {
+                                                   "id":  "1VezSes8pztpjmoJfPxz-5AZllTf3nwSO",
+                                                   "mimeType":  "image/jpeg",
+                                                   "modifiedTime":  "2026-12-08T22:45:45.274Z",
+                                                   "name":  "DSC06277.jpg",
+                                                   "size":  "4987679"
+                                               },
+                                               {
+                                                   "id":  "1tRZs1PKNYEVOzVPzIM9njMU80-FMbEeu",
+                                                   "mimeType":  "image/jpeg",
+                                                   "modifiedTime":  "2026-12-08T22:45:45.350Z",
+                                                   "name":  "DSC06287.jpg",
+                                                   "size":  "9141130"
+                                               },
+                                               {
+                                                   "id":  "1qTTM2cNQ-jtcOYvK-C5LuITNl0JZFfEY",
+                                                   "mimeType":  "image/jpeg",
+                                                   "modifiedTime":  "2026-12-08T22:45:45.657Z",
+                                                   "name":  "DSC06292.jpg",
+                                                   "size":  "8093621"
+                                               },
+                                               {
+                                                   "id":  "1FL0kwrJD_3nSPy5E0qql4SorWMtXmhqs",
+                                                   "mimeType":  "image/jpeg",
+                                                   "modifiedTime":  "2026-12-08T22:45:45.953Z",
+                                                   "name":  "DSC06294.jpg",
+                                                   "size":  "8953117"
+                                               },
+                                               {
+                                                   "id":  "1_WS4XXBLMyDCjafyA3t6mcCwZkMr0wiu",
+                                                   "mimeType":  "image/jpeg",
+                                                   "modifiedTime":  "2026-12-08T22:45:47.121Z",
+                                                   "name":  "DSC06296.jpg",
+                                                   "size":  "10327890"
+                                               },
+                                               {
+                                                   "id":  "1KlZThhrFdj865t1ru7HVY3fW9GmmpX2r",
+                                                   "mimeType":  "image/jpeg",
+                                                   "modifiedTime":  "2026-12-08T22:45:47.559Z",
+                                                   "name":  "DSC06301.jpg",
+                                                   "size":  "11212326"
+                                               }
+                                           ]
+                             },
+                             {
+                                 "id":  "1eCBo2gbfHqdhcKNx-TSrxYVOTSVYHt0D",
+                                 "name":  "09 - فريق التصوير والتنظيم",
+                                 "files":  [
+                                               {
+                                                   "id":  "1IxFBpFpebEQpKQYpZi0UszEOToF334u9",
+                                                   "mimeType":  "image/jpeg",
+                                                   "modifiedTime":  "2026-12-08T22:45:47.562Z",
+                                                   "name":  "DSC06100.jpg",
+                                                   "size":  "3665026"
+                                               },
+                                               {
+                                                   "id":  "1d2QzcgUTpZ_Q-z1FebgOYr194_SOOuwZ",
+                                                   "mimeType":  "image/jpeg",
+                                                   "modifiedTime":  "2026-12-08T22:45:48.427Z",
+                                                   "name":  "DSC06430.jpg",
+                                                   "size":  "7863558"
+                                               },
+                                               {
+                                                   "id":  "1aXVOO1gOJ5-B_dNfxyYEU0NxrqSBd0N7",
+                                                   "mimeType":  "image/jpeg",
+                                                   "modifiedTime":  "2026-12-08T22:45:48.763Z",
+                                                   "name":  "DSC06643.jpg",
+                                                   "size":  "10317858"
+                                               }
+                                           ]
+                             },
+                             {
+                                 "id":  "1-sNegCas5jaNAVCKkvvOPodSfEToiEsK",
+                                 "name":  "10 - الحضور والضيوف والأهالي",
+                                 "files":  [
+
+                                           ]
+                             },
+                             {
+                                 "id":  "1EK91mLuwYvwMw6H0xPM-tmZDt033U7Ap",
+                                 "name":  "11 - صور عفوية واحتفال الخريجين",
+                                 "files":  [
+                                               {
+                                                   "id":  "14mHwnDNnlCtAjp98z8DqmmPMv_frCmwD",
+                                                   "mimeType":  "image/jpeg",
+                                                   "modifiedTime":  "2026-12-08T22:45:54.312Z",
+                                                   "name":  "DSC05922.jpg",
+                                                   "size":  "8300793"
+                                               },
+                                               {
+                                                   "id":  "1yVC915tgPJvEQaFmmJW-IsnZieQZyZfD",
+                                                   "mimeType":  "image/jpeg",
+                                                   "modifiedTime":  "2026-12-08T22:45:55.059Z",
+                                                   "name":  "DSC05934.jpg",
+                                                   "size":  "7877321"
+                                               },
+                                               {
+                                                   "id":  "1ekxl1xORhQSxxLvF5UYKz_hTsy02exFV",
+                                                   "mimeType":  "image/jpeg",
+                                                   "modifiedTime":  "2026-12-08T22:45:56.374Z",
+                                                   "name":  "DSC05942.jpg",
+                                                   "size":  "8289343"
+                                               },
+                                               {
+                                                   "id":  "1xopaT5CcxvYd9EYCB3fDXZ6Z-p1Ix6V9",
+                                                   "mimeType":  "image/jpeg",
+                                                   "modifiedTime":  "2026-12-08T22:45:56.115Z",
+                                                   "name":  "DSC06109.jpg",
+                                                   "size":  "9395752"
+                                               },
+                                               {
+                                                   "id":  "1IDdfya0OEvbXSYNbSBilC72umxyC-PTi",
+                                                   "mimeType":  "image/jpeg",
+                                                   "modifiedTime":  "2026-12-08T22:45:56.732Z",
+                                                   "name":  "DSC06112.jpg",
+                                                   "size":  "9356868"
+                                               },
+                                               {
+                                                   "id":  "13OjvueVnLrnh3h7I25wFx2x5iDp70ZZX",
+                                                   "mimeType":  "image/jpeg",
+                                                   "modifiedTime":  "2026-12-08T22:45:57.704Z",
+                                                   "name":  "DSC06117.jpg",
+                                                   "size":  "7831339"
+                                               },
+                                               {
+                                                   "id":  "1peDPtHvKKP523N8h-7Ss5Wzw-BdsS_xf",
+                                                   "mimeType":  "image/jpeg",
+                                                   "modifiedTime":  "2026-12-08T22:45:58.564Z",
+                                                   "name":  "DSC06141.jpg",
+                                                   "size":  "8535515"
+                                               },
+                                               {
+                                                   "id":  "1eLf8lbpY5mAFT3QaAhKm3RJgH6LVQkuy",
+                                                   "mimeType":  "image/jpeg",
+                                                   "modifiedTime":  "2026-12-08T22:45:58.999Z",
+                                                   "name":  "DSC06149.jpg",
+                                                   "size":  "3766224"
+                                               },
+                                               {
+                                                   "id":  "1KqTt_hiJBptDl2y33JOcmBTGPTyOYXNR",
+                                                   "mimeType":  "image/jpeg",
+                                                   "modifiedTime":  "2026-12-08T22:46:02.610Z",
+                                                   "name":  "DSC06165.jpg",
+                                                   "size":  "3527368"
+                                               },
+                                               {
+                                                   "id":  "1ClxEWF3Nxil7lALzMW-JDATspipD4MCN",
+                                                   "mimeType":  "image/jpeg",
+                                                   "modifiedTime":  "2026-12-08T22:46:00.245Z",
+                                                   "name":  "DSC06166.jpg",
+                                                   "size":  "3566204"
+                                               },
+                                               {
+                                                   "id":  "1AZcPFnEWJfRMFoP4ky3hyNh52IADlG4b",
+                                                   "mimeType":  "image/jpeg",
+                                                   "modifiedTime":  "2026-12-08T22:46:00.916Z",
+                                                   "name":  "DSC06172.jpg",
+                                                   "size":  "4223091"
+                                               },
+                                               {
+                                                   "id":  "1yIYPYWDzzRyjiZimOX-EG75yi9nTyXJ5",
+                                                   "mimeType":  "image/jpeg",
+                                                   "modifiedTime":  "2026-12-08T22:46:01.235Z",
+                                                   "name":  "DSC06176.jpg",
+                                                   "size":  "3957770"
+                                               },
+                                               {
+                                                   "id":  "1LJ1Tu0dSnLQ5m-ga8yrDbXsj2c1XajGi",
+                                                   "mimeType":  "image/jpeg",
+                                                   "modifiedTime":  "2026-12-08T22:46:02.457Z",
+                                                   "name":  "DSC06184.jpg",
+                                                   "size":  "3576577"
+                                               },
+                                               {
+                                                   "id":  "1FzMXHDU87DiyxzwNkPixgUWIcGByDq4A",
+                                                   "mimeType":  "image/jpeg",
+                                                   "modifiedTime":  "2026-12-08T22:46:03.352Z",
+                                                   "name":  "DSC06188.jpg",
+                                                   "size":  "3514898"
+                                               },
+                                               {
+                                                   "id":  "1iQ_R_r4K3dv4jn1g0traXpNqNYWWlFxy",
+                                                   "mimeType":  "image/jpeg",
+                                                   "modifiedTime":  "2026-12-08T22:46:03.650Z",
+                                                   "name":  "DSC06221.jpg",
+                                                   "size":  "7489120"
+                                               },
+                                               {
+                                                   "id":  "1pCwVCHB-6y3no4b6aZHfMMSzRSpsmyok",
+                                                   "mimeType":  "image/jpeg",
+                                                   "modifiedTime":  "2026-12-08T22:46:04.565Z",
+                                                   "name":  "DSC06225.jpg",
+                                                   "size":  "8008205"
+                                               },
+                                               {
+                                                   "id":  "1u8mEoxSbZ8TvD3b55shSOjhFgAoSrGHl",
+                                                   "mimeType":  "image/jpeg",
+                                                   "modifiedTime":  "2026-12-08T22:46:05.048Z",
+                                                   "name":  "DSC06229.jpg",
+                                                   "size":  "9263137"
+                                               },
+                                               {
+                                                   "id":  "1Q549vfFR23HzrfRiAEma1kDx9Jry-3Mp",
+                                                   "mimeType":  "image/jpeg",
+                                                   "modifiedTime":  "2026-12-08T22:46:05.621Z",
+                                                   "name":  "DSC06233.jpg",
+                                                   "size":  "8446059"
+                                               },
+                                               {
+                                                   "id":  "1eON-FpZEWqgo1axnEBYpaTGgS1RT7RJm",
+                                                   "mimeType":  "image/jpeg",
+                                                   "modifiedTime":  "2026-12-08T22:46:06.132Z",
+                                                   "name":  "DSC06236.jpg",
+                                                   "size":  "7156112"
+                                               },
+                                               {
+                                                   "id":  "1fRIew3fmzghxUEq8_qJnct6oKorM4WHm",
+                                                   "mimeType":  "image/jpeg",
+                                                   "modifiedTime":  "2026-12-08T22:46:06.852Z",
+                                                   "name":  "DSC06266.jpg",
+                                                   "size":  "3915104"
+                                               }
+                                           ]
+                             },
+                             {
+                                 "id":  "1tPLtCxuHy6RDfHpaB13EnoIKfQXkuBrd",
+                                 "name":  "12 - رمي القبعات الختامي",
+                                 "files":  [
+                                               {
+                                                   "id":  "1WreGFQaIMHbxXwxIav9vQl4pGuKa3Xqq",
+                                                   "mimeType":  "image/jpeg",
+                                                   "modifiedTime":  "2026-12-08T22:46:24.068Z",
+                                                   "name":  "DSC06634.jpg",
+                                                   "size":  "10295444"
+                                               },
+                                               {
+                                                   "id":  "1mjHMFrBFpICr_m_nq5Ik2w0AOMkhwOPH",
+                                                   "mimeType":  "image/jpeg",
+                                                   "modifiedTime":  "2026-12-08T22:46:24.545Z",
+                                                   "name":  "DSC06637.jpg",
+                                                   "size":  "13070179"
+                                               },
+                                               {
+                                                   "id":  "1wePGhcvc7nvvBVjJhdiWrCpjtVdPcZAZ",
+                                                   "mimeType":  "image/jpeg",
+                                                   "modifiedTime":  "2026-12-08T22:46:24.724Z",
+                                                   "name":  "DSC06638.jpg",
+                                                   "size":  "10064059"
+                                               }
+                                           ]
+                             }
+                         ]
 }

@@ -69,16 +69,29 @@ export interface VerificationRequestRecord {
 
 export const DEFAULT_SECTIONS = [
   { id: "hero", navLabel: "الرئيسية", visible: true },
-  { id: "works", navLabel: "أعمالنا", visible: true },
   { id: "services", navLabel: "خدماتنا", visible: true },
-  { id: "workflow", navLabel: "آلية عملنا", visible: true },
-  { id: "partners", navLabel: "شركاء النجاح", visible: true },
-  { id: "live", navLabel: "البث المباشر", visible: true },
-  { id: "studio", navLabel: "الاستوديو", visible: true },
-  { id: "portalshow", navLabel: "أرشيفك الخاص", visible: true },
-  { id: "story", navLabel: "من نحن", visible: true },
-  { id: "contact", navLabel: "تواصل", visible: true },
+  { id: "features", navLabel: "المزايا", visible: true },
+  { id: "works", navLabel: "معرض الأعمال", visible: true },
+  { id: "portalshow", navLabel: "بوابة العملاء", visible: true },
+  { id: "calculator", navLabel: "حاسبة الحجز", visible: true },
+  { id: "story", navLabel: "الشركاء ومن نحن", visible: true },
+  { id: "contact", navLabel: "التواصل والتذييل", visible: true },
 ];
+
+export function normalizeSections(raw?: string): Array<{ id: string; navLabel: string; visible: boolean }> {
+  if (!raw) return DEFAULT_SECTIONS;
+  try {
+    const parsed = JSON.parse(raw) as Array<{ id: string; navLabel: string; visible: boolean }>;
+    if (!Array.isArray(parsed) || parsed.length === 0) return DEFAULT_SECTIONS;
+    const validIds = new Set(DEFAULT_SECTIONS.map((s) => s.id));
+    const kept = parsed.filter((s) => s && validIds.has(s.id));
+    const keptIds = new Set(kept.map((s) => s.id));
+    const missing = DEFAULT_SECTIONS.filter((s) => !keptIds.has(s.id));
+    return [...kept, ...missing];
+  } catch {
+    return DEFAULT_SECTIONS;
+  }
+}
 
 export const DEFAULT_CONTACTS = [
   { label: "واتساب", value: "+967 770 697 976", url: "https://wa.me/967770697976" },
@@ -268,6 +281,7 @@ async function initSchemaAndSeed() {
   await safeAlter(client, "ALTER TABLE archives ADD COLUMN expires_at TEXT DEFAULT '2027-05-15'");
   await safeAlter(client, "ALTER TABLE students ADD COLUMN activated_name TEXT");
   await safeAlter(client, "ALTER TABLE students ADD COLUMN activated_at TEXT");
+  await safeAlter(client, "ALTER TABLE students ADD COLUMN member_type TEXT NOT NULL DEFAULT 'student'");
   await safeAlter(client, "ALTER TABLE verification_requests ADD COLUMN batch_name TEXT");
   await safeAlter(client, "ALTER TABLE verification_requests ADD COLUMN major TEXT");
   await safeAlter(client, "ALTER TABLE verification_requests ADD COLUMN university TEXT");
@@ -335,6 +349,7 @@ async function initSchemaAndSeed() {
         boys?: SeedDriveItem[] | { value?: SeedDriveItem[] };
         girls?: SeedDriveItem[] | { value?: SeedDriveItem[] };
         details?: SeedDriveItem[] | { value?: SeedDriveItem[] };
+        detailSubfolders?: Array<{ id: string; name: string; files?: SeedDriveItem[] }>;
       };
       if (!seed.archive?.slug) continue;
 
@@ -358,101 +373,165 @@ async function initSchemaAndSeed() {
         sql: "SELECT id FROM archives WHERE slug = ?",
         args: [seed.archive.slug],
       });
-      if (existingArch.rows.length > 0) continue;
 
-      const boysHonors = boysList.find(
-        (item) => item?.name && (item.name.includes("تكريم عام") || item.name.includes("مشترك"))
-      );
-      const girlsHonors = girlsList.find(
-        (item) => item?.name && (item.name.includes("تكريم عام") || item.name.includes("مشترك"))
-      );
+      let archiveId = 0;
+      if (existingArch.rows.length > 0) {
+        archiveId = Number(existingArch.rows[0].id);
+      } else {
+        const boysHonors = boysList.find(
+          (item) => item?.name && (item.name.includes("تكريم عام") || item.name.includes("مشترك"))
+        );
+        const girlsHonors = girlsList.find(
+          (item) => item?.name && (item.name.includes("تكريم عام") || item.name.includes("مشترك"))
+        );
 
-      const archRes = await client.execute({
-        sql: `INSERT INTO archives (
-          title, slug, category, drive_folder_id, drive_folder_url,
-          details_folder_id, boys_honors_folder_id, girls_honors_folder_id,
-          event_date, location, is_active
-        ) VALUES (?, ?, 'graduation', ?, ?, ?, ?, ?, ?, ?, 1)`,
-        args: [
-          seed.archive.title,
-          seed.archive.slug,
-          seed.archive.driveFolderId,
-          seed.archive.driveFolderUrl,
-          seed.archive.detailsFolderId,
-          boysHonors?.id ?? null,
-          girlsHonors?.id ?? null,
-          seed.archive.eventDate,
-          seed.archive.location,
-        ],
-      });
-
-      const archiveId = Number(archRes.lastInsertRowid);
-      const studentBatch: Array<{ sql: string; args: InValue[] }> = [];
-      const codeOffset = seedIdx * 200;
-
-      let boyIndex = 0;
-      for (const item of boysList) {
-        if (!item?.id || !item?.name) continue;
-        if (item.mimeType !== "application/vnd.google-apps.folder") continue;
-        if (item.name.includes("تكريم عام") || item.name.includes("مشترك")) continue;
-        studentBatch.push({
-          sql: `INSERT OR IGNORE INTO students (
-            archive_id, full_name, gender, drive_folder_id, access_code,
-            verified, can_access_details, can_access_honors
-          ) VALUES (?, ?, 'boys', ?, ?, 0, 0, 0)`,
+        const archRes = await client.execute({
+          sql: `INSERT INTO archives (
+            title, slug, category, drive_folder_id, drive_folder_url,
+            details_folder_id, boys_honors_folder_id, girls_honors_folder_id,
+            event_date, location, is_active
+          ) VALUES (?, ?, 'graduation', ?, ?, ?, ?, ?, ?, ?, 1)`,
           args: [
-            archiveId,
-            item.name.trim(),
-            item.id,
-            generateDeterministicCode(codeOffset + boyIndex, "boys"),
+            seed.archive.title,
+            seed.archive.slug,
+            seed.archive.driveFolderId,
+            seed.archive.driveFolderUrl,
+            seed.archive.detailsFolderId,
+            boysHonors?.id ?? null,
+            girlsHonors?.id ?? null,
+            seed.archive.eventDate,
+            seed.archive.location,
           ],
         });
-        boyIndex++;
+
+        archiveId = Number(archRes.lastInsertRowid);
+        const studentBatch: Array<{ sql: string; args: InValue[] }> = [];
+        const codeOffset = seedIdx * 200;
+
+        let boyIndex = 0;
+        for (const item of boysList) {
+          if (!item?.id || !item?.name) continue;
+          if (item.mimeType !== "application/vnd.google-apps.folder") continue;
+          if (item.name.includes("تكريم عام") || item.name.includes("مشترك")) continue;
+          studentBatch.push({
+            sql: `INSERT OR IGNORE INTO students (
+              archive_id, full_name, gender, member_type, drive_folder_id, access_code,
+              verified, can_access_details, can_access_honors
+            ) VALUES (?, ?, 'boys', 'student', ?, ?, 0, 0, 0)`,
+            args: [
+              archiveId,
+              item.name.trim(),
+              item.id,
+              generateDeterministicCode(codeOffset + boyIndex, "boys"),
+            ],
+          });
+          boyIndex++;
+        }
+
+        let girlIndex = 0;
+        for (const item of girlsList) {
+          if (!item?.id || !item?.name) continue;
+          if (item.mimeType !== "application/vnd.google-apps.folder") continue;
+          if (item.name.includes("تكريم عام") || item.name.includes("مشترك")) continue;
+          studentBatch.push({
+            sql: `INSERT OR IGNORE INTO students (
+              archive_id, full_name, gender, member_type, drive_folder_id, access_code,
+              verified, can_access_details, can_access_honors
+            ) VALUES (?, ?, 'girls', 'student', ?, ?, 0, 0, 0)`,
+            args: [
+              archiveId,
+              item.name.trim(),
+              item.id,
+              generateDeterministicCode(codeOffset + girlIndex, "girls"),
+            ],
+          });
+          girlIndex++;
+        }
+
+        if (studentBatch.length > 0) {
+          await client.batch(studentBatch, "write");
+        }
+
+        const fileBatch: Array<{ sql: string; args: InValue[] }> = detailsList
+          .filter((file) => file?.id && file?.name && file.mimeType !== "application/vnd.google-apps.folder")
+          .map((file) => ({
+            sql: `INSERT OR IGNORE INTO drive_files_cache (
+              folder_id, file_id, name, mime_type, size_bytes, modified_time, thumbnail_url
+            ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+            args: [
+              seed.archive!.detailsFolderId,
+              file.id,
+              file.name,
+              file.mimeType || "image/jpeg",
+              Number(file.size ?? 0),
+              file.modifiedTime ?? null,
+              `https://drive.google.com/thumbnail?id=${file.id}&sz=w1000`,
+            ],
+          }));
+
+        if (fileBatch.length > 0) {
+          await client.batch(fileBatch, "write");
+        }
       }
 
-      let girlIndex = 0;
-      for (const item of girlsList) {
-        if (!item?.id || !item?.name) continue;
-        if (item.mimeType !== "application/vnd.google-apps.folder") continue;
-        if (item.name.includes("تكريم عام") || item.name.includes("مشترك")) continue;
-        studentBatch.push({
-          sql: `INSERT OR IGNORE INTO students (
-            archive_id, full_name, gender, drive_folder_id, access_code,
-            verified, can_access_details, can_access_honors
-          ) VALUES (?, ?, 'girls', ?, ?, 0, 0, 0)`,
-          args: [
-            archiveId,
-            item.name.trim(),
-            item.id,
-            generateDeterministicCode(codeOffset + girlIndex, "girls"),
-          ],
-        });
-        girlIndex++;
-      }
+      // Idempotently seed Artist / Segment / Guest subfolders inside تفاصيل الحفل
+      const subFolders = Array.isArray(seed.detailSubfolders) ? seed.detailSubfolders : [];
+      if (archiveId > 0 && subFolders.length > 0) {
+        const subBatch: Array<{ sql: string; args: InValue[] }> = [];
+        const subFilesBatch: Array<{ sql: string; args: InValue[] }> = [];
+        for (let sIdx = 0; sIdx < subFolders.length; sIdx++) {
+          const sf = subFolders[sIdx];
+          if (!sf?.id || !sf?.name) continue;
+          const existsSub = await client.execute({
+            sql: "SELECT id FROM students WHERE archive_id = ? AND drive_folder_id = ?",
+            args: [archiveId, sf.id],
+          });
+          if (existsSub.rows.length === 0) {
+            const nm = sf.name.trim();
+            const isArtist =
+              nm.includes("فنان") ||
+              nm.includes("مقدم") ||
+              nm.includes("عازف") ||
+              nm.includes("فرقة") ||
+              nm.includes("غنائي");
+            const isGuest =
+              nm.includes("ضيوف") || nm.includes("حضور") || nm.includes("أهالي");
+            const mType = isArtist ? "artist" : isGuest ? "guest" : "segment";
+            const code = generateDeterministicCode(500 + seedIdx * 100 + sIdx, "boys").replace(
+              "PM-B",
+              isArtist ? "PM-ART" : isGuest ? "PM-GST" : "PM-SEG"
+            );
+            subBatch.push({
+              sql: `INSERT OR IGNORE INTO students (
+                archive_id, full_name, gender, member_type, drive_folder_id, access_code,
+                verified, can_access_details, can_access_honors
+              ) VALUES (?, ?, 'boys', ?, ?, ?, 0, 1, 0)`,
+              args: [archiveId, nm, mType, sf.id, code],
+            });
+          }
 
-      if (studentBatch.length > 0) {
-        await client.batch(studentBatch, "write");
-      }
-
-      const fileBatch: Array<{ sql: string; args: InValue[] }> = detailsList
-        .filter((file) => file?.id && file?.name && file.mimeType !== "application/vnd.google-apps.folder")
-        .map((file) => ({
-          sql: `INSERT OR IGNORE INTO drive_files_cache (
-            folder_id, file_id, name, mime_type, size_bytes, modified_time, thumbnail_url
-          ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-          args: [
-            seed.archive!.detailsFolderId,
-            file.id,
-            file.name,
-            file.mimeType || "image/jpeg",
-            Number(file.size ?? 0),
-            file.modifiedTime ?? null,
-            `https://drive.google.com/thumbnail?id=${file.id}&sz=w1000`,
-          ],
-        }));
-
-      if (fileBatch.length > 0) {
-        await client.batch(fileBatch, "write");
+          if (Array.isArray(sf.files)) {
+            for (const f of sf.files) {
+              if (!f?.id || !f?.name) continue;
+              subFilesBatch.push({
+                sql: `INSERT OR IGNORE INTO drive_files_cache (
+                  folder_id, file_id, name, mime_type, size_bytes, modified_time, thumbnail_url
+                ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+                args: [
+                  sf.id,
+                  f.id,
+                  f.name,
+                  f.mimeType || "image/jpeg",
+                  Number(f.size ?? 0),
+                  f.modifiedTime ?? null,
+                  `https://drive.google.com/thumbnail?id=${f.id}&sz=w1000`,
+                ],
+              });
+            }
+          }
+        }
+        if (subBatch.length > 0) await client.batch(subBatch, "write");
+        if (subFilesBatch.length > 0) await client.batch(subFilesBatch, "write");
       }
     } catch (seedErr) {
       console.error("Archive seed skipped due to error:", seedErr);

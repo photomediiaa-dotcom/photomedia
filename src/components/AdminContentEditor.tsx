@@ -244,6 +244,92 @@ export function AdminContentEditor({ value, onChange, onSave }: AdminContentEdit
       {/* SUB-TAB 2: SERVICES CARDS */}
       {subTab === "services" && (
         <div className="space-y-4">
+          {/* Services Section Headings Editor */}
+          <div className="grid grid-cols-1 gap-3 rounded-2xl border border-[var(--border)] bg-[var(--muted)] p-4 sm:grid-cols-2">
+            <div className="sm:col-span-2 text-sm font-extrabold">عناوين قسم الخدمات (تعديل المسميات)</div>
+            <div>
+              <label className="mb-1 block text-[11px] font-bold">الشارة العلوية (مثال: خدماتنا الـ 14)</label>
+              <input
+                value={value.servicesHeading.eyebrowAr}
+                onChange={(e) =>
+                  onChange({
+                    ...value,
+                    servicesHeading: { ...value.servicesHeading, eyebrowAr: e.target.value },
+                  })
+                }
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-bold">Eyebrow (English)</label>
+              <input
+                dir="ltr"
+                value={value.servicesHeading.eyebrowEn}
+                onChange={(e) =>
+                  onChange({
+                    ...value,
+                    servicesHeading: { ...value.servicesHeading, eyebrowEn: e.target.value },
+                  })
+                }
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-bold">العنوان الرئيسي (مثال: منظومة إنتاج متكاملة)</label>
+              <input
+                value={value.servicesHeading.titleAr}
+                onChange={(e) =>
+                  onChange({
+                    ...value,
+                    servicesHeading: { ...value.servicesHeading, titleAr: e.target.value },
+                  })
+                }
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-bold">Main Title (English)</label>
+              <input
+                dir="ltr"
+                value={value.servicesHeading.titleEn}
+                onChange={(e) =>
+                  onChange({
+                    ...value,
+                    servicesHeading: { ...value.servicesHeading, titleEn: e.target.value },
+                  })
+                }
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-bold">التكملة الملوّنة (مثال: بكاروسيل 3D أفقي)</label>
+              <input
+                value={value.servicesHeading.highlightAr}
+                onChange={(e) =>
+                  onChange({
+                    ...value,
+                    servicesHeading: { ...value.servicesHeading, highlightAr: e.target.value },
+                  })
+                }
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-bold">Highlight Text (English)</label>
+              <input
+                dir="ltr"
+                value={value.servicesHeading.highlightEn}
+                onChange={(e) =>
+                  onChange({
+                    ...value,
+                    servicesHeading: { ...value.servicesHeading, highlightEn: e.target.value },
+                  })
+                }
+                className={inputCls}
+              />
+            </div>
+          </div>
+
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-extrabold">بطائق خدمات كاروسيل 3D ({value.services.length})</h3>
             <button
@@ -362,6 +448,43 @@ export function AdminContentEditor({ value, onChange, onSave }: AdminContentEdit
       {/* SUB-TAB 3: FEATURES & PORTFOLIO WORKS */}
       {subTab === "works" && (
         <div className="space-y-6">
+          {/* Features & Works Section Headings */}
+          <div className="grid grid-cols-1 gap-3 rounded-2xl border border-[var(--border)] bg-[var(--muted)] p-4 sm:grid-cols-2">
+            <div className="sm:col-span-2 text-sm font-extrabold">عناوين قسم المزايا ومعرض الأعمال</div>
+            <input
+              value={value.featuresHeading.titleAr}
+              placeholder="عنوان المزايا (عربي)"
+              onChange={(e) =>
+                onChange({ ...value, featuresHeading: { ...value.featuresHeading, titleAr: e.target.value } })
+              }
+              className={inputCls}
+            />
+            <input
+              value={value.featuresHeading.highlightAr}
+              placeholder="التكملة الملوّنة للمزايا (عربي)"
+              onChange={(e) =>
+                onChange({ ...value, featuresHeading: { ...value.featuresHeading, highlightAr: e.target.value } })
+              }
+              className={inputCls}
+            />
+            <input
+              value={value.worksHeading.eyebrowAr}
+              placeholder="شارة معرض الأعمال (عربي)"
+              onChange={(e) =>
+                onChange({ ...value, worksHeading: { ...value.worksHeading, eyebrowAr: e.target.value } })
+              }
+              className={inputCls}
+            />
+            <input
+              value={value.worksHeading.titleAr}
+              placeholder="عنوان معرض الأعمال (عربي)"
+              onChange={(e) =>
+                onChange({ ...value, worksHeading: { ...value.worksHeading, titleAr: e.target.value } })
+              }
+              className={inputCls}
+            />
+          </div>
+
           {/* Features */}
           <div className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--muted)] p-4">
             <div className="flex items-center justify-between">

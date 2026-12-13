@@ -42,12 +42,27 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
+function normalizeImageToCanvas(img: HTMLImageElement, maxSide = 720): HTMLCanvasElement {
+  const w = img.naturalWidth || img.width || 640;
+  const h = img.naturalHeight || img.height || 640;
+  const scale = Math.min(1, maxSide / Math.max(w, h));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(w * scale));
+  canvas.height = Math.max(1, Math.round(h * scale));
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  }
+  return canvas;
+}
+
 export function SelfieFaceVerify() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
   const [archives, setArchives] = useState<ArchiveOption[]>([]);
-  const [selectedArchiveId, setSelectedArchiveId] = useState<number>(0);
+  const [selectedArchiveId, setSelectedArchiveId] = useState<string>("all");
+  const [visitorRole, setVisitorRole] = useState<"student" | "artist" | "guest">("student");
   const [candidates, setCandidates] = useState<CandidatePhoto[]>([]);
 
   const [cameraActive, setCameraActive] = useState(false);
@@ -81,18 +96,14 @@ export function SelfieFaceVerify() {
 
   useEffect(() => {
     async function loadCandidates() {
-      const qs = selectedArchiveId ? `?archiveId=${selectedArchiveId}` : "";
+      const qs = `?archiveId=${encodeURIComponent(selectedArchiveId)}`;
       const res = await fetch(`/api/portal/face-candidates${qs}`, { cache: "no-store" });
       if (!res.ok) return;
       const d = (await res.json()) as {
         archives: ArchiveOption[];
-        selectedArchiveId: number;
         candidates: CandidatePhoto[];
       };
       setArchives(d.archives);
-      if (!selectedArchiveId && d.selectedArchiveId) {
-        setSelectedArchiveId(d.selectedArchiveId);
-      }
       setCandidates(d.candidates);
     }
     void loadCandidates();
@@ -156,26 +167,37 @@ export function SelfieFaceVerify() {
     try {
       const faceapi = await import("@vladmandic/face-api");
       await Promise.all([
+        faceapi.nets.ssdMobilenetv1.loadFromUri(MODEL_CDN),
         faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_CDN),
-        faceapi.nets.faceLandmark68TinyNet.loadFromUri(MODEL_CDN),
+        faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_CDN),
         faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_CDN),
       ]);
 
       setStatusText("جارٍ استخراج بصمة الوجه من صورة السيلفي…");
       const selfieImg = await loadImage(selfieDataUrl);
-      const detectorOpts = new faceapi.TinyFaceDetectorOptions({
-        inputSize: 320,
-        scoreThreshold: 0.45,
+      const selfieCanvas = normalizeImageToCanvas(selfieImg, 720);
+
+      const ssdOpts = new faceapi.SsdMobilenetv1Options({ minConfidence: 0.2 });
+      const tinyOpts = new faceapi.TinyFaceDetectorOptions({
+        inputSize: 512,
+        scoreThreshold: 0.15,
       });
 
-      const selfieDet = await faceapi
-        .detectSingleFace(selfieImg, detectorOpts)
-        .withFaceLandmarks(true)
+      let selfieDet = await faceapi
+        .detectSingleFace(selfieCanvas, ssdOpts)
+        .withFaceLandmarks()
         .withFaceDescriptor();
 
       if (!selfieDet) {
+        selfieDet = await faceapi
+          .detectSingleFace(selfieCanvas, tinyOpts)
+          .withFaceLandmarks()
+          .withFaceDescriptor();
+      }
+
+      if (!selfieDet) {
         setStatusText(
-          "لم يتم رصد وجه واضح في السيلفي. يرجى التقاط صورة بإضاءة جيدة والنظر مباشرة للكاميرا."
+          "لم يتم رصد وجه واضح في الصورة. تأكد من ظهور الوجه بوضوح دون اقتصاص وبإضاءة مناسبة ثم أعد المحاولة."
         );
         setScanning(false);
         return;
@@ -201,9 +223,10 @@ export function SelfieFaceVerify() {
         const cand = candidates[i];
         try {
           const img = await loadImage(cand.proxyUrl);
+          const candCanvas = normalizeImageToCanvas(img, 640);
           const dets = await faceapi
-            .detectAllFaces(img, detectorOpts)
-            .withFaceLandmarks(true)
+            .detectAllFaces(candCanvas, ssdOpts)
+            .withFaceLandmarks()
             .withFaceDescriptors();
 
           let bestDist = 1;
@@ -212,8 +235,8 @@ export function SelfieFaceVerify() {
             if (dist < bestDist) bestDist = dist;
           }
 
-          if (bestDist < 0.58) {
-            const confidence = Math.min(99, Math.max(55, Math.round((1 - bestDist) * 125)));
+          if (bestDist < 0.6) {
+            const confidence = Math.min(99, Math.max(55, Math.round((1 - bestDist) * 128)));
             found.push({ ...cand, confidence });
             setMatches([...found].sort((a, b) => b.confidence - a.confidence));
           }
@@ -245,11 +268,23 @@ export function SelfieFaceVerify() {
     try {
       const blob = await (await fetch(selfieDataUrl)).blob();
       const fd = new FormData();
-      fd.append("archiveId", String(selectedArchiveId || 1));
-      fd.append("submittedName", subName.trim());
+      const archIdNum = selectedArchiveId === "all" ? (archives[0]?.id || 1) : Number(selectedArchiveId);
+      const roleLabel =
+        visitorRole === "artist"
+          ? "فنان / مقدم / فقرة"
+          : visitorRole === "guest"
+            ? "ضيف / حضور"
+            : "خريج / طالب";
+      fd.append("archiveId", String(archIdNum));
+      fd.append("submittedName", `${subName.trim()} (${roleLabel})`);
       fd.append("phone", subPhone.trim());
-      fd.append("universityId", subUniId.trim() || "تحقق بالسيلفي");
-      fd.append("batchName", archives.find((a) => a.id === selectedArchiveId)?.title || "أرشيف فوتوميديا");
+      fd.append("universityId", subUniId.trim() || `تحقق بالسيلفي — ${roleLabel}`);
+      fd.append(
+        "batchName",
+        selectedArchiveId === "all"
+          ? "جميع الدفع والفعاليات"
+          : archives.find((a) => String(a.id) === selectedArchiveId)?.title || "أرشيف فوتوميديا"
+      );
       fd.append("proofImage", new File([blob], `selfie-${Date.now()}.jpg`, { type: "image/jpeg" }));
 
       const res = await fetch("/api/portal/verify", { method: "POST", body: fd });
@@ -274,26 +309,42 @@ export function SelfieFaceVerify() {
         وسيقوم الموقع بتحليل بصمة وجهك داخل متصفحك بخصوصية تامة والبحث عن صورك في الأرشيف المختار.
       </div>
 
-      {/* Archive Selector */}
-      {archives.length > 0 && (
+      {/* Archive & Visitor Role Selector */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
           <label htmlFor="faceArchive" className="mb-1.5 block text-xs font-bold">
-            اختر الأرشيف / الدفعة للبحث عن صورك
+            نطاق البحث (دفعة محددة أو جميع الدفع والفعاليات)
           </label>
           <select
             id="faceArchive"
             value={selectedArchiveId}
-            onChange={(e) => setSelectedArchiveId(Number(e.target.value))}
+            onChange={(e) => setSelectedArchiveId(e.target.value)}
             className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 text-sm font-semibold"
           >
+            <option value="all">الكل — جميع الدفع والفعاليات</option>
             {archives.map((a) => (
-              <option key={a.id} value={a.id}>
+              <option key={a.id} value={String(a.id)}>
                 {a.title}
               </option>
             ))}
           </select>
         </div>
-      )}
+        <div>
+          <label htmlFor="faceRole" className="mb-1.5 block text-xs font-bold">
+            صفتك في الحفل
+          </label>
+          <select
+            id="faceRole"
+            value={visitorRole}
+            onChange={(e) => setVisitorRole(e.target.value as typeof visitorRole)}
+            className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 text-sm font-semibold"
+          >
+            <option value="student">خريج / طالب</option>
+            <option value="artist">فنان / مقدم / مشارك بفقرة</option>
+            <option value="guest">ضيف / حضور في الحفل</option>
+          </select>
+        </div>
+      </div>
 
       {/* Camera / Selfie Capture Box */}
       <div className="flex flex-col items-center rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] p-6 text-center">

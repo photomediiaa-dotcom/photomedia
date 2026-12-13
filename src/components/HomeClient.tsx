@@ -868,6 +868,7 @@ export function HomeClient({
         )}
 
         {/* 4. FEATURES & ADVANTAGES */}
+        {isVisible("features") && (
         <section id="features" className="scene-3d py-16 lg:py-24">
           <div className="optical-beam" />
           <div className="scene-3d-inner mx-auto max-w-[1280px] px-5 sm:px-8">
@@ -915,6 +916,7 @@ export function HomeClient({
             </div>
           </div>
         </section>
+        )}
 
         {/* 5. WORKS SHOWCASE */}
         {isVisible("works") && (
@@ -1041,6 +1043,7 @@ export function HomeClient({
         )}
 
         {/* 7. INTERACTIVE PRICING & BOOKING CALCULATOR */}
+        {isVisible("calculator") && (
         <section id="calculator" className="scene-3d py-16 lg:py-24">
           <div className="optical-beam" />
           <div className="scene-3d-inner mx-auto max-w-[1280px] px-5 sm:px-8">
@@ -1124,6 +1127,7 @@ export function HomeClient({
             </div>
           </div>
         </section>
+        )}
 
         {/* 8. PARTNER MARQUEE + REVIEWS + ABOUT TEAM */}
         {isVisible("story") && (

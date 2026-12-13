@@ -313,24 +313,34 @@ async function insertStudentIfMissing(
   archiveId: number,
   fullName: string,
   gender: "boys" | "girls",
-  driveFolderId: string
+  driveFolderId: string,
+  memberType: "student" | "artist" | "segment" | "guest" = "student"
 ): Promise<boolean> {
   const exists = await queryOne<{ id: number }>(
     "SELECT id FROM students WHERE archive_id = ? AND drive_folder_id = ?",
     [archiveId, driveFolderId]
   );
   if (exists) return false;
+  const baseCode = generateRandomAccessCode(gender);
+  const code =
+    memberType === "artist"
+      ? baseCode.replace(/^PM-[BG]/, "PM-ART")
+      : memberType === "guest"
+        ? baseCode.replace(/^PM-[BG]/, "PM-GST")
+        : memberType === "segment"
+          ? baseCode.replace(/^PM-[BG]/, "PM-SEG")
+          : baseCode;
   await execSql(
-    `INSERT INTO students (archive_id, full_name, gender, drive_folder_id, access_code)
-     VALUES (?, ?, ?, ?, ?)`,
-    [archiveId, fullName.trim(), gender, driveFolderId, generateRandomAccessCode(gender)]
+    `INSERT INTO students (archive_id, full_name, gender, member_type, drive_folder_id, access_code)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+    [archiveId, fullName.trim(), gender, memberType, driveFolderId, code]
   );
   return true;
 }
 
 /**
- * Analyzes a Google Drive folder URL/ID: detects Details, Boys/Girls, Honors,
- * individual student/client subfolders, and caches direct photo/video files.
+ * Analyzes a Google Drive folder URL/ID: detects Details (including Artist/Segment/Guest subfolders),
+ * Boys/Girls, Honors, individual student/client subfolders, and caches direct photo/video files.
  */
 export async function analyzeAndSyncDriveArchive(
   archiveId: number,
@@ -355,6 +365,22 @@ export async function analyzeAndSyncDriveArchive(
       await execSql("UPDATE archives SET details_folder_id = ? WHERE id = ?", [f.id, archiveId]);
       const detEntries = await listAllFolderEntries(f.id);
       syncedFiles += await cacheMediaEntries(f.id, detEntries.entries);
+      // Also analyze Artist / Segment / Guest subfolders inside تفاصيل
+      for (const sub of detEntries.entries.filter((c) => c.isFolder)) {
+        const isArtist =
+          sub.name.includes("فنان") ||
+          sub.name.includes("مقدم") ||
+          sub.name.includes("عازف") ||
+          sub.name.includes("فرقة") ||
+          sub.name.includes("غنائي");
+        const isGuest =
+          sub.name.includes("ضيوف") || sub.name.includes("حضور") || sub.name.includes("أهالي");
+        const mType = isArtist ? "artist" : isGuest ? "guest" : "segment";
+        const added = await insertStudentIfMissing(archiveId, sub.name, "boys", sub.id, mType);
+        if (added) syncedStudents++;
+        const subFiles = await listAllFolderEntries(sub.id);
+        syncedFiles += await cacheMediaEntries(sub.id, subFiles.entries);
+      }
     } else if (
       f.name.includes("أولاد") ||
       f.name.includes("اولاد") ||

@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
+  ArrowDown,
+  ArrowUp,
   Check,
   CheckCircle2,
   Copy,
@@ -53,6 +55,7 @@ interface AdminStudent {
   archive_id: number;
   full_name: string;
   gender: "boys" | "girls";
+  member_type?: "student" | "artist" | "segment" | "guest";
   drive_folder_id: string;
   access_code: string;
   university_id: string | null;
@@ -180,7 +183,7 @@ export default function AdminPage() {
 
   // Students filters & QR
   const [query, setQuery] = useState("");
-  const [genderFilter, setGenderFilter] = useState<"all" | "boys" | "girls">("all");
+  const [genderFilter, setGenderFilter] = useState<"all" | "boys" | "girls" | "artists">("all");
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [copiedId, setCopiedId] = useState<number | null>(null);
   const [qrStudent, setQrStudent] = useState<AdminStudent | null>(null);
@@ -221,7 +224,25 @@ export default function AdminPage() {
       }
       setSiteContent(normalizeSiteContent(st.content_json));
       try {
-        if (st.sections_json) setSections(JSON.parse(st.sections_json));
+        const defaultSecs: NavSectionItem[] = [
+          { id: "hero", navLabel: "الرئيسية", visible: true },
+          { id: "services", navLabel: "خدماتنا", visible: true },
+          { id: "features", navLabel: "المزايا", visible: true },
+          { id: "works", navLabel: "معرض الأعمال", visible: true },
+          { id: "portalshow", navLabel: "بوابة العملاء", visible: true },
+          { id: "calculator", navLabel: "حاسبة الحجز", visible: true },
+          { id: "story", navLabel: "الشركاء ومن نحن", visible: true },
+          { id: "contact", navLabel: "التواصل والتذييل", visible: true },
+        ];
+        if (st.sections_json) {
+          const parsed = JSON.parse(st.sections_json) as NavSectionItem[];
+          const validIds = new Set(defaultSecs.map((x) => x.id));
+          const kept = Array.isArray(parsed) ? parsed.filter((x) => x && validIds.has(x.id)) : [];
+          const keptIds = new Set(kept.map((x) => x.id));
+          setSections([...kept, ...defaultSecs.filter((x) => !keptIds.has(x.id))]);
+        } else {
+          setSections(defaultSecs);
+        }
         if (st.contacts_json) setContacts(JSON.parse(st.contacts_json));
       } catch {
         // ignore parse fallback
@@ -469,7 +490,10 @@ export default function AdminPage() {
     const q = query.trim().toLowerCase();
     return students.filter((s) => {
       if (openArchiveId && s.archive_id !== openArchiveId) return false;
-      if (genderFilter !== "all" && s.gender !== genderFilter) return false;
+      const isSpecial = s.member_type && s.member_type !== "student";
+      if (genderFilter === "artists" && !isSpecial) return false;
+      if (genderFilter === "boys" && (isSpecial || s.gender !== "boys")) return false;
+      if (genderFilter === "girls" && (isSpecial || s.gender !== "girls")) return false;
       if (!q) return true;
       return s.full_name.toLowerCase().includes(q) || s.access_code.toLowerCase().includes(q);
     });
@@ -616,16 +640,51 @@ export default function AdminPage() {
                         key={sec.id}
                         className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--muted)] px-4 py-3"
                       >
-                        <input
-                          value={sec.navLabel}
-                          aria-label={`اسم قائمة ${sec.id}`}
-                          onChange={(e) => {
-                            const next = [...sections];
-                            next[idx] = { ...sec, navLabel: e.target.value };
-                            setSections(next);
-                          }}
-                          className="h-9 w-52 rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 text-xs font-bold"
-                        />
+                        <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              disabled={idx === 0}
+                              aria-label="تحريك للأعلى"
+                              onClick={() => {
+                                if (idx === 0) return;
+                                const next = [...sections];
+                                [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
+                                setSections(next);
+                              }}
+                              className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--card)] disabled:opacity-35"
+                            >
+                              <ArrowUp className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={idx === sections.length - 1}
+                              aria-label="تحريك للأسفل"
+                              onClick={() => {
+                                if (idx === sections.length - 1) return;
+                                const next = [...sections];
+                                [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
+                                setSections(next);
+                              }}
+                              className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--card)] disabled:opacity-35"
+                            >
+                              <ArrowDown className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                          <input
+                            value={sec.navLabel}
+                            aria-label={`اسم قائمة ${sec.id}`}
+                            onChange={(e) => {
+                              const next = [...sections];
+                              next[idx] = { ...sec, navLabel: e.target.value };
+                              setSections(next);
+                            }}
+                            className="h-9 w-52 rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 text-xs font-bold"
+                          />
+                          <span className="hidden font-mono text-[10px] text-[var(--muted-fg)] sm:inline" dir="ltr">
+                            #{sec.id}
+                          </span>
+                        </div>
                         <button
                           type="button"
                           onClick={() => {
@@ -891,11 +950,12 @@ export default function AdminPage() {
                             className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] pr-9 pl-3 text-xs"
                           />
                         </div>
-                        <div className="inline-flex gap-1 rounded-full bg-[var(--muted)] p-1">
+                        <div className="inline-flex flex-wrap gap-1 rounded-full bg-[var(--muted)] p-1">
                           {[
                             { id: "all", label: "الكل" },
                             { id: "boys", label: "أولاد" },
                             { id: "girls", label: "بنات" },
+                            { id: "artists", label: "الفنانون والفقرات والضيوف" },
                           ].map((g) => (
                             <button
                               key={g.id}
@@ -962,7 +1022,18 @@ export default function AdminPage() {
                                     }
                                   />
                                 </td>
-                                <td className="p-3 font-bold">{s.full_name}</td>
+                                <td className="p-3 font-bold">
+                                  <div>{s.full_name}</div>
+                                  {s.member_type && s.member_type !== "student" && (
+                                    <span className="mt-0.5 inline-block rounded-full bg-[var(--accent)] px-2 py-0.5 text-[10px] font-bold text-[var(--primary)]">
+                                      {s.member_type === "artist"
+                                        ? "فنان / مقدم"
+                                        : s.member_type === "guest"
+                                          ? "ضيوف وحضور"
+                                          : "فقرة حفل"}
+                                    </span>
+                                  )}
+                                </td>
                                 <td className="p-3">
                                   <div className="flex items-center gap-1">
                                     <code className="rounded bg-[var(--muted)] px-2 py-0.5 font-mono text-[var(--primary)]">{s.access_code}</code>

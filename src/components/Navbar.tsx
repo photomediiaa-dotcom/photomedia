@@ -29,12 +29,12 @@ const FALLBACK_SECTIONS: NavSectionItem[] = [
 const EN_NAV_MAP: Record<string, string> = {
   hero: "Home",
   services: "Services",
+  features: "Features",
   works: "Works",
   portalshow: "Portal",
+  calculator: "Quote",
   story: "About",
   contact: "Contact",
-  studio: "Studio",
-  workflow: "Workflow",
 };
 
 export function Navbar({
@@ -72,7 +72,7 @@ export function Navbar({
   const visibleNav = sections.filter(
     (s) =>
       s.visible &&
-      ["hero", "services", "works", "portalshow", "story", "contact"].includes(s.id)
+      ["hero", "services", "features", "works", "portalshow", "calculator", "story", "contact"].includes(s.id)
   );
 
   return (
