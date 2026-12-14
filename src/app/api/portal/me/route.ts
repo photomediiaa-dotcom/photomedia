@@ -75,7 +75,7 @@ export async function GET() {
       isDemo: true,
       student: {
         id: -1,
-        full_name: "خريج تجريبي للمعاينة",
+        full_name: "مستخدم تجريبي للمعاينة",
         gender: "boys",
         access_code: "PM-DEMO-2026",
         university_id: "DEMO-0000",

@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 export async function GET() {
   return NextResponse.json({
     code: "PM-DEMO-2026",
-    nameHint: "خريج تجريبي للمعاينة",
+    nameHint: "مستخدم تجريبي للمعاينة",
     phoneHint: "770000000",
   });
 }

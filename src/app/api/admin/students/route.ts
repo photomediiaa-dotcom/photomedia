@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/auth";
-import { execSql, generateRandomAccessCode, queryAll, queryOne, type StudentRecord } from "@/lib/db";
+import { execSql, generateRandomAccessCode, queryAll, queryOne, type ArchiveRecord, type StudentRecord } from "@/lib/db";
+import { extractDriveFolderId } from "@/lib/drive";
 
 export async function GET(request: Request) {
   const session = await getAdminSession();
@@ -36,6 +37,110 @@ export async function GET(request: Request) {
   );
 
   return NextResponse.json({ students });
+}
+
+export async function POST(request: Request) {
+  const session = await getAdminSession();
+  if (!session) {
+    return NextResponse.json({ error: "غير مصرح." }, { status: 401 });
+  }
+
+  try {
+    const body = (await request.json()) as {
+      archiveId?: number;
+      fullName?: string;
+      gender?: "boys" | "girls";
+      memberType?: string;
+      driveFolderUrl?: string;
+      customCode?: string;
+      phone?: string;
+      canAccessDetails?: boolean;
+      canAccessHonors?: boolean;
+    };
+
+    const archiveId = Number(body.archiveId || 0);
+    const fullName = (body.fullName || "").trim();
+    if (!archiveId || !fullName) {
+      return NextResponse.json({ error: "اسم الشخص والأرشيف مطلوبان." }, { status: 400 });
+    }
+
+    const archive = await queryOne<ArchiveRecord>("SELECT * FROM archives WHERE id = ?", [archiveId]);
+    if (!archive) {
+      return NextResponse.json({ error: "الأرشيف غير موجود." }, { status: 404 });
+    }
+
+    const gender: "boys" | "girls" = body.gender === "girls" ? "girls" : "boys";
+    const allowedTypes = new Set(["student", "artist", "segment", "guest", "groom", "client"]);
+    const memberType = allowedTypes.has(body.memberType || "") ? String(body.memberType) : "student";
+
+    const rawUrl = (body.driveFolderUrl || "").trim();
+    const driveFolderId =
+      (rawUrl ? extractDriveFolderId(rawUrl) : null) ||
+      archive.details_folder_id ||
+      archive.drive_folder_id;
+
+    let accessCode = (body.customCode || "").trim().toUpperCase();
+    if (!accessCode) {
+      const prefix =
+        memberType === "artist"
+          ? "ART"
+          : memberType === "guest"
+            ? "GST"
+            : memberType === "segment"
+              ? "SEG"
+              : memberType === "groom"
+                ? "WED"
+                : memberType === "client"
+                  ? "CLN"
+                  : gender === "girls"
+                    ? "G"
+                    : "B";
+      const rand = Math.random().toString(36).slice(2, 6).toUpperCase();
+      accessCode = `PM-${prefix}${Math.floor(100 + Math.random() * 900)}-${rand}`;
+    }
+
+    const existingCode = await queryOne<{ id: number }>(
+      "SELECT id FROM students WHERE UPPER(access_code) = ?",
+      [accessCode]
+    );
+    if (existingCode) {
+      return NextResponse.json(
+        { error: "رمز الدخول هذا مستخدم مسبقاً، يرجى اختيار رمز آخر أو تركه فارغاً للتوليد التلقائي." },
+        { status: 409 }
+      );
+    }
+
+    const res = await execSql(
+      `INSERT INTO students (
+        archive_id, full_name, gender, member_type, drive_folder_id, access_code,
+        phone, verified, can_access_details, can_access_honors
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+      [
+        archiveId,
+        fullName,
+        gender,
+        memberType,
+        driveFolderId,
+        accessCode,
+        (body.phone || "").trim() || null,
+        body.canAccessDetails ? 1 : 0,
+        body.canAccessHonors ? 1 : 0,
+      ]
+    );
+
+    const created = await queryOne<StudentRecord>("SELECT * FROM students WHERE id = ?", [
+      Number(res.lastInsertRowid),
+    ]);
+
+    return NextResponse.json({
+      ok: true,
+      student: created,
+      message: `تم إنشاء الرمز ${accessCode} لـ «${fullName}» بنجاح.`,
+    });
+  } catch (err) {
+    console.error("Admin manual student create error:", err);
+    return NextResponse.json({ error: "تعذر إنشاء الرمز اليدوي." }, { status: 500 });
+  }
 }
 
 export async function PATCH(request: Request) {

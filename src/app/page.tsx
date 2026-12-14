@@ -39,6 +39,7 @@ export default async function HomePage() {
   return (
     <HomeClient
       splashEnabled={settings.splash_enabled !== "0"}
+      reviewsVisible={settings.reviews_visible !== "0"}
       sections={sections}
       contacts={contacts}
       reviews={reviews}

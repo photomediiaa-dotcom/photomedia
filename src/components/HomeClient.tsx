@@ -24,6 +24,7 @@ export interface PublishedReview {
 
 interface HomeClientProps {
   splashEnabled: boolean;
+  reviewsVisible?: boolean;
   sections: NavSectionItem[];
   contacts: ContactItem[];
   reviews: PublishedReview[];
@@ -32,6 +33,53 @@ interface HomeClientProps {
   detailsCount: number;
   whatsappClean: string;
   instagramUrl: string;
+}
+
+function SocialChannelIcon({ label, url }: { label: string; url: string }) {
+  const key = `${label} ${url}`.toLowerCase();
+  if (key.includes("whats") || key.includes("wa.me") || key.includes("واتس")) {
+    return (
+      <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
+        <path d="M12.03 2C6.5 2 2 6.48 2 12c0 1.97.57 3.8 1.56 5.35L2 22l4.8-1.52A9.96 9.96 0 0 0 12.03 22C17.56 22 22 17.52 22 12S17.56 2 12.03 2Zm5.8 14.12c-.24.68-1.42 1.3-1.97 1.38-.5.08-1.15.11-1.85-.11-.43-.14-.98-.32-1.69-.63-2.97-1.28-4.91-4.28-5.06-4.48-.15-.2-1.21-1.61-1.21-3.07s.76-2.18 1.03-2.48c.27-.3.59-.37.79-.37h.57c.18 0 .43-.07.67.51.24.59.84 2.04.91 2.19.07.15.12.32.02.52-.1.2-.15.32-.3.5-.15.17-.31.38-.44.52-.15.15-.3.31-.13.61.17.3.77 1.27 1.66 2.06 1.14 1.02 2.1 1.34 2.4 1.49.3.15.47.13.65-.07.18-.2.74-.86.94-1.16.2-.3.4-.25.67-.15.27.1 1.72.81 2.02.96.3.15.49.22.57.34.07.13.07.72-.17 1.4Z" />
+      </svg>
+    );
+  }
+  if (key.includes("insta") || key.includes("انست")) {
+    return (
+      <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
+        <path d="M7.8 2h8.4A5.8 5.8 0 0 1 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8A5.8 5.8 0 0 1 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2Zm0 2A3.8 3.8 0 0 0 4 7.8v8.4A3.8 3.8 0 0 0 7.8 20h8.4a3.8 3.8 0 0 0 3.8-3.8V7.8A3.8 3.8 0 0 0 16.2 4H7.8Zm4.2 3a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm5.25-3.5a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5Z" />
+      </svg>
+    );
+  }
+  if (key.includes("tiktok") || key.includes("تيك")) {
+    return (
+      <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
+        <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1V9.01a6.33 6.33 0 0 0-.79-.05 6.34 6.34 0 0 0-6.34 6.34 6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.33-6.34V8.69a8.18 8.18 0 0 0 4.78 1.52V6.76a4.85 4.85 0 0 1-1.01-.07Z" />
+      </svg>
+    );
+  }
+  if (key.includes("facebook") || key.includes("fb.com") || key.includes("فيس")) {
+    return (
+      <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
+        <path d="M13.5 22v-8h2.7l.4-3h-3.1V9.1c0-.87.24-1.46 1.5-1.46h1.6V5a21.5 21.5 0 0 0-2.34-.12c-2.31 0-3.9 1.41-3.9 4v2.12H7.7v3h2.66v8h3.14Z" />
+      </svg>
+    );
+  }
+  if (key.includes("youtube") || key.includes("youtu.be") || key.includes("يوتيوب")) {
+    return (
+      <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
+        <path d="M23.5 6.2a3 3 0 0 0-2.1-2.12C19.55 3.6 12 3.6 12 3.6s-7.55 0-9.4.48A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.12c1.85.48 9.4.48 9.4.48s7.55 0 9.4-.48a3 3 0 0 0 2.1-2.12A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.3 3.6-6.3 3.6Z" />
+      </svg>
+    );
+  }
+  if (key.includes("twitter") || key.includes("x.com") || key.includes("إكس")) {
+    return (
+      <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
+        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+      </svg>
+    );
+  }
+  return <Globe className="h-4 w-4" aria-hidden="true" />;
 }
 
 interface ServiceItem {
@@ -178,11 +226,13 @@ const AUTOPLAY_MS = 5000;
 
 export function HomeClient({
   splashEnabled,
+  reviewsVisible = true,
   sections,
   contacts,
   reviews,
   content = DEFAULT_SITE_CONTENT,
   whatsappClean,
+  instagramUrl,
 }: HomeClientProps) {
   const router = useRouter();
   const { lang, toggleLang, isEn, logoSrc } = useLang();
@@ -1182,7 +1232,7 @@ export function HomeClient({
                 </div>
               </div>
 
-              {reviews.length > 0 && (
+              {reviewsVisible && reviews.length > 0 && (
                 <div className="mt-14 grid grid-cols-1 gap-5 md:grid-cols-2">
                   {reviews.slice(0, 4).map((r) => (
                     <article
@@ -1219,7 +1269,7 @@ export function HomeClient({
                 {isEn ? content.footer.taglineEn : content.footer.taglineAr}
               </p>
             </div>
-            <div className="space-y-2 text-sm">
+            <div className="space-y-2.5 text-sm">
               <div className="font-extrabold text-[#ff6b00]">
                 {isEn ? "Contact Channels" : "قنوات التواصل"}
               </div>
@@ -1229,11 +1279,59 @@ export function HomeClient({
                   href={c.url}
                   target={c.url.startsWith("http") ? "_blank" : undefined}
                   rel="noopener noreferrer"
-                  className="block text-[var(--muted-fg)] hover:text-[#ff6b00]"
+                  className="flex items-center gap-2.5 text-[var(--muted-fg)] transition-colors hover:text-[#ff6b00]"
                 >
-                  {c.label}: <span dir="ltr" className="font-mono">{c.value}</span>
+                  <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--accent)] text-[#ff6b00]">
+                    <SocialChannelIcon label={c.label} url={c.url} />
+                  </span>
+                  <span>
+                    {c.label}: <span dir="ltr" className="font-mono">{c.value}</span>
+                  </span>
                 </a>
               ))}
+              {/* Social Media Quick Icons Row */}
+              <div className="flex flex-wrap items-center gap-2 pt-2">
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="WhatsApp"
+                  title="واتساب"
+                  className="adaptive-glass inline-flex h-10 w-10 items-center justify-center rounded-xl text-[#25D366] transition-transform hover:-translate-y-0.5 hover:border-[#25D366]"
+                >
+                  <SocialChannelIcon label="whatsapp" url={whatsappUrl} />
+                </a>
+                <a
+                  href={instagramUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Instagram"
+                  title="إنستغرام"
+                  className="adaptive-glass inline-flex h-10 w-10 items-center justify-center rounded-xl text-[#E1306C] transition-transform hover:-translate-y-0.5 hover:border-[#E1306C]"
+                >
+                  <SocialChannelIcon label="instagram" url={instagramUrl} />
+                </a>
+                {contacts
+                  .filter(
+                    (c) =>
+                      c.url.startsWith("http") &&
+                      !c.url.includes("wa.me") &&
+                      !c.url.includes("instagram.com")
+                  )
+                  .map((c) => (
+                    <a
+                      key={`ico-${c.label}-${c.url}`}
+                      href={c.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={c.label}
+                      title={c.label}
+                      className="adaptive-glass inline-flex h-10 w-10 items-center justify-center rounded-xl text-[#ff8533] transition-transform hover:-translate-y-0.5 hover:border-[#ff6b00]"
+                    >
+                      <SocialChannelIcon label={c.label} url={c.url} />
+                    </a>
+                  ))}
+              </div>
             </div>
             <div className="flex flex-col justify-between gap-3 md:items-end">
               <a

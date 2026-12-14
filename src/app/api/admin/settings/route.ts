@@ -29,6 +29,7 @@ export async function PUT(request: Request) {
       "logo_variant",
       "content_json",
       "splash_enabled",
+      "reviews_visible",
       "sections_json",
       "contacts_json",
       "stats_json",

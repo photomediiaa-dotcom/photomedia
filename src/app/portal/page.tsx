@@ -77,11 +77,14 @@ export default function PortalPage() {
   const [loginError, setLoginError] = useState("");
   const [loginBusy, setLoginBusy] = useState(false);
 
-  // Manual verification request + privacy autocomplete
+  // Manual verification request + occasion types + privacy autocomplete
+  const [occasionType, setOccasionType] = useState<"graduation" | "wedding" | "ad" | "coverage">("graduation");
+  const [archiveList, setArchiveList] = useState<Array<{ id: number; title: string; category: string }>>([]);
   const [batchName, setBatchName] = useState("");
+  const [showEventSuggestions, setShowEventSuggestions] = useState(false);
   const [major, setMajor] = useState("");
   const [university, setUniversity] = useState("");
-  const [gradDate, setGradDate] = useState("2026-11-15");
+  const [gradDate, setGradDate] = useState(String(new Date().getFullYear()));
   const [submittedName, setSubmittedName] = useState("");
   const [selectedStudentId, setSelectedStudentId] = useState<number | null>(null);
   const [matches, setMatches] = useState<MatchStudent[]>([]);
@@ -93,6 +96,13 @@ export default function PortalPage() {
   const [proofPreview, setProofPreview] = useState<string | null>(null);
   const [verifyBusy, setVerifyBusy] = useState(false);
   const [verifyMsg, setVerifyMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const getDirectDownloadUrl = (file: DriveFile) => {
+    if (file.fileId.startsWith("demo-") || file.downloadUrl.startsWith("/")) {
+      return file.downloadUrl;
+    }
+    return `/api/portal/download?id=${encodeURIComponent(file.fileId)}&name=${encodeURIComponent(file.name)}`;
+  };
 
   // Authenticated Vault state
   const [folderTab, setFolderTab] = useState<"personal" | "details" | "honors">("personal");
@@ -127,7 +137,29 @@ export default function PortalPage() {
 
   useEffect(() => {
     void fetchSession();
+    fetch("/api/portal/face-candidates?archiveId=all", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { archives?: Array<{ id: number; title: string; category: string }> } | null) => {
+        if (d?.archives) setArchiveList(d.archives);
+      })
+      .catch(() => {});
   }, [fetchSession]);
+
+  const eventSuggestions = useMemo(() => {
+    const q = batchName.trim().toLowerCase();
+    if (q.length < 1) return [];
+    return archiveList.filter((a) => {
+      const catOk =
+        occasionType === "wedding"
+          ? a.category === "wedding" || archiveList.every((x) => x.category !== "wedding")
+          : occasionType === "ad"
+            ? a.category === "commercial" || archiveList.every((x) => x.category !== "commercial")
+            : occasionType === "coverage"
+              ? a.category === "events" || a.category === "commercial" || true
+              : true;
+      return catOk && a.title.toLowerCase().includes(q);
+    });
+  }, [archiveList, batchName, occasionType]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -190,10 +222,14 @@ export default function PortalPage() {
     setVerifyBusy(true);
     try {
       const fd = new FormData();
-      fd.append("archiveId", "1");
+      const matchedArchive = archiveList.find(
+        (a) => a.title.trim().toLowerCase() === batchName.trim().toLowerCase()
+      );
+      fd.append("archiveId", String(matchedArchive?.id || 1));
+      fd.append("occasionType", occasionType);
       if (selectedStudentId) fd.append("studentId", String(selectedStudentId));
       fd.append("submittedName", submittedName);
-      fd.append("batchName", batchName);
+      fd.append("batchName", batchName || (occasionType === "graduation" ? `${major} — ${university}` : ""));
       fd.append("major", major);
       fd.append("university", university);
       fd.append("gradDate", gradDate);
@@ -439,180 +475,540 @@ export default function PortalPage() {
               <SelfieFaceVerify />
             ) : (
               <form onSubmit={handleVerifySubmit} className="space-y-4">
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div>
-                    <label htmlFor="vBatch" className="mb-1.5 block text-xs font-bold">
-                      اسم الدفعة / المناسبة
-                    </label>
-                    <input
-                      id="vBatch"
-                      type="text"
-                      required
-                      value={batchName}
-                      onChange={(e) => setBatchName(e.target.value)}
-                      placeholder="مثال: دفعة علوم الحاسوب…"
-                      className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="vMajor" className="mb-1.5 block text-xs font-bold">
-                      التخصص / المجال
-                    </label>
-                    <input
-                      id="vMajor"
-                      type="text"
-                      required
-                      value={major}
-                      onChange={(e) => setMajor(e.target.value)}
-                      placeholder="مثال: علوم الحاسوب…"
-                      className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="vUni" className="mb-1.5 block text-xs font-bold">
-                      الجامعة / الجهة
-                    </label>
-                    <input
-                      id="vUni"
-                      type="text"
-                      required
-                      value={university}
-                      onChange={(e) => setUniversity(e.target.value)}
-                      placeholder="مثال: جامعة عدن…"
-                      className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="vDate" className="mb-1.5 block text-xs font-bold">
-                      تاريخ التخرج / المناسبة
-                    </label>
-                    <input
-                      id="vDate"
-                      type="date"
-                      required
-                      value={gradDate}
-                      onChange={(e) => setGradDate(e.target.value)}
-                      className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 text-sm"
-                    />
-                  </div>
-                </div>
-
-                {/* Privacy-first Graduate Name Search */}
-                <div className="relative">
-                  <label htmlFor="vGradName" className="mb-1.5 block text-xs font-bold">
-                    اسم الخريج الكامل{" "}
-                    <span className="font-normal text-[var(--primary)]">
-                      (لا تظهر الأسماء إلا بعد كتابة 3 أحرف مطابقة)
-                    </span>
-                  </label>
-                  <input
-                    id="vGradName"
-                    type="text"
-                    autoComplete="off"
-                    required
-                    value={submittedName}
-                    onChange={(e) => void handleNameInput(e.target.value)}
-                    placeholder="ابدأ بكتابة اسمك…"
-                    className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 text-sm"
-                  />
-                  {matches.length > 0 && (
-                    <div className="absolute inset-x-0 top-[calc(100%+4px)] z-20 overflow-hidden rounded-xl border border-[var(--primary)] bg-[var(--card)] shadow-xl">
-                      {matches.map((m) => (
-                        <button
-                          key={m.id}
-                          type="button"
-                          onClick={() => {
-                            setSubmittedName(m.full_name);
-                            setSelectedStudentId(m.id);
-                            setMatches([]);
-                          }}
-                          className="flex w-full items-center justify-between border-b border-[var(--border)] px-4 py-2.5 text-right text-sm hover:bg-[var(--accent)]"
-                        >
-                          <span>{m.full_name}</span>
-                          <span className="text-xs font-bold text-[var(--primary)]">مطابق</span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div>
-                    <label htmlFor="vUniId" className="mb-1.5 block text-xs font-bold">
-                      الرقم الجامعي
-                    </label>
-                    <input
-                      id="vUniId"
-                      type="text"
-                      dir="ltr"
-                      spellCheck={false}
-                      required
-                      value={universityId}
-                      onChange={(e) => setUniversityId(e.target.value)}
-                      placeholder="2022-CS-104…"
-                      className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 font-mono text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="vPhone" className="mb-1.5 block text-xs font-bold">
-                      رقم الجوال / واتساب
-                    </label>
-                    <input
-                      id="vPhone"
-                      type="tel"
-                      inputMode="tel"
-                      dir="ltr"
-                      required
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      placeholder="77xxxxxxx…"
-                      className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 font-mono text-sm"
-                    />
-                  </div>
-                </div>
-
+                {/* Occasion Type Selector */}
                 <div>
-                  <label htmlFor="vProof" className="mb-1.5 block text-xs font-bold">
-                    صورة البطاقة الجامعية أو إثبات الهوية
-                  </label>
-                  <label
-                    htmlFor="vProof"
-                    className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--surface-2)] p-5 text-center hover:border-[var(--primary)]"
-                  >
-                    {proofPreview ? (
-                      <img src={proofPreview} alt="معاينة الإثبات" width={160} height={100} className="h-24 w-auto rounded-lg object-cover" />
-                    ) : (
-                      <>
-                        <Upload className="h-5 w-5 text-[var(--primary)]" aria-hidden="true" />
-                        <span className="mt-1.5 text-xs text-[var(--muted-fg)]">
-                          اضغط لاختيار صورة البطاقة الجامعية (JPG / PNG)
-                        </span>
-                      </>
-                    )}
-                    <input
-                      id="vProof"
-                      type="file"
-                      accept="image/*,.pdf"
-                      className="sr-only"
-                      onChange={(e) => {
-                        const f = e.target.files?.[0] ?? null;
-                        setProofFile(f);
-                        setProofPreview(f && f.type.startsWith("image/") ? URL.createObjectURL(f) : null);
-                      }}
-                    />
-                  </label>
+                  <label className="mb-2 block text-xs font-extrabold">نوع المناسبة</label>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    {(
+                      [
+                        { id: "graduation", label: "تخرج" },
+                        { id: "wedding", label: "زفاف" },
+                        { id: "ad", label: "إعلان" },
+                        { id: "coverage", label: "تغطية" },
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => {
+                          setOccasionType(opt.id);
+                          setVerifyMsg(null);
+                          setMatches([]);
+                          setShowEventSuggestions(false);
+                        }}
+                        className={`h-10 rounded-xl border text-xs font-extrabold transition-all ${
+                          occasionType === opt.id
+                            ? "border-[var(--primary)] bg-[var(--primary)] text-white shadow-sm"
+                            : "border-[var(--border)] bg-[var(--surface-2)] text-[var(--foreground)] hover:border-[var(--primary)]"
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
-                <div className="flex flex-wrap gap-5 rounded-xl bg-[var(--muted)] px-4 py-3 text-xs font-semibold">
-                  <label className="flex cursor-pointer items-center gap-2">
-                    <input type="checkbox" checked={requestedDetails} onChange={(e) => setRequestedDetails(e.target.checked)} className="h-4 w-4 accent-[var(--primary)]" />
-                    <span>طلب صلاحية مجلد التفاصيل</span>
-                  </label>
-                  <label className="flex cursor-pointer items-center gap-2">
-                    <input type="checkbox" checked={requestedHonors} onChange={(e) => setRequestedHonors(e.target.checked)} className="h-4 w-4 accent-[var(--primary)]" />
-                    <span>طلب صلاحية تكريم عام ومشترك</span>
-                  </label>
-                </div>
+                {/* 1. GRADUATION FORM */}
+                {occasionType === "graduation" && (
+                  <>
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                      <div>
+                        <label htmlFor="vMajor" className="mb-1.5 block text-xs font-bold">
+                          التخصص
+                        </label>
+                        <input
+                          id="vMajor"
+                          type="text"
+                          required
+                          value={major}
+                          onChange={(e) => setMajor(e.target.value)}
+                          placeholder="مثال: علوم الحاسوب…"
+                          className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="vUni" className="mb-1.5 block text-xs font-bold">
+                          الجامعة / الجهة
+                        </label>
+                        <input
+                          id="vUni"
+                          type="text"
+                          required
+                          value={university}
+                          onChange={(e) => setUniversity(e.target.value)}
+                          placeholder="مثال: جامعة عدن / كلية المجتمع…"
+                          className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="vYear" className="mb-1.5 block text-xs font-bold">
+                          سنة التخرج
+                        </label>
+                        <input
+                          id="vYear"
+                          type="text"
+                          inputMode="numeric"
+                          dir="ltr"
+                          required
+                          value={gradDate}
+                          onChange={(e) => setGradDate(e.target.value)}
+                          placeholder="2026"
+                          className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 font-mono text-sm"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Privacy-first Graduate Name Search */}
+                    <div className="relative">
+                      <label htmlFor="vGradName" className="mb-1.5 block text-xs font-bold">
+                        اسم الخريج الكامل{" "}
+                        <span className="font-normal text-[var(--primary)]">
+                          (لا تظهر الأسماء إلا بعد كتابة 3 أحرف مطابقة)
+                        </span>
+                      </label>
+                      <input
+                        id="vGradName"
+                        type="text"
+                        autoComplete="off"
+                        required
+                        value={submittedName}
+                        onChange={(e) => void handleNameInput(e.target.value)}
+                        placeholder="ابدأ بكتابة اسمك…"
+                        className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 text-sm"
+                      />
+                      {matches.length > 0 && (
+                        <div className="absolute inset-x-0 top-[calc(100%+4px)] z-20 overflow-hidden rounded-xl border border-[var(--primary)] bg-[var(--card)] shadow-xl">
+                          {matches.map((m) => (
+                            <button
+                              key={m.id}
+                              type="button"
+                              onClick={() => {
+                                setSubmittedName(m.full_name);
+                                setSelectedStudentId(m.id);
+                                setMatches([]);
+                              }}
+                              className="flex w-full items-center justify-between border-b border-[var(--border)] px-4 py-2.5 text-right text-sm hover:bg-[var(--accent)]"
+                            >
+                              <span>{m.full_name}</span>
+                              <span className="text-xs font-bold text-[var(--primary)]">مطابق</span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <div>
+                        <label htmlFor="vPhone" className="mb-1.5 block text-xs font-bold">
+                          رقم الجوال / واتساب
+                        </label>
+                        <input
+                          id="vPhone"
+                          type="tel"
+                          inputMode="tel"
+                          dir="ltr"
+                          required
+                          value={phone}
+                          onChange={(e) => setPhone(e.target.value)}
+                          placeholder="77xxxxxxx…"
+                          className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 font-mono text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="vUniId" className="mb-1.5 block text-xs font-bold">
+                          الرقم الجامعي (اختياري)
+                        </label>
+                        <input
+                          id="vUniId"
+                          type="text"
+                          dir="ltr"
+                          spellCheck={false}
+                          value={universityId}
+                          onChange={(e) => setUniversityId(e.target.value)}
+                          placeholder="2022-CS-104…"
+                          className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 font-mono text-sm"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label htmlFor="vProof" className="mb-1.5 block text-xs font-bold">
+                        صورة البطاقة الجامعية أو إثبات الهوية
+                      </label>
+                      <label
+                        htmlFor="vProof"
+                        className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--surface-2)] p-5 text-center hover:border-[var(--primary)]"
+                      >
+                        {proofPreview ? (
+                          <img src={proofPreview} alt="معاينة الإثبات" width={160} height={100} className="h-24 w-auto rounded-lg object-cover" />
+                        ) : (
+                          <>
+                            <Upload className="h-5 w-5 text-[var(--primary)]" aria-hidden="true" />
+                            <span className="mt-1.5 text-xs text-[var(--muted-fg)]">
+                              اضغط لاختيار صورة البطاقة الجامعية أو إثبات الهوية (JPG / PNG)
+                            </span>
+                          </>
+                        )}
+                        <input
+                          id="vProof"
+                          type="file"
+                          accept="image/*,.pdf"
+                          className="sr-only"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0] ?? null;
+                            setProofFile(f);
+                            setProofPreview(f && f.type.startsWith("image/") ? URL.createObjectURL(f) : null);
+                          }}
+                        />
+                      </label>
+                      <p className="mt-2 flex items-start gap-2 rounded-xl bg-[var(--accent)] px-3.5 py-2.5 text-[11px] leading-relaxed font-semibold text-[var(--accent-fg)]">
+                        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--primary)]" aria-hidden="true" />
+                        <span>
+                          حرصاً منا على خصوصيتك التامة وحماية أرشيفك، يُستخدم إثبات الهوية حصراً للتحقق من هوية صاحب الحق الفعلي قبل منح أي صلاحية وصول، وتُعامل بياناتك بسرية تامة.
+                        </span>
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap gap-5 rounded-xl bg-[var(--muted)] px-4 py-3 text-xs font-semibold">
+                      <label className="flex cursor-pointer items-center gap-2">
+                        <input type="checkbox" checked={requestedDetails} onChange={(e) => setRequestedDetails(e.target.checked)} className="h-4 w-4 accent-[var(--primary)]" />
+                        <span>طلب صلاحية مجلد التفاصيل</span>
+                      </label>
+                      <label className="flex cursor-pointer items-center gap-2">
+                        <input type="checkbox" checked={requestedHonors} onChange={(e) => setRequestedHonors(e.target.checked)} className="h-4 w-4 accent-[var(--primary)]" />
+                        <span>طلب صلاحية تكريم عام ومشترك</span>
+                      </label>
+                    </div>
+                  </>
+                )}
+
+                {/* 2. WEDDING FORM */}
+                {occasionType === "wedding" && (
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div className="relative sm:col-span-2">
+                      <label htmlFor="vWedEvent" className="mb-1.5 block text-xs font-bold">
+                        اسم المناسبة{" "}
+                        <span className="font-normal text-[var(--primary)]">
+                          (تظهر اقتراحات المناسبات المؤرشفة تلقائياً عند الكتابة)
+                        </span>
+                      </label>
+                      <input
+                        id="vWedEvent"
+                        type="text"
+                        required
+                        autoComplete="off"
+                        value={batchName}
+                        onFocus={() => setShowEventSuggestions(true)}
+                        onChange={(e) => {
+                          setBatchName(e.target.value);
+                          setShowEventSuggestions(true);
+                        }}
+                        placeholder="مثال: أفراح آل الشعيبي / أفراح باكلة…"
+                        className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 text-sm"
+                      />
+                      {showEventSuggestions && eventSuggestions.length > 0 && (
+                        <div className="absolute inset-x-0 top-[calc(100%+4px)] z-20 overflow-hidden rounded-xl border border-[var(--primary)] bg-[var(--card)] shadow-xl">
+                          {eventSuggestions.map((ev) => (
+                            <button
+                              key={ev.id}
+                              type="button"
+                              onClick={() => {
+                                setBatchName(ev.title);
+                                setShowEventSuggestions(false);
+                              }}
+                              className="flex w-full items-center justify-between border-b border-[var(--border)] px-4 py-2.5 text-right text-sm hover:bg-[var(--accent)]"
+                            >
+                              <span>{ev.title}</span>
+                              <span className="text-xs font-bold text-[var(--primary)]">مؤرشف</span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    <div>
+                      <label htmlFor="vGroom" className="mb-1.5 block text-xs font-bold">
+                        اسم العريس
+                      </label>
+                      <input
+                        id="vGroom"
+                        type="text"
+                        required
+                        value={submittedName}
+                        onChange={(e) => setSubmittedName(e.target.value)}
+                        placeholder="أدخل اسم العريس الكامل…"
+                        className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="vWedYear" className="mb-1.5 block text-xs font-bold">
+                        السنة
+                      </label>
+                      <input
+                        id="vWedYear"
+                        type="text"
+                        inputMode="numeric"
+                        dir="ltr"
+                        required
+                        value={gradDate}
+                        onChange={(e) => setGradDate(e.target.value)}
+                        placeholder="2026"
+                        className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 font-mono text-sm"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label htmlFor="vWedPhone" className="mb-1.5 block text-xs font-bold">
+                        رقم الهاتف / واتساب
+                      </label>
+                      <input
+                        id="vWedPhone"
+                        type="tel"
+                        inputMode="tel"
+                        dir="ltr"
+                        required
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        placeholder="77xxxxxxx…"
+                        className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 font-mono text-sm"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {/* 3. COMMERCIAL / AD FORM */}
+                {occasionType === "ad" && (
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="vAdBrand" className="mb-1.5 block text-xs font-bold">
+                        اسم الشركة / العلامة التجارية
+                      </label>
+                      <input
+                        id="vAdBrand"
+                        type="text"
+                        required
+                        value={university}
+                        onChange={(e) => setUniversity(e.target.value)}
+                        placeholder="مثال: شركة / مطعم / متجر…"
+                        className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 text-sm"
+                      />
+                    </div>
+                    <div className="relative">
+                      <label htmlFor="vAdCampaign" className="mb-1.5 block text-xs font-bold">
+                        اسم الإعلان أو الحملة
+                      </label>
+                      <input
+                        id="vAdCampaign"
+                        type="text"
+                        required
+                        autoComplete="off"
+                        value={batchName}
+                        onFocus={() => setShowEventSuggestions(true)}
+                        onChange={(e) => {
+                          setBatchName(e.target.value);
+                          setShowEventSuggestions(true);
+                        }}
+                        placeholder="مثال: إعلان رمضان / تدشين منتج…"
+                        className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 text-sm"
+                      />
+                      {showEventSuggestions && eventSuggestions.length > 0 && (
+                        <div className="absolute inset-x-0 top-[calc(100%+4px)] z-20 overflow-hidden rounded-xl border border-[var(--primary)] bg-[var(--card)] shadow-xl">
+                          {eventSuggestions.map((ev) => (
+                            <button
+                              key={ev.id}
+                              type="button"
+                              onClick={() => {
+                                setBatchName(ev.title);
+                                setShowEventSuggestions(false);
+                              }}
+                              className="flex w-full items-center justify-between border-b border-[var(--border)] px-4 py-2.5 text-right text-sm hover:bg-[var(--accent)]"
+                            >
+                              <span>{ev.title}</span>
+                              <span className="text-xs font-bold text-[var(--primary)]">مؤرشف</span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    <div>
+                      <label htmlFor="vAdContact" className="mb-1.5 block text-xs font-bold">
+                        اسم مقدم الطلب / المنسق
+                      </label>
+                      <input
+                        id="vAdContact"
+                        type="text"
+                        required
+                        value={submittedName}
+                        onChange={(e) => setSubmittedName(e.target.value)}
+                        placeholder="الاسم الكامل للمسؤول…"
+                        className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="vAdType" className="mb-1.5 block text-xs font-bold">
+                        نوع الإنتاج المطلوب
+                      </label>
+                      <select
+                        id="vAdType"
+                        value={major || "إعلان تجاري مرئي"}
+                        onChange={(e) => setMajor(e.target.value)}
+                        className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 text-sm font-semibold"
+                      >
+                        <option value="إعلان تجاري مرئي">إعلان تجاري مرئي</option>
+                        <option value="تصوير منتجات وهوية">تصوير منتجات وهوية</option>
+                        <option value="حملة سوشل ميديا وريلز">حملة سوشل ميديا وريلز</option>
+                        <option value="موشن جرافيك / صوتي">موشن جرافيك / إنتاج صوتي</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label htmlFor="vAdYear" className="mb-1.5 block text-xs font-bold">
+                        السنة
+                      </label>
+                      <input
+                        id="vAdYear"
+                        type="text"
+                        inputMode="numeric"
+                        dir="ltr"
+                        required
+                        value={gradDate}
+                        onChange={(e) => setGradDate(e.target.value)}
+                        className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 font-mono text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="vAdPhone" className="mb-1.5 block text-xs font-bold">
+                        رقم الجوال / واتساب
+                      </label>
+                      <input
+                        id="vAdPhone"
+                        type="tel"
+                        inputMode="tel"
+                        dir="ltr"
+                        required
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        placeholder="77xxxxxxx…"
+                        className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 font-mono text-sm"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {/* 4. EVENT / PROJECT COVERAGE FORM */}
+                {occasionType === "coverage" && (
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div className="relative">
+                      <label htmlFor="vCovName" className="mb-1.5 block text-xs font-bold">
+                        اسم الفعالية / المشروع
+                      </label>
+                      <input
+                        id="vCovName"
+                        type="text"
+                        required
+                        autoComplete="off"
+                        value={batchName}
+                        onFocus={() => setShowEventSuggestions(true)}
+                        onChange={(e) => {
+                          setBatchName(e.target.value);
+                          setShowEventSuggestions(true);
+                        }}
+                        placeholder="مثال: مؤتمر / ورشة / افتتاح / توثيق مشروع…"
+                        className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 text-sm"
+                      />
+                      {showEventSuggestions && eventSuggestions.length > 0 && (
+                        <div className="absolute inset-x-0 top-[calc(100%+4px)] z-20 overflow-hidden rounded-xl border border-[var(--primary)] bg-[var(--card)] shadow-xl">
+                          {eventSuggestions.map((ev) => (
+                            <button
+                              key={ev.id}
+                              type="button"
+                              onClick={() => {
+                                setBatchName(ev.title);
+                                setShowEventSuggestions(false);
+                              }}
+                              className="flex w-full items-center justify-between border-b border-[var(--border)] px-4 py-2.5 text-right text-sm hover:bg-[var(--accent)]"
+                            >
+                              <span>{ev.title}</span>
+                              <span className="text-xs font-bold text-[var(--primary)]">مؤرشف</span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    <div>
+                      <label htmlFor="vCovOrg" className="mb-1.5 block text-xs font-bold">
+                        الجهة المنظمة / المؤسسة
+                      </label>
+                      <input
+                        id="vCovOrg"
+                        type="text"
+                        required
+                        value={university}
+                        onChange={(e) => setUniversity(e.target.value)}
+                        placeholder="اسم المنظمة أو الشركة أو الجهة…"
+                        className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="vCovType" className="mb-1.5 block text-xs font-bold">
+                        تصنيف التغطية
+                      </label>
+                      <select
+                        id="vCovType"
+                        value={major || "مؤتمر / ندوة / ورشة عمل"}
+                        onChange={(e) => setMajor(e.target.value)}
+                        className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 text-sm font-semibold"
+                      >
+                        <option value="مؤتمر / ندوة / ورشة عمل">مؤتمر / ندوة / ورشة عمل</option>
+                        <option value="افتتاح / تدشين رسمي">افتتاح / تدشين رسمي</option>
+                        <option value="توثيق مشروع ميداني">توثيق مشروع ميداني</option>
+                        <option value="تغطية إعلامية / مقابلة تلفزيونية">تغطية إعلامية / مقابلة تلفزيونية</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label htmlFor="vCovPerson" className="mb-1.5 block text-xs font-bold">
+                        اسم مقدم الطلب / المسؤول
+                      </label>
+                      <input
+                        id="vCovPerson"
+                        type="text"
+                        required
+                        value={submittedName}
+                        onChange={(e) => setSubmittedName(e.target.value)}
+                        placeholder="الاسم الكامل…"
+                        className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="vCovYear" className="mb-1.5 block text-xs font-bold">
+                        السنة
+                      </label>
+                      <input
+                        id="vCovYear"
+                        type="text"
+                        inputMode="numeric"
+                        dir="ltr"
+                        required
+                        value={gradDate}
+                        onChange={(e) => setGradDate(e.target.value)}
+                        className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 font-mono text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="vCovPhone" className="mb-1.5 block text-xs font-bold">
+                        رقم الجوال / واتساب
+                      </label>
+                      <input
+                        id="vCovPhone"
+                        type="tel"
+                        inputMode="tel"
+                        dir="ltr"
+                        required
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        placeholder="77xxxxxxx…"
+                        className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 font-mono text-sm"
+                      />
+                    </div>
+                  </div>
+                )}
 
                 {verifyMsg && (
                   <p role="status" className={`rounded-xl px-4 py-3 text-xs font-semibold ${verifyMsg.ok ? "bg-emerald-500/15 text-emerald-700" : "bg-red-500/15 text-red-700"}`}>
@@ -824,9 +1220,8 @@ export default function PortalPage() {
                             </div>
                           </div>
                           <a
-                            href={file.downloadUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
+                            href={getDirectDownloadUrl(file)}
+                            download={file.name}
                             aria-label={`تنزيل ${file.name}`}
                             className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border)] text-[var(--primary)] hover:bg-[var(--primary)] hover:text-white"
                           >
@@ -902,13 +1297,12 @@ export default function PortalPage() {
               <span className="truncate text-sm font-bold">{lightbox.name}</span>
               <div className="flex items-center gap-2">
                 <a
-                  href={lightbox.downloadUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  href={getDirectDownloadUrl(lightbox)}
+                  download={lightbox.name}
                   className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--primary)] px-4 text-xs font-bold text-white"
                 >
                   <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>تنزيل</span>
+                  <span>تنزيل مباشر</span>
                 </a>
                 <button
                   type="button"

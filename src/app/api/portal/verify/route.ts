@@ -7,21 +7,32 @@ export async function POST(request: Request) {
     const archiveId = Number(formData.get("archiveId") || 1);
     const studentIdRaw = formData.get("studentId");
     const studentId = studentIdRaw ? Number(studentIdRaw) : null;
+    const occasionType = String(formData.get("occasionType") || "graduation").trim();
     const submittedName = String(formData.get("submittedName") || "").trim();
     const batchName = String(formData.get("batchName") || "").trim();
     const major = String(formData.get("major") || "").trim();
     const university = String(formData.get("university") || "").trim();
     const gradDate = String(formData.get("gradDate") || "").trim();
-    const universityId = String(formData.get("universityId") || "").trim();
+    const universityIdRaw = String(formData.get("universityId") || "").trim();
+    const occasionLabel =
+      occasionType === "wedding"
+        ? "زفاف"
+        : occasionType === "ad"
+          ? "إعلان تجاري"
+          : occasionType === "coverage"
+            ? "تغطية فعالية / مشروع"
+            : "تخرج";
+    const universityId = universityIdRaw || `طلب ${occasionLabel}`;
     const phone = String(formData.get("phone") || "").trim();
-    const notes = String(formData.get("notes") || "").trim();
+    const notesRaw = String(formData.get("notes") || "").trim();
+    const notes = `[${occasionLabel}]${notesRaw ? ` ${notesRaw}` : ""}`;
     const requestedDetails = formData.get("requestedDetails") === "true" ? 1 : 0;
     const requestedHonors = formData.get("requestedHonors") === "true" ? 1 : 0;
     const proofFile = formData.get("proofImage") as File | null;
 
-    if (!submittedName || !universityId || !phone) {
+    if (!submittedName || !phone) {
       return NextResponse.json(
-        { error: "يرجى تعبئة الاسم الكامل والرقم الجامعي ورقم الجوال." },
+        { error: "يرجى تعبئة الاسم الكامل ورقم الجوال." },
         { status: 400 }
       );
     }

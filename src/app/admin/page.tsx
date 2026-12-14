@@ -14,6 +14,7 @@ import {
   FolderOpen,
   Heart,
   Lock,
+  LogIn,
   LogOut,
   MessageCircle,
   Moon,
@@ -55,7 +56,7 @@ interface AdminStudent {
   archive_id: number;
   full_name: string;
   gender: "boys" | "girls";
-  member_type?: "student" | "artist" | "segment" | "guest";
+  member_type?: "student" | "artist" | "segment" | "guest" | "groom" | "client";
   drive_folder_id: string;
   access_code: string;
   university_id: string | null;
@@ -150,7 +151,20 @@ export default function AdminPage() {
 
   // CMS Settings
   const [splashEnabled, setSplashEnabled] = useState(true);
+  const [reviewsVisible, setReviewsVisible] = useState(true);
   const [themeConfig, setThemeConfig] = useState<DualThemeConfig>(DEFAULT_THEME_CONFIG);
+
+  // Manual student/member code creation inside archive
+  const [showManualForm, setShowManualForm] = useState(false);
+  const [mFullName, setMFullName] = useState("");
+  const [mMemberType, setMMemberType] = useState<"student" | "artist" | "segment" | "guest" | "groom" | "client">("student");
+  const [mGender, setMGender] = useState<"boys" | "girls">("boys");
+  const [mDriveUrl, setMDriveUrl] = useState("");
+  const [mCustomCode, setMCustomCode] = useState("");
+  const [mPhone, setMPhone] = useState("");
+  const [mDetails, setMDetails] = useState(false);
+  const [mHonors, setMHonors] = useState(false);
+  const [mBusy, setMBusy] = useState(false);
   const [sections, setSections] = useState<NavSectionItem[]>([]);
   const [contacts, setContacts] = useState<ContactItem[]>([]);
   const [newCLabel, setNewCLabel] = useState("");
@@ -218,6 +232,7 @@ export default function AdminPage() {
     if (setRes.ok) {
       const st = ((await setRes.json()) as { settings: Record<string, string> }).settings;
       setSplashEnabled(st.splash_enabled !== "0");
+      setReviewsVisible(st.reviews_visible !== "0");
       setThemeConfig(normalizeThemeConfig(st.theme_json, st.primary_color));
       if (st.logo_variant === "old" || st.logo_variant === "new") {
         setLogoVariant(st.logo_variant);
@@ -409,6 +424,57 @@ export default function AdminPage() {
       await loadAll();
       setSelectedIds([]);
       showToast(`تم تحديث ${selectedIds.length} طالب بنجاح.`);
+    }
+  }
+
+  async function handleManualCreateMember(e: React.FormEvent) {
+    e.preventDefault();
+    if (!openArchiveId || !mFullName.trim()) return;
+    setMBusy(true);
+    try {
+      const res = await fetch("/api/admin/students", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          archiveId: openArchiveId,
+          fullName: mFullName.trim(),
+          memberType: mMemberType,
+          gender: mGender,
+          driveFolderUrl: mDriveUrl.trim(),
+          customCode: mCustomCode.trim(),
+          phone: mPhone.trim(),
+          canAccessDetails: mDetails,
+          canAccessHonors: mHonors,
+        }),
+      });
+      const d = (await res.json()) as { message?: string; error?: string };
+      if (res.ok) {
+        setMFullName("");
+        setMDriveUrl("");
+        setMCustomCode("");
+        setMPhone("");
+        setShowManualForm(false);
+        await loadAll();
+        showToast(d.message || "تم إنشاء الرمز بنجاح.");
+      } else {
+        showToast(d.error || "تعذر إنشاء الرمز.");
+      }
+    } finally {
+      setMBusy(false);
+    }
+  }
+
+  async function handleAdminEnterArchive(student: AdminStudent) {
+    const res = await fetch("/api/admin/enter-portal", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ studentId: student.id }),
+    });
+    if (res.ok) {
+      window.open("/portal", "_blank", "noopener,noreferrer");
+      showToast(`تم فتح أرشيف «${student.full_name}» داخل الموقع.`);
+    } else {
+      showToast("تعذر الدخول إلى الأرشيف.");
     }
   }
 
@@ -924,20 +990,124 @@ export default function AdminPage() {
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <button
                           type="button"
-                          onClick={() => setOpenArchiveId(null)}
+                          onClick={() => {
+                            setOpenArchiveId(null);
+                            setShowManualForm(false);
+                          }}
                           className="rounded-full border border-[var(--border)] px-4 py-1.5 text-xs font-bold"
                         >
                           → العودة للمجلدات
                         </button>
-                        <button
-                          type="button"
-                          onClick={exportCsv}
-                          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--primary)] px-4 text-xs font-bold text-white"
-                        >
-                          <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>تصدير CSV</span>
-                        </button>
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setShowManualForm((v) => !v)}
+                            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--primary)] bg-[var(--accent)] px-4 text-xs font-bold text-[var(--primary)]"
+                          >
+                            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>{showManualForm ? "إغلاق النموذج" : "إنشاء رمز يدوي لشخص"}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={exportCsv}
+                            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--primary)] px-4 text-xs font-bold text-white"
+                          >
+                            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>تصدير CSV</span>
+                          </button>
+                        </div>
                       </div>
+
+                      {showManualForm && (
+                        <form
+                          onSubmit={handleManualCreateMember}
+                          className="mt-4 space-y-3 rounded-2xl border border-[var(--primary)]/40 bg-[var(--muted)] p-4"
+                        >
+                          <div className="text-sm font-extrabold">
+                            + إضافة شخص وإنشاء رمز دخول يدوي (خريج / فنان / ضيف / عريس / عميل)
+                          </div>
+                          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                            <input
+                              required
+                              value={mFullName}
+                              onChange={(e) => setMFullName(e.target.value)}
+                              placeholder="الاسم الكامل أو اسم الفقرة…"
+                              className="h-10 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 text-xs"
+                            />
+                            <select
+                              value={mMemberType}
+                              onChange={(e) => setMMemberType(e.target.value as typeof mMemberType)}
+                              className="h-10 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 text-xs font-bold"
+                            >
+                              <option value="student">خريج / طالب</option>
+                              <option value="artist">فنان / مقدم</option>
+                              <option value="segment">فقرة حفل</option>
+                              <option value="guest">ضيف / حضور</option>
+                              <option value="groom">عريس / زفاف</option>
+                              <option value="client">عميل / شركة</option>
+                            </select>
+                            <select
+                              value={mGender}
+                              onChange={(e) => setMGender(e.target.value as "boys" | "girls")}
+                              className="h-10 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 text-xs font-bold"
+                            >
+                              <option value="boys">قسم الأولاد / عام</option>
+                              <option value="girls">قسم البنات</option>
+                            </select>
+                            <input
+                              dir="ltr"
+                              value={mCustomCode}
+                              onChange={(e) => setMCustomCode(e.target.value)}
+                              placeholder="رمز مخصص (اتركه فارغاً للتوليد التلقائي)"
+                              className="h-10 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 font-mono text-xs"
+                            />
+                            <input
+                              dir="ltr"
+                              value={mPhone}
+                              onChange={(e) => setMPhone(e.target.value)}
+                              placeholder="رقم الجوال (اختياري)…"
+                              className="h-10 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 font-mono text-xs"
+                            />
+                            <input
+                              dir="ltr"
+                              value={mDriveUrl}
+                              onChange={(e) => setMDriveUrl(e.target.value)}
+                              placeholder="رابط مجلد درايف الخاص (اختياري)"
+                              className="h-10 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 font-mono text-xs"
+                            />
+                          </div>
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div className="flex flex-wrap gap-4 text-xs font-bold">
+                              <label className="flex cursor-pointer items-center gap-1.5">
+                                <input
+                                  type="checkbox"
+                                  checked={mDetails}
+                                  onChange={(e) => setMDetails(e.target.checked)}
+                                  className="accent-[var(--primary)]"
+                                />
+                                <span>صلاحية التفاصيل</span>
+                              </label>
+                              <label className="flex cursor-pointer items-center gap-1.5">
+                                <input
+                                  type="checkbox"
+                                  checked={mHonors}
+                                  onChange={(e) => setMHonors(e.target.checked)}
+                                  className="accent-[var(--primary)]"
+                                />
+                                <span>صلاحية التكريم العام</span>
+                              </label>
+                            </div>
+                            <button
+                              type="submit"
+                              disabled={mBusy}
+                              className="gradient-btn inline-flex h-9 items-center gap-1.5 rounded-full px-5 text-xs font-bold text-white disabled:opacity-60"
+                            >
+                              <Plus className="h-3.5 w-3.5" />
+                              <span>{mBusy ? "جارٍ الإنشاء…" : "حفظ وإنشاء الرمز"}</span>
+                            </button>
+                          </div>
+                        </form>
+                      )}
 
                       <div className="mt-4 flex flex-wrap items-center gap-3">
                         <div className="relative flex-1 min-w-[220px]">
@@ -1030,7 +1200,11 @@ export default function AdminPage() {
                                         ? "فنان / مقدم"
                                         : s.member_type === "guest"
                                           ? "ضيوف وحضور"
-                                          : "فقرة حفل"}
+                                          : s.member_type === "groom"
+                                            ? "عريس / زفاف"
+                                            : s.member_type === "client"
+                                              ? "عميل / شركة"
+                                              : "فقرة حفل"}
                                     </span>
                                   )}
                                 </td>
@@ -1078,6 +1252,15 @@ export default function AdminPage() {
                                 </td>
                                 <td className="p-3">
                                   <div className="flex items-center gap-1.5">
+                                    <button
+                                      type="button"
+                                      title={`الدخول إلى أرشيف ${s.full_name} داخل الموقع`}
+                                      onClick={() => void handleAdminEnterArchive(s)}
+                                      className="inline-flex items-center gap-1 rounded-lg bg-[var(--primary)] px-2.5 py-1.5 text-[11px] font-bold text-white hover:opacity-90"
+                                    >
+                                      <LogIn className="h-3.5 w-3.5" />
+                                      <span>دخول</span>
+                                    </button>
                                     <button
                                       type="button"
                                       aria-label={`بطاقة QR لـ ${s.full_name}`}
@@ -1195,7 +1378,32 @@ export default function AdminPage() {
               {/* TAB 4: REVIEWS */}
               {tab === "reviews" && (
                 <div className="space-y-4">
-                  <h2 className="text-xl font-extrabold">تقييمات وملاحظات العملاء</h2>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h2 className="text-xl font-extrabold">تقييمات وملاحظات العملاء</h2>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = !reviewsVisible;
+                        setReviewsVisible(next);
+                        void saveCmsSettings(
+                          { reviews_visible: next ? "1" : "0" },
+                          next
+                            ? "تم إظهار قسم تقييمات وملاحظات العملاء في الموقع."
+                            : "تم إخفاء قسم تقييمات وملاحظات العملاء من الموقع."
+                        );
+                      }}
+                      className={`rounded-full px-5 py-2 text-xs font-bold text-white ${
+                        reviewsVisible ? "bg-[var(--primary)]" : "bg-slate-500"
+                      }`}
+                    >
+                      {reviewsVisible
+                        ? "قسم التقييمات ظاهر بالموقع (اضغط للإخفاء)"
+                        : "قسم التقييمات مخفي من الموقع (اضغط للإظهار)"}
+                    </button>
+                  </div>
+                  <p className="text-xs text-[var(--muted-fg)]">
+                    يمكنك إظهار أو إخفاء قسم التقييمات بالكامل من الزر أعلاه، أو التحكم بنشر وإخفاء كل تقييم على حدة:
+                  </p>
                   {reviews.map((r) => (
                     <div key={r.id} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[var(--border)] bg-[var(--muted)] p-4">
                       <div>

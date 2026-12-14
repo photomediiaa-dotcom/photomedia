@@ -61,8 +61,10 @@ export function SelfieFaceVerify() {
   const streamRef = useRef<MediaStream | null>(null);
 
   const [archives, setArchives] = useState<ArchiveOption[]>([]);
+  const [archiveType, setArchiveType] = useState<"graduation" | "wedding" | "client">("graduation");
+  const [clientSubtype, setClientSubtype] = useState<string>("commercial");
   const [selectedArchiveId, setSelectedArchiveId] = useState<string>("all");
-  const [visitorRole, setVisitorRole] = useState<"student" | "artist" | "guest">("student");
+  const [visitorRole, setVisitorRole] = useState<"student" | "guest">("student");
   const [visitorGender, setVisitorGender] = useState<"boys" | "girls">("boys");
   const [candidates, setCandidates] = useState<CandidatePhoto[]>([]);
 
@@ -97,7 +99,7 @@ export function SelfieFaceVerify() {
 
   useEffect(() => {
     async function loadCandidates() {
-      const qs = `?archiveId=${encodeURIComponent(selectedArchiveId)}&gender=${visitorGender}&role=${visitorRole}`;
+      const qs = `?archiveType=${archiveType}&archiveId=${encodeURIComponent(selectedArchiveId)}&gender=${visitorGender}&role=${visitorRole}`;
       const res = await fetch(`/api/portal/face-candidates${qs}`, { cache: "no-store" });
       if (!res.ok) return;
       const d = (await res.json()) as {
@@ -108,7 +110,13 @@ export function SelfieFaceVerify() {
       setCandidates(d.candidates);
     }
     void loadCandidates();
-  }, [selectedArchiveId, visitorGender, visitorRole]);
+  }, [archiveType, selectedArchiveId, visitorGender, visitorRole]);
+
+  const filteredArchives = archives.filter((a) => {
+    if (archiveType === "graduation") return a.category === "graduation";
+    if (archiveType === "wedding") return a.category === "wedding";
+    return a.category === "commercial" || a.category === "events" || a.category === "client";
+  });
 
   async function startCamera() {
     setCameraError("");
@@ -269,11 +277,13 @@ export function SelfieFaceVerify() {
       const fd = new FormData();
       const archIdNum = selectedArchiveId === "all" ? (archives[0]?.id || 1) : Number(selectedArchiveId);
       const roleLabel =
-        visitorRole === "artist"
-          ? "فنان / مقدم / فقرة"
-          : visitorRole === "guest"
-            ? "ضيف / حضور"
-            : "خريج / طالب";
+        archiveType === "wedding"
+          ? "زفاف / عريس"
+          : archiveType === "client"
+            ? `عميل (${clientSubtype})`
+            : visitorRole === "guest"
+              ? "ضيف / حضور في الحفل"
+              : "خريج / خريجة";
       fd.append("archiveId", String(archIdNum));
       fd.append("submittedName", `${subName.trim()} (${roleLabel})`);
       fd.append("phone", subPhone.trim());
@@ -308,55 +318,163 @@ export function SelfieFaceVerify() {
         وسيقوم الموقع بتحليل بصمة وجهك داخل متصفحك بخصوصية تامة والبحث عن صورك في الأرشيف المختار.
       </div>
 
-      {/* Archive, Role & Strict Gender Isolation Selector */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      {/* Step 1: Archive Type Selector */}
+      <div className="space-y-4">
         <div>
-          <label htmlFor="faceArchive" className="mb-1.5 block text-xs font-bold">
-            نطاق البحث
+          <label className="mb-2 block text-xs font-extrabold">
+            1. حدد نوع الأرشيف الخاص بك
           </label>
-          <select
-            id="faceArchive"
-            value={selectedArchiveId}
-            onChange={(e) => setSelectedArchiveId(e.target.value)}
-            className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 text-sm font-semibold"
-          >
-            <option value="all">الكل — جميع الدفع والفعاليات</option>
-            {archives.map((a) => (
-              <option key={a.id} value={String(a.id)}>
-                {a.title}
-              </option>
+          <div className="grid grid-cols-3 gap-2">
+            {(
+              [
+                { id: "client", label: "عميل / أعمال" },
+                { id: "wedding", label: "زفاف / عريس" },
+                { id: "graduation", label: "تخرج" },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => {
+                  setArchiveType(opt.id);
+                  setSelectedArchiveId("all");
+                  setMatches([]);
+                  setScanCompleted(false);
+                }}
+                className={`h-11 rounded-xl border text-xs font-extrabold transition-all sm:text-sm ${
+                  archiveType === opt.id
+                    ? "border-[var(--primary)] bg-[var(--primary)] text-white shadow-sm"
+                    : "border-[var(--border)] bg-[var(--surface-2)] text-[var(--foreground)] hover:border-[var(--primary)]"
+                }`}
+              >
+                {opt.label}
+              </button>
             ))}
-          </select>
+          </div>
         </div>
-        <div>
-          <label htmlFor="faceRole" className="mb-1.5 block text-xs font-bold">
-            صفتك في الحفل
-          </label>
-          <select
-            id="faceRole"
-            value={visitorRole}
-            onChange={(e) => setVisitorRole(e.target.value as typeof visitorRole)}
-            className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 text-sm font-semibold"
-          >
-            <option value="student">خريج / طالب</option>
-            <option value="artist">فنان / مقدم / مشارك بفقرة</option>
-            <option value="guest">ضيف / حضور في الحفل</option>
-          </select>
-        </div>
-        <div>
-          <label htmlFor="faceGender" className="mb-1.5 block text-xs font-bold">
-            القسم (لعزل الخصوصية التام)
-          </label>
-          <select
-            id="faceGender"
-            value={visitorGender}
-            onChange={(e) => setVisitorGender(e.target.value as typeof visitorGender)}
-            className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 text-sm font-semibold"
-          >
-            <option value="boys">قسم الأولاد (ذكور)</option>
-            <option value="girls">قسم البنات (إناث)</option>
-          </select>
-        </div>
+
+        {/* Step 2: Dynamic Sub-Filters based on Archive Type */}
+        {archiveType === "graduation" && (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div>
+              <label htmlFor="faceArchive" className="mb-1.5 block text-xs font-bold">
+                تحديد الدفعة
+              </label>
+              <select
+                id="faceArchive"
+                value={selectedArchiveId}
+                onChange={(e) => setSelectedArchiveId(e.target.value)}
+                className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 text-sm font-semibold"
+              >
+                <option value="all">الكل — جميع دفع التخرج</option>
+                {(filteredArchives.length > 0 ? filteredArchives : archives).map((a) => (
+                  <option key={a.id} value={String(a.id)}>
+                    {a.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="faceRole" className="mb-1.5 block text-xs font-bold">
+                صفتك في الحفل
+              </label>
+              <select
+                id="faceRole"
+                value={visitorRole}
+                onChange={(e) => setVisitorRole(e.target.value as typeof visitorRole)}
+                className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 text-sm font-semibold"
+              >
+                <option value="student">خريج / خريجة</option>
+                <option value="guest">ضيف / حضور في الحفل</option>
+              </select>
+            </div>
+            {visitorRole === "student" && (
+              <div>
+                <label htmlFor="faceGender" className="mb-1.5 block text-xs font-bold">
+                  القسم (لعزل الخصوصية التام)
+                </label>
+                <select
+                  id="faceGender"
+                  value={visitorGender}
+                  onChange={(e) => setVisitorGender(e.target.value as typeof visitorGender)}
+                  className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 text-sm font-semibold"
+                >
+                  <option value="boys">قسم الأولاد (ذكور)</option>
+                  <option value="girls">قسم البنات (إناث)</option>
+                </select>
+              </div>
+            )}
+          </div>
+        )}
+
+        {archiveType === "wedding" && (
+          <div>
+            <label htmlFor="faceWeddingArchive" className="mb-1.5 block text-xs font-bold">
+              اسم مجلد الزفاف المؤرشف (مثال: أفراح آل الشعيبي — أفراح باكلة)
+            </label>
+            <select
+              id="faceWeddingArchive"
+              value={selectedArchiveId}
+              onChange={(e) => setSelectedArchiveId(e.target.value)}
+              className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 text-sm font-semibold"
+            >
+              <option value="all">
+                {filteredArchives.length > 0
+                  ? "جميع مجلدات الأعراس المؤرشفة"
+                  : "لا توجد مجلدات أعراس مضافة بعد — يمكنك إرسال السيلفي للتوثيق اليدوي"}
+              </option>
+              {filteredArchives.map((a) => (
+                <option key={a.id} value={String(a.id)}>
+                  {a.title}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        {archiveType === "client" && (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor="faceClientType" className="mb-1.5 block text-xs font-bold">
+                تصنيف العميل / المشروع
+              </label>
+              <select
+                id="faceClientType"
+                value={clientSubtype}
+                onChange={(e) => setClientSubtype(e.target.value)}
+                className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 text-sm font-semibold"
+              >
+                <option value="إعلان تجاري / علامة تجارية">إعلان تجاري / علامة تجارية</option>
+                <option value="مؤتمر / فعالية / ورشة">مؤتمر / فعالية / ورشة</option>
+                <option value="توثيق مشروع / افتتاح">توثيق مشروع / افتتاح</option>
+                <option value="برنامج سوشل ميديا / مقابلة">برنامج سوشل ميديا / مقابلة</option>
+                <option value="فنان / مقدم / مشارك بفقرة">فنان / مقدم / مشارك بفقرة</option>
+              </select>
+            </div>
+            <div>
+              <label htmlFor="faceClientArchive" className="mb-1.5 block text-xs font-bold">
+                مجلد الأرشيف
+              </label>
+              <select
+                id="faceClientArchive"
+                value={selectedArchiveId}
+                onChange={(e) => setSelectedArchiveId(e.target.value)}
+                className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 text-sm font-semibold"
+              >
+                <option value="all">
+                  {filteredArchives.length > 0
+                    ? "جميع مجلدات العملاء والفعاليات"
+                    : "جميع الأرشيفات المتاحة"}
+                </option>
+                {(filteredArchives.length > 0 ? filteredArchives : archives).map((a) => (
+                  <option key={a.id} value={String(a.id)}>
+                    {a.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Camera / Selfie Capture Box */}
@@ -519,8 +637,7 @@ export function SelfieFaceVerify() {
                     </a>
                     <a
                       href={m.downloadUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      download={m.name}
                       aria-label={`تنزيل ${m.name}`}
                       className="rounded-lg bg-[var(--primary)] p-1.5 text-white"
                     >
