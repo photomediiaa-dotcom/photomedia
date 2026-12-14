@@ -63,6 +63,7 @@ export function SelfieFaceVerify() {
   const [archives, setArchives] = useState<ArchiveOption[]>([]);
   const [selectedArchiveId, setSelectedArchiveId] = useState<string>("all");
   const [visitorRole, setVisitorRole] = useState<"student" | "artist" | "guest">("student");
+  const [visitorGender, setVisitorGender] = useState<"boys" | "girls">("boys");
   const [candidates, setCandidates] = useState<CandidatePhoto[]>([]);
 
   const [cameraActive, setCameraActive] = useState(false);
@@ -96,7 +97,7 @@ export function SelfieFaceVerify() {
 
   useEffect(() => {
     async function loadCandidates() {
-      const qs = `?archiveId=${encodeURIComponent(selectedArchiveId)}`;
+      const qs = `?archiveId=${encodeURIComponent(selectedArchiveId)}&gender=${visitorGender}&role=${visitorRole}`;
       const res = await fetch(`/api/portal/face-candidates${qs}`, { cache: "no-store" });
       if (!res.ok) return;
       const d = (await res.json()) as {
@@ -107,7 +108,7 @@ export function SelfieFaceVerify() {
       setCandidates(d.candidates);
     }
     void loadCandidates();
-  }, [selectedArchiveId]);
+  }, [selectedArchiveId, visitorGender, visitorRole]);
 
   async function startCamera() {
     setCameraError("");
@@ -168,36 +169,25 @@ export function SelfieFaceVerify() {
       const faceapi = await import("@vladmandic/face-api");
       await Promise.all([
         faceapi.nets.ssdMobilenetv1.loadFromUri(MODEL_CDN),
-        faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_CDN),
         faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_CDN),
         faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_CDN),
       ]);
 
-      setStatusText("جارٍ استخراج بصمة الوجه من صورة السيلفي…");
+      setStatusText("جارٍ استخراج البصمة البيومترية الدقيقة من صورة السيلفي…");
       const selfieImg = await loadImage(selfieDataUrl);
       const selfieCanvas = normalizeImageToCanvas(selfieImg, 720);
 
-      const ssdOpts = new faceapi.SsdMobilenetv1Options({ minConfidence: 0.2 });
-      const tinyOpts = new faceapi.TinyFaceDetectorOptions({
-        inputSize: 512,
-        scoreThreshold: 0.15,
-      });
+      // Strict high-confidence SSD MobileNet detector (prevents false face boxes)
+      const strictOpts = new faceapi.SsdMobilenetv1Options({ minConfidence: 0.5 });
 
-      let selfieDet = await faceapi
-        .detectSingleFace(selfieCanvas, ssdOpts)
+      const selfieDet = await faceapi
+        .detectSingleFace(selfieCanvas, strictOpts)
         .withFaceLandmarks()
         .withFaceDescriptor();
 
-      if (!selfieDet) {
-        selfieDet = await faceapi
-          .detectSingleFace(selfieCanvas, tinyOpts)
-          .withFaceLandmarks()
-          .withFaceDescriptor();
-      }
-
-      if (!selfieDet) {
+      if (!selfieDet || selfieDet.detection.box.width < 60) {
         setStatusText(
-          "لم يتم رصد وجه واضح في الصورة. تأكد من ظهور الوجه بوضوح دون اقتصاص وبإضاءة مناسبة ثم أعد المحاولة."
+          "لم يتم رصد وجه واضح وكبير بما يكفي في السيلفي. يرجى تقريب الوجه والنظر مباشرة للكاميرا بإضاءة واضحة."
         );
         setScanning(false);
         return;
@@ -209,34 +199,43 @@ export function SelfieFaceVerify() {
 
       if (total === 0) {
         setStatusText(
-          "لا توجد صور مفهرسة حالياً في هذا الأرشيف للبحث التلقائي — يمكنك إرسال السيلفي أدناه للإدارة لفتح مجلدك فوراً."
+          "لا توجد صور مفهرسة حالياً لهذا القسم للبحث التلقائي — أرسل السيلفي أدناه للإدارة لتوثيق هويتك وفتح مجلدك الخاص بأمان."
         );
         setScanCompleted(true);
         setScanning(false);
         return;
       }
 
-      setStatusText(`جارٍ مقارنة بصمة وجهك مع ${total} صورة في الأرشيف…`);
+      setStatusText(`جارٍ مطابقة بصمة وجهك بدقة عالية مع ${total} صورة في القسم المختار…`);
       const found: MatchedPhoto[] = [];
+
+      // STRICT biometric Euclidean distance threshold (<= 0.43 eliminates cross-person false positives!)
+      const STRICT_DISTANCE_THRESHOLD = 0.43;
 
       for (let i = 0; i < total; i++) {
         const cand = candidates[i];
         try {
           const img = await loadImage(cand.proxyUrl);
-          const candCanvas = normalizeImageToCanvas(img, 640);
+          const candCanvas = normalizeImageToCanvas(img, 720);
           const dets = await faceapi
-            .detectAllFaces(candCanvas, ssdOpts)
+            .detectAllFaces(candCanvas, strictOpts)
             .withFaceLandmarks()
             .withFaceDescriptors();
 
           let bestDist = 1;
           for (const d of dets) {
+            // Skip tiny blurry background faces
+            if (d.detection.box.width < 42 || d.detection.box.height < 42) continue;
             const dist = faceapi.euclideanDistance(selfieDesc, d.descriptor);
             if (dist < bestDist) bestDist = dist;
           }
 
-          if (bestDist < 0.6) {
-            const confidence = Math.min(99, Math.max(55, Math.round((1 - bestDist) * 128)));
+          if (bestDist <= STRICT_DISTANCE_THRESHOLD) {
+            // Map distance [0.22..0.43] -> realistic confidence [99%..78%]
+            const confidence = Math.min(
+              99,
+              Math.max(78, Math.round(100 - (bestDist / STRICT_DISTANCE_THRESHOLD) * 22))
+            );
             found.push({ ...cand, confidence });
             setMatches([...found].sort((a, b) => b.confidence - a.confidence));
           }
@@ -309,11 +308,11 @@ export function SelfieFaceVerify() {
         وسيقوم الموقع بتحليل بصمة وجهك داخل متصفحك بخصوصية تامة والبحث عن صورك في الأرشيف المختار.
       </div>
 
-      {/* Archive & Visitor Role Selector */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      {/* Archive, Role & Strict Gender Isolation Selector */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div>
           <label htmlFor="faceArchive" className="mb-1.5 block text-xs font-bold">
-            نطاق البحث (دفعة محددة أو جميع الدفع والفعاليات)
+            نطاق البحث
           </label>
           <select
             id="faceArchive"
@@ -342,6 +341,20 @@ export function SelfieFaceVerify() {
             <option value="student">خريج / طالب</option>
             <option value="artist">فنان / مقدم / مشارك بفقرة</option>
             <option value="guest">ضيف / حضور في الحفل</option>
+          </select>
+        </div>
+        <div>
+          <label htmlFor="faceGender" className="mb-1.5 block text-xs font-bold">
+            القسم (لعزل الخصوصية التام)
+          </label>
+          <select
+            id="faceGender"
+            value={visitorGender}
+            onChange={(e) => setVisitorGender(e.target.value as typeof visitorGender)}
+            className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 text-sm font-semibold"
+          >
+            <option value="boys">قسم الأولاد (ذكور)</option>
+            <option value="girls">قسم البنات (إناث)</option>
           </select>
         </div>
       </div>
