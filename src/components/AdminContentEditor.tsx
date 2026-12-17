@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Plus, RotateCcw, Save, Trash2 } from "lucide-react";
 import {
+  DEFAULT_CALCULATOR,
   DEFAULT_SITE_CONTENT,
   type SiteContentConfig,
 } from "@/lib/site-content";
@@ -19,7 +20,10 @@ const textAreaCls =
   "w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-3 text-xs leading-relaxed focus:border-[var(--primary)] focus:outline-none";
 
 export function AdminContentEditor({ value, onChange, onSave }: AdminContentEditorProps) {
-  const [subTab, setSubTab] = useState<"hero" | "services" | "works" | "about">("hero");
+  const [subTab, setSubTab] = useState<"hero" | "services" | "works" | "calculator" | "about">("hero");
+  const calc = value.calculator ?? DEFAULT_CALCULATOR;
+  const setCalc = (patch: Partial<typeof calc>) =>
+    onChange({ ...value, calculator: { ...calc, ...patch } });
 
   return (
     <div className="space-y-5">
@@ -56,6 +60,7 @@ export function AdminContentEditor({ value, onChange, onSave }: AdminContentEdit
           { id: "hero", label: "الهيرو والإحصائيات" },
           { id: "services", label: `بطائق الخدمات (${value.services.length})` },
           { id: "works", label: `المزايا والأعمال (${value.works.length})` },
+          { id: "calculator", label: "حاسبة الحجز والباقات" },
           { id: "about", label: "البوابة ومن نحن والتذييل" },
         ].map((t) => (
           <button
@@ -623,6 +628,277 @@ export function AdminContentEditor({ value, onChange, onSave }: AdminContentEdit
                     <Trash2 className="h-4 w-4" />
                   </button>
                 </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* SUB-TAB 3B: QUOTE CALCULATOR, PACKAGES & PRICING */}
+      {subTab === "calculator" && (
+        <div className="space-y-5">
+          <div className="grid grid-cols-1 gap-3 rounded-2xl border border-[var(--border)] bg-[var(--muted)] p-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="sm:col-span-2 lg:col-span-4 text-sm font-extrabold">
+              العملة والخصومات والعروض الخاصة
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-bold">رمز العملة (مثال: $, ر.س, ر.ي)</label>
+              <input
+                value={calc.currency}
+                onChange={(e) => setCalc({ currency: e.target.value })}
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-bold">نسبة الخصم % (0 = بدون خصم)</label>
+              <input
+                type="number"
+                min={0}
+                max={90}
+                dir="ltr"
+                value={calc.discountPercent}
+                onChange={(e) => setCalc({ discountPercent: Math.max(0, Math.min(90, Number(e.target.value || 0))) })}
+                className={inputCls}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="mb-1 block text-[11px] font-bold">نص العرض / الخصم (عربي)</label>
+              <input
+                value={calc.offerBannerAr}
+                onChange={(e) => setCalc({ offerBannerAr: e.target.value })}
+                className={inputCls}
+              />
+            </div>
+          </div>
+
+          {/* Crew Options */}
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--muted)] p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-sm font-extrabold">خيارات طاقم التصوير والأسعار بالعدد</span>
+              <button
+                type="button"
+                onClick={() =>
+                  setCalc({
+                    crewOptions: [
+                      ...calc.crewOptions,
+                      { id: `crew_${Date.now()}`, nameAr: "مصور إضافي", nameEn: "Extra Operator", unitPrice: 100, maxQty: 5 },
+                    ],
+                  })
+                }
+                className="inline-flex h-8 items-center gap-1 rounded-full bg-[var(--primary)] px-3 text-[11px] font-bold text-white"
+              >
+                <Plus className="h-3 w-3" /> إضافة خيار مصور
+              </button>
+            </div>
+            {calc.crewOptions.map((item, idx) => (
+              <div key={item.id + idx} className="grid grid-cols-1 gap-2 rounded-xl border border-[var(--border)] bg-[var(--card)] p-3 sm:grid-cols-12">
+                <input
+                  value={item.nameAr}
+                  placeholder="الاسم (عربي)"
+                  onChange={(e) => {
+                    const next = [...calc.crewOptions];
+                    next[idx] = { ...item, nameAr: e.target.value };
+                    setCalc({ crewOptions: next });
+                  }}
+                  className={`${inputCls} sm:col-span-4`}
+                />
+                <input
+                  dir="ltr"
+                  value={item.nameEn}
+                  placeholder="Name (EN)"
+                  onChange={(e) => {
+                    const next = [...calc.crewOptions];
+                    next[idx] = { ...item, nameEn: e.target.value };
+                    setCalc({ crewOptions: next });
+                  }}
+                  className={`${inputCls} sm:col-span-3`}
+                />
+                <input
+                  type="number"
+                  min={0}
+                  dir="ltr"
+                  value={item.unitPrice}
+                  title="سعر الوحدة"
+                  onChange={(e) => {
+                    const next = [...calc.crewOptions];
+                    next[idx] = { ...item, unitPrice: Number(e.target.value || 0) };
+                    setCalc({ crewOptions: next });
+                  }}
+                  className={`${inputCls} sm:col-span-2`}
+                />
+                <input
+                  type="number"
+                  min={1}
+                  max={20}
+                  dir="ltr"
+                  value={item.maxQty}
+                  title="الحد الأقصى للعدد"
+                  onChange={(e) => {
+                    const next = [...calc.crewOptions];
+                    next[idx] = { ...item, maxQty: Math.max(1, Number(e.target.value || 1)) };
+                    setCalc({ crewOptions: next });
+                  }}
+                  className={`${inputCls} sm:col-span-2`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setCalc({ crewOptions: calc.crewOptions.filter((_, i) => i !== idx) })}
+                  className="flex h-10 items-center justify-center rounded-xl border border-red-400/40 text-red-500 sm:col-span-1"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+
+          {/* Ready-made Packages */}
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--muted)] p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-sm font-extrabold">الباقات الجاهزة للتغطية</span>
+              <button
+                type="button"
+                onClick={() =>
+                  setCalc({
+                    packages: [
+                      ...calc.packages,
+                      {
+                        id: `pkg_${Date.now()}`,
+                        badgeAr: "عرض خاص",
+                        badgeEn: "Special",
+                        nameAr: "باقة جديدة",
+                        nameEn: "New Package",
+                        descAr: "تفاصيل الباقة…",
+                        descEn: "Package details…",
+                        price: 350,
+                      },
+                    ],
+                  })
+                }
+                className="inline-flex h-8 items-center gap-1 rounded-full bg-[var(--primary)] px-3 text-[11px] font-bold text-white"
+              >
+                <Plus className="h-3 w-3" /> إضافة باقة جاهزة
+              </button>
+            </div>
+            {calc.packages.map((pkg, idx) => (
+              <div key={pkg.id + idx} className="space-y-2 rounded-xl border border-[var(--border)] bg-[var(--card)] p-3">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
+                  <input
+                    value={pkg.nameAr}
+                    placeholder="اسم الباقة (عربي)"
+                    onChange={(e) => {
+                      const next = [...calc.packages];
+                      next[idx] = { ...pkg, nameAr: e.target.value };
+                      setCalc({ packages: next });
+                    }}
+                    className={inputCls}
+                  />
+                  <input
+                    value={pkg.badgeAr}
+                    placeholder="الوسم (مثال: VIP)"
+                    onChange={(e) => {
+                      const next = [...calc.packages];
+                      next[idx] = { ...pkg, badgeAr: e.target.value };
+                      setCalc({ packages: next });
+                    }}
+                    className={inputCls}
+                  />
+                  <input
+                    type="number"
+                    min={0}
+                    dir="ltr"
+                    value={pkg.price}
+                    placeholder="السعر"
+                    onChange={(e) => {
+                      const next = [...calc.packages];
+                      next[idx] = { ...pkg, price: Number(e.target.value || 0) };
+                      setCalc({ packages: next });
+                    }}
+                    className={inputCls}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setCalc({ packages: calc.packages.filter((_, i) => i !== idx) })}
+                    className="inline-flex h-10 items-center justify-center gap-1 rounded-xl border border-red-400/40 text-xs font-bold text-red-500"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" /> حذف الباقة
+                  </button>
+                </div>
+                <textarea
+                  rows={2}
+                  value={pkg.descAr}
+                  placeholder="وصف محتويات الباقة…"
+                  onChange={(e) => {
+                    const next = [...calc.packages];
+                    next[idx] = { ...pkg, descAr: e.target.value };
+                    setCalc({ packages: next });
+                  }}
+                  className={textAreaCls}
+                />
+              </div>
+            ))}
+          </div>
+
+          {/* Addons */}
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--muted)] p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-sm font-extrabold">الإضافات الاختيارية</span>
+              <button
+                type="button"
+                onClick={() =>
+                  setCalc({
+                    addons: [
+                      ...calc.addons,
+                      { id: `add_${Date.now()}`, nameAr: "إضافة جديدة", nameEn: "New Addon", price: 50 },
+                    ],
+                  })
+                }
+                className="inline-flex h-8 items-center gap-1 rounded-full bg-[var(--primary)] px-3 text-[11px] font-bold text-white"
+              >
+                <Plus className="h-3 w-3" /> إضافة ميزة
+              </button>
+            </div>
+            {calc.addons.map((ad, idx) => (
+              <div key={ad.id + idx} className="grid grid-cols-1 gap-2 sm:grid-cols-12">
+                <input
+                  value={ad.nameAr}
+                  placeholder="اسم الإضافة (عربي)"
+                  onChange={(e) => {
+                    const next = [...calc.addons];
+                    next[idx] = { ...ad, nameAr: e.target.value };
+                    setCalc({ addons: next });
+                  }}
+                  className={`${inputCls} sm:col-span-5`}
+                />
+                <input
+                  dir="ltr"
+                  value={ad.nameEn}
+                  placeholder="Addon Name (EN)"
+                  onChange={(e) => {
+                    const next = [...calc.addons];
+                    next[idx] = { ...ad, nameEn: e.target.value };
+                    setCalc({ addons: next });
+                  }}
+                  className={`${inputCls} sm:col-span-4`}
+                />
+                <input
+                  type="number"
+                  min={0}
+                  dir="ltr"
+                  value={ad.price}
+                  onChange={(e) => {
+                    const next = [...calc.addons];
+                    next[idx] = { ...ad, price: Number(e.target.value || 0) };
+                    setCalc({ addons: next });
+                  }}
+                  className={`${inputCls} sm:col-span-2`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setCalc({ addons: calc.addons.filter((_, i) => i !== idx) })}
+                  className="flex h-10 items-center justify-center rounded-xl border border-red-400/40 text-red-500 sm:col-span-1"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
               </div>
             ))}
           </div>

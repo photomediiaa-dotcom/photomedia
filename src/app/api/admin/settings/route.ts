@@ -31,6 +31,7 @@ export async function PUT(request: Request) {
       "splash_enabled",
       "vault_view_mode",
       "portal_login_mode",
+      "portal_phone_prompt_mode",
       "reviews_visible",
       "sections_json",
       "contacts_json",

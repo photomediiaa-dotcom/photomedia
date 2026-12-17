@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Download,
   Heart,
   LayoutGrid,
   Lock,
@@ -53,6 +54,9 @@ interface PortalVault3DProps {
   canAccessHonors: boolean;
   currentFiles: VaultDriveFile[];
   favoritesCount: number;
+  zipBusy?: boolean;
+  zipStatus?: string;
+  onDownloadAllZip?: () => void;
   onSubmitFavorites: () => void;
   onRequestSharedFolder: (which: "details" | "honors") => void;
   onOpenLightbox: (file: VaultDriveFile) => void;
@@ -210,6 +214,9 @@ export function PortalVault3D({
   canAccessHonors,
   currentFiles,
   favoritesCount,
+  zipBusy = false,
+  zipStatus = "",
+  onDownloadAllZip,
   onSubmitFavorites,
   onRequestSharedFolder,
   onOpenLightbox,
@@ -806,6 +813,18 @@ export function PortalVault3D({
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            {onDownloadAllZip && (
+              <button
+                type="button"
+                disabled={zipBusy}
+                onClick={onDownloadAllZip}
+                title="تنزيل كامل الأرشيف في ملف مضغوط ZIP"
+                className="inline-flex h-8 items-center gap-1 rounded-full border border-[#ff6b00]/60 bg-[#ff6b00]/15 px-2.5 text-[11px] font-bold text-[#ff8533] hover:bg-[#ff6b00] hover:text-white disabled:opacity-60 sm:h-9 sm:px-3.5 sm:text-xs"
+              >
+                <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span className="hidden sm:inline">{zipBusy ? zipStatus || "جارٍ الضغط…" : "تنزيل الكل ZIP"}</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={onSubmitFavorites}

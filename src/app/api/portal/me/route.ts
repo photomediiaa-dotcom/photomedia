@@ -11,6 +11,10 @@ export async function GET() {
 
   const settings = await getSiteSettings();
   const vaultViewMode = settings.vault_view_mode === "classic" ? "classic" : "3d";
+  const phonePromptMode =
+    settings.portal_phone_prompt_mode === "off" || settings.portal_phone_prompt_mode === "required"
+      ? settings.portal_phone_prompt_mode
+      : "optional";
 
   // Fictional Demo Preview response with local sample images only (no real student data!)
   if (session.studentId === -1 || session.code === "PM-DEMO-2026") {
@@ -162,6 +166,8 @@ export async function GET() {
       authenticated: true,
       isSpecialAccount: true,
       vaultViewMode,
+      phonePromptMode,
+      showPhonePrompt: phonePromptMode !== "off" && !acc.phone,
       student: {
         id: -2,
         full_name: acc.name,
@@ -227,6 +233,8 @@ export async function GET() {
   return NextResponse.json({
     authenticated: true,
     vaultViewMode,
+    phonePromptMode,
+    showPhonePrompt: phonePromptMode !== "off" && !student.phone,
     student: {
       id: Number(student.id),
       full_name: student.full_name,
@@ -312,4 +320,35 @@ export async function POST(request: Request) {
     ok: true,
     message: "تم إرسال طلب الصلاحية إلى إدارة فوتوميديا بنجاح.",
   });
+}
+
+export async function PATCH(request: Request) {
+  const session = await getStudentSession();
+  if (!session) {
+    return NextResponse.json({ error: "يجب تسجيل الدخول أولاً." }, { status: 401 });
+  }
+
+  const body = (await request.json()) as { phone?: string };
+  const phone = (body.phone || "").trim();
+  if (!phone || phone.replace(/\D/g, "").length < 7) {
+    return NextResponse.json({ error: "يرجى إدخال رقم هاتف صحيح." }, { status: 400 });
+  }
+
+  if (session.studentId === -1 || session.code === "PM-DEMO-2026") {
+    return NextResponse.json({ ok: true, message: "تم حفظ رقم الهاتف (وضع المعاينة)." });
+  }
+
+  if (session.specialAccountId) {
+    await execSql("UPDATE special_accounts SET phone = ? WHERE id = ?", [
+      phone,
+      Number(session.specialAccountId),
+    ]);
+  } else {
+    await execSql("UPDATE students SET phone = ? WHERE id = ?", [
+      phone,
+      Number(session.studentId),
+    ]);
+  }
+
+  return NextResponse.json({ ok: true, message: "تم حفظ رقم واتسابك بنجاح ليصلك كل جديد!" });
 }

@@ -320,6 +320,7 @@ async function initSchemaAndSeed() {
     ["splash_enabled", "1"],
     ["vault_view_mode", "3d"],
     ["portal_login_mode", "identity_students_code_specials"],
+    ["portal_phone_prompt_mode", "optional"],
     ["sections_json", JSON.stringify(DEFAULT_SECTIONS)],
     ["contacts_json", JSON.stringify(DEFAULT_CONTACTS)],
   ];
@@ -521,7 +522,12 @@ async function initSchemaAndSeed() {
             sql: "SELECT id FROM students WHERE archive_id = ? AND drive_folder_id = ?",
             args: [archiveId, sf.id],
           });
-          if (existsSub.rows.length === 0) {
+          if (existsSub.rows.length > 0) {
+            await client.execute({
+              sql: "UPDATE students SET full_name = ? WHERE id = ? AND full_name != ?",
+              args: [sf.name.trim(), Number(existsSub.rows[0].id), sf.name.trim()],
+            });
+          } else {
             const nm = sf.name.trim();
             const isCrew =
               nm.includes("فريق التصوير") ||
@@ -634,6 +640,25 @@ function isLikelyNumberedOrPrefixedAlias(name: string): boolean {
   return /^\d+\s*[-–—.]/.test(norm) || /^(الفقره الغنائيه|فقره)\s*[-–—:]/.test(norm);
 }
 
+function isExcludedFromSpecials(name: string): boolean {
+  const norm = normalizeSpecialName(name);
+  return (
+    norm.includes("ضيوف") ||
+    norm.includes("حضور") ||
+    norm.includes("اهالي") ||
+    norm.includes("خريج") ||
+    norm.includes("افتتاحي") ||
+    norm.includes("جماعيه") ||
+    norm.includes("رمي القبعات") ||
+    norm.includes("عفويه") ||
+    norm.includes("كلمات") ||
+    norm.includes("القران") ||
+    norm.includes("تكريم") ||
+    norm.includes("القسم الطبي") ||
+    norm.includes("تفاصيل الخريجين")
+  );
+}
+
 function isLikelyJointPersonName(name: string): boolean {
   const norm = normalizeSpecialName(name);
   // Joint person names like "الفنان سامي سهيم وماجد باشماخ" or "المقدم هشام عيسى ويزيد الربيعي"
@@ -658,12 +683,24 @@ export async function syncSpecialAccountsInternal(client: Client): Promise<numbe
      ORDER BY id ASC`
   );
 
-  const folders = rows.rows.map((r) => ({
-    sid: Number(r.id),
-    fullName: String(r.full_name || "").trim(),
-    norm: normalizeSpecialName(String(r.full_name || "")),
-    cat: detectSpecialCategory(String(r.full_name || ""), String(r.member_type || "")),
-  })).filter((x) => x.fullName.length > 0);
+  const folders = rows.rows
+    .map((r) => ({
+      sid: Number(r.id),
+      fullName: String(r.full_name || "").trim(),
+      norm: normalizeSpecialName(String(r.full_name || "")),
+      cat: detectSpecialCategory(String(r.full_name || ""), String(r.member_type || "")),
+    }))
+    .filter((x) => x.fullName.length > 0 && !isExcludedFromSpecials(x.fullName) && x.cat !== "guest");
+
+  // Clean up any previously created guest/graduate/speech accounts from special_accounts
+  const existingAll = await client.execute("SELECT id, name, role_category FROM special_accounts");
+  for (const row of existingAll.rows) {
+    const nm = String(row.name || "");
+    const rc = String(row.role_category || "");
+    if (rc === "guest" || isExcludedFromSpecials(nm)) {
+      await client.execute({ sql: "DELETE FROM special_accounts WHERE id = ?", args: [Number(row.id)] });
+    }
+  }
 
   let createdCount = 0;
 
@@ -720,10 +757,14 @@ export async function syncSpecialAccountsInternal(client: Client): Promise<numbe
     if (exact) {
       matchedIds.add(exact.id);
     } else {
-      // Match solo core names inside joint names OR numbered/prefixed aliases like "03 - المقدم هشام عيسى"
+      // Match solo core names inside joint names, numbered aliases, or "فريق التصوير والتنظيم"
       for (const acc of allAccounts) {
         if (isLikelyJointPersonName(acc.name) || isLikelyNumberedOrPrefixedAlias(acc.name)) continue;
         if (acc.core.length >= 5 && f.norm.includes(acc.core)) {
+          matchedIds.add(acc.id);
+        } else if (f.norm.includes("فريق التصوير") && acc.norm.includes("فريق التصوير")) {
+          matchedIds.add(acc.id);
+        } else if (f.norm.includes("فريق التنظيم") && acc.norm.includes("فريق التنظيم")) {
           matchedIds.add(acc.id);
         }
       }

@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowUp, Globe, Play, X } from "lucide-react";
 import { Navbar, type NavSectionItem } from "./Navbar";
 import { useLang } from "./LanguageProvider";
-import { DEFAULT_SITE_CONTENT, type SiteContentConfig } from "@/lib/site-content";
+import { DEFAULT_CALCULATOR, DEFAULT_SITE_CONTENT, type SiteContentConfig } from "@/lib/site-content";
 
 export interface ContactItem {
   label: string;
@@ -262,12 +262,19 @@ export function HomeClient({
   // Smooth Lightbox
   const [lightbox, setLightbox] = useState<{ img: string; title: string; desc: string } | null>(null);
 
-  // Quote Calculator
+  // Quote Calculator (Crew Steppers + Ready Packages + Addons + Currency & Discounts)
+  const calcCfg = content.calculator ?? DEFAULT_CALCULATOR;
+  const [calcTab, setCalcTab] = useState<"custom" | "packages">("custom");
   const [calcService, setCalcService] = useState(servicesList[0]?.nameAr || SERVICES_14[0].nameAr);
-  const [calcCams, setCalcCams] = useState("2");
-  const [addDrone, setAddDrone] = useState(false);
-  const [addPortal, setAddPortal] = useState(true);
-  const [addReels, setAddReels] = useState(false);
+  const [selectedPkgId, setSelectedPkgId] = useState(calcCfg.packages[0]?.id || "");
+  const [crewCounts, setCrewCounts] = useState<Record<string, number>>(() => {
+    const init: Record<string, number> = {};
+    calcCfg.crewOptions.forEach((o, i) => {
+      init[o.id] = i === 1 || i === 4 ? 1 : 0;
+    });
+    return init;
+  });
+  const [selectedAddons, setSelectedAddons] = useState<string[]>([calcCfg.addons[0]?.id || "portal_qr"]);
 
   // Subtle ambient cursor glow ref
   const cursorGlowRef = useRef<HTMLDivElement>(null);
@@ -444,16 +451,42 @@ export function HomeClient({
 
   // WhatsApp Quote Link
   const whatsappUrl = `https://wa.me/967${whatsappClean}`;
-  const calcExtras = [
-    addDrone ? (isEn ? "4K Aerial Drone" : "تصوير جوي درون 4K") : "",
-    addPortal ? (isEn ? "Cloud Vault + QR" : "بوابة أرشيف + QR") : "",
-    addReels ? (isEn ? "Fast Social Reels" : "ريلز سوشل ميديا سريع") : "",
-  ]
-    .filter(Boolean)
+  const chosenPkg = calcCfg.packages.find((p) => p.id === selectedPkgId) ?? calcCfg.packages[0];
+  const crewTotal = calcCfg.crewOptions.reduce(
+    (sum, opt) => sum + (crewCounts[opt.id] || 0) * opt.unitPrice,
+    0
+  );
+  const addonsTotal = calcCfg.addons
+    .filter((a) => selectedAddons.includes(a.id))
+    .reduce((sum, a) => sum + a.price, 0);
+  const rawTotal =
+    calcTab === "packages" ? (chosenPkg?.price || 0) + addonsTotal : crewTotal + addonsTotal;
+  const discountVal =
+    calcCfg.discountPercent > 0 ? Math.round((rawTotal * calcCfg.discountPercent) / 100) : 0;
+  const finalTotal = Math.max(0, rawTotal - discountVal);
+
+  const crewSummaryText = calcCfg.crewOptions
+    .filter((o) => (crewCounts[o.id] || 0) > 0)
+    .map((o) => `${isEn ? o.nameEn : o.nameAr} × ${crewCounts[o.id]}`)
     .join(" + ");
+  const addonsSummaryText = calcCfg.addons
+    .filter((a) => selectedAddons.includes(a.id))
+    .map((a) => (isEn ? a.nameEn : a.nameAr))
+    .join(" + ");
+
   const calcSummary = isEn
-    ? `Service: ${calcService} · Cameras: ${calcCams}${calcExtras ? ` · Add-ons: ${calcExtras}` : ""}`
-    : `الخدمة: ${calcService} · الكاميرات: ${calcCams}${calcExtras ? ` · الإضافات: ${calcExtras}` : ""}`;
+    ? `Service: ${calcService} · ${
+        calcTab === "packages"
+          ? `Package: ${chosenPkg?.nameEn || ""}`
+          : `Crew: ${crewSummaryText || "None"}`
+      }${addonsSummaryText ? ` · Add-ons: ${addonsSummaryText}` : ""} · Total: ${finalTotal} ${calcCfg.currency}`
+    : `الخدمة: ${calcService} · ${
+        calcTab === "packages"
+          ? `الباقة: ${chosenPkg?.nameAr || ""}`
+          : `الطاقم: ${crewSummaryText || "بدون"}`
+      }${addonsSummaryText ? ` · الإضافات: ${addonsSummaryText}` : ""} · الإجمالي: ${finalTotal} ${calcCfg.currency}${
+        discountVal > 0 ? ` (بعد خصم ${calcCfg.discountPercent}%)` : ""
+      }`;
   const calcWaUrl = `${whatsappUrl}?text=${encodeURIComponent(
     `${isEn ? "Hello Photomedia, I'd like a quote for: " : "مرحباً فوتوميديا، أرغب بطلب عرض سعر: "}${calcSummary}`
   )}`;
@@ -1098,69 +1131,199 @@ export function HomeClient({
           <div className="optical-beam" />
           <div className="scene-3d-inner mx-auto max-w-[1280px] px-5 sm:px-8">
             <div className="adaptive-glass rounded-[28px] p-6 sm:p-10">
-              <span className="text-xs font-bold text-[#ff6b00]">
-                {isEn ? "INTERACTIVE QUOTE CALCULATOR" : "حاسبة الحجز والعرض السريع"}
-              </span>
-              <h2 className="mt-1 text-2xl font-extrabold sm:text-3xl">
-                {isEn
-                  ? "Configure Your Package & Send Directly to WhatsApp"
-                  : "جهّز باقة تغطيتك وأرسلها مباشرة لواتساب"}
-              </h2>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <span className="text-xs font-bold text-[#ff6b00]">
+                    {isEn ? "INTERACTIVE QUOTE CALCULATOR" : "حاسبة الحجز والباقات"}
+                  </span>
+                  <h2 className="mt-1 text-2xl font-extrabold sm:text-3xl">
+                    {isEn
+                      ? "Choose a Ready Package or Customize Your Crew"
+                      : "اختر باقة جاهزة أو خصّص طاقم التصوير بالعدد"}
+                  </h2>
+                </div>
+                <div className="inline-flex rounded-full border border-[var(--border)] bg-[var(--surface-2)] p-1">
+                  <button
+                    type="button"
+                    onClick={() => setCalcTab("custom")}
+                    className={`rounded-full px-4 py-1.5 text-xs font-bold transition-colors ${
+                      calcTab === "custom" ? "bg-[var(--primary)] text-white" : "text-[var(--muted-fg)]"
+                    }`}
+                  >
+                    {isEn ? "Custom Crew" : "تخصيص الطاقم"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCalcTab("packages")}
+                    className={`rounded-full px-4 py-1.5 text-xs font-bold transition-colors ${
+                      calcTab === "packages" ? "bg-[var(--primary)] text-white" : "text-[var(--muted-fg)]"
+                    }`}
+                  >
+                    {isEn ? "Ready Packages" : "الباقات الجاهزة"}
+                  </button>
+                </div>
+              </div>
+
+              {(isEn ? calcCfg.offerBannerEn : calcCfg.offerBannerAr) && (
+                <div className="mt-4 rounded-xl border border-[#ff6b00]/30 bg-[#ff6b00]/10 px-4 py-2.5 text-xs font-bold text-[#ff8533]">
+                  ✦ {isEn ? calcCfg.offerBannerEn : calcCfg.offerBannerAr}
+                  {calcCfg.discountPercent > 0 && ` (-${calcCfg.discountPercent}%)`}
+                </div>
+              )}
+
               <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
                 <div className="space-y-4 lg:col-span-8">
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div>
-                      <label htmlFor="calcSvc" className="mb-1.5 block text-xs font-bold">
-                        {isEn ? "Service Type" : "نوع الخدمة"}
-                      </label>
-                      <select
-                        id="calcSvc"
-                        value={calcService}
-                        onChange={(e) => setCalcService(e.target.value)}
-                        className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 text-sm font-semibold"
-                      >
-                        {servicesList.map((s, idx) => (
-                          <option key={`${s.badge}-${idx}`} value={s.nameAr}>
-                            {isEn ? s.nameEn : s.nameAr}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label htmlFor="calcCams" className="mb-1.5 block text-xs font-bold">
-                        {isEn ? "Cameras Count" : "عدد الكاميرات"}
-                      </label>
-                      <select
-                        id="calcCams"
-                        value={calcCams}
-                        onChange={(e) => setCalcCams(e.target.value)}
-                        className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 text-sm font-semibold"
-                      >
-                        <option value="1">{isEn ? "1 Cinema 4K Camera" : "1 كاميرا سينمائية 4K"}</option>
-                        <option value="2">{isEn ? "2 Cameras (Dual Coverage)" : "2 كاميرات (تغطية مزدوجة)"}</option>
-                        <option value="3+">{isEn ? "3+ Cameras (Full Crew)" : "3+ كاميرات (فريق بث كامل)"}</option>
-                      </select>
-                    </div>
+                  <div>
+                    <label htmlFor="calcSvc" className="mb-1.5 block text-xs font-bold">
+                      {isEn ? "Event / Service Type" : "نوع المناسبة / الخدمة"}
+                    </label>
+                    <select
+                      id="calcSvc"
+                      value={calcService}
+                      onChange={(e) => setCalcService(e.target.value)}
+                      className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 text-sm font-semibold"
+                    >
+                      {servicesList.map((s, idx) => (
+                        <option key={`${s.badge}-${idx}`} value={s.nameAr}>
+                          {isEn ? s.nameEn : s.nameAr}
+                        </option>
+                      ))}
+                    </select>
                   </div>
-                  <div className="flex flex-wrap gap-3 text-xs font-bold">
-                    <label className="adaptive-glass flex cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2.5">
-                      <input type="checkbox" checked={addDrone} onChange={(e) => setAddDrone(e.target.checked)} className="accent-[#ff6b00]" />
-                      <span>{isEn ? "4K Aerial Drone" : "تصوير جوي (درون 4K)"}</span>
-                    </label>
-                    <label className="adaptive-glass flex cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2.5">
-                      <input type="checkbox" checked={addPortal} onChange={(e) => setAddPortal(e.target.checked)} className="accent-[#8b35f6]" />
-                      <span>{isEn ? "Cloud Vault + QR Codes" : "بوابة أرشيف سحابي + رموز QR"}</span>
-                    </label>
-                    <label className="adaptive-glass flex cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2.5">
-                      <input type="checkbox" checked={addReels} onChange={(e) => setAddReels(e.target.checked)} className="accent-[#ff6b00]" />
-                      <span>{isEn ? "Fast Social Reels" : "ريلز سوشل ميديا سريع"}</span>
-                    </label>
-                  </div>
+
+                  {calcTab === "custom" ? (
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      {calcCfg.crewOptions.map((opt) => {
+                        const qty = crewCounts[opt.id] || 0;
+                        return (
+                          <div
+                            key={opt.id}
+                            className="adaptive-glass flex items-center justify-between gap-2 rounded-2xl p-3.5"
+                          >
+                            <div className="min-w-0">
+                              <div className="truncate text-xs font-extrabold">
+                                {isEn ? opt.nameEn : opt.nameAr}
+                              </div>
+                              <div className="mt-0.5 font-mono text-[11px] text-[#ff8533]">
+                                {opt.unitPrice} {calcCfg.currency}
+                              </div>
+                            </div>
+                            <div className="flex shrink-0 items-center gap-2">
+                              <button
+                                type="button"
+                                aria-label="إنقاص"
+                                onClick={() =>
+                                  setCrewCounts((prev) => ({
+                                    ...prev,
+                                    [opt.id]: Math.max(0, (prev[opt.id] || 0) - 1),
+                                  }))
+                                }
+                                className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--card)] text-sm font-bold"
+                              >
+                                −
+                              </button>
+                              <span className="w-5 text-center font-mono text-sm font-extrabold">
+                                {qty}
+                              </span>
+                              <button
+                                type="button"
+                                aria-label="زيادة"
+                                onClick={() =>
+                                  setCrewCounts((prev) => ({
+                                    ...prev,
+                                    [opt.id]: Math.min(opt.maxQty, (prev[opt.id] || 0) + 1),
+                                  }))
+                                }
+                                className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--primary)] text-sm font-bold text-white"
+                              >
+                                +
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                      {calcCfg.packages.map((pkg) => {
+                        const active = chosenPkg?.id === pkg.id;
+                        return (
+                          <button
+                            key={pkg.id}
+                            type="button"
+                            onClick={() => setSelectedPkgId(pkg.id)}
+                            className={`rounded-2xl border p-4 text-right transition-all ${
+                              active
+                                ? "border-[#ff6b00] bg-[#ff6b00]/10 shadow-md"
+                                : "border-[var(--border)] bg-[var(--surface-2)] hover:border-[#ff6b00]/50"
+                            }`}
+                          >
+                            <span className="inline-block rounded-full bg-[#ff6b00]/20 px-2.5 py-0.5 text-[10px] font-bold text-[#ff8533]">
+                              {isEn ? pkg.badgeEn : pkg.badgeAr}
+                            </span>
+                            <div className="mt-2 text-sm font-extrabold">
+                              {isEn ? pkg.nameEn : pkg.nameAr}
+                            </div>
+                            <p className="mt-1 text-[11px] leading-relaxed text-[var(--muted-fg)]">
+                              {isEn ? pkg.descEn : pkg.descAr}
+                            </p>
+                            <div className="mt-3 font-mono text-base font-extrabold text-gradient-brand">
+                              {pkg.price} {calcCfg.currency}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {calcCfg.addons.length > 0 && (
+                    <div className="flex flex-wrap gap-2.5 text-xs font-bold">
+                      {calcCfg.addons.map((ad) => {
+                        const on = selectedAddons.includes(ad.id);
+                        return (
+                          <label
+                            key={ad.id}
+                            className={`adaptive-glass flex cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2.5 ${
+                              on ? "border-[#ff6b00]" : ""
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={on}
+                              onChange={() =>
+                                setSelectedAddons((prev) =>
+                                  prev.includes(ad.id)
+                                    ? prev.filter((x) => x !== ad.id)
+                                    : [...prev, ad.id]
+                                )
+                              }
+                              className="accent-[#ff6b00]"
+                            />
+                            <span>{isEn ? ad.nameEn : ad.nameAr}</span>
+                            <span className="font-mono text-[11px] text-[#ff8533]">
+                              (+{ad.price} {calcCfg.currency})
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
+
                 <div className="adaptive-glass-glow flex flex-col justify-between rounded-2xl p-5 lg:col-span-4">
                   <div>
                     <div className="text-xs font-bold text-[#ff8533]">
-                      {isEn ? "Ready Booking Summary" : "ملخص الطلب الجاهز"}
+                      {isEn ? "Estimated Quote Summary" : "ملخص العرض والتكلفة التقديرية"}
+                    </div>
+                    <div className="mt-2 flex items-baseline gap-2">
+                      <span className="font-mono text-3xl font-extrabold text-gradient-brand">
+                        {finalTotal} {calcCfg.currency}
+                      </span>
+                      {discountVal > 0 && (
+                        <span className="font-mono text-xs text-[var(--muted-fg)] line-through">
+                          {rawTotal} {calcCfg.currency}
+                        </span>
+                      )}
                     </div>
                     <p className="mt-2 text-xs leading-relaxed text-[var(--muted-fg)]">{calcSummary}</p>
                   </div>

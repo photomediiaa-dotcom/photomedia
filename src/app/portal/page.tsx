@@ -19,6 +19,7 @@ import {
 import { Navbar } from "@/components/Navbar";
 import { PortalVault3D } from "@/components/PortalVault3D";
 import { SelfieFaceVerify } from "@/components/SelfieFaceVerify";
+import { buildZipBlob, type ZipEntryInput } from "@/lib/zip";
 
 interface DriveFile {
   fileId: string;
@@ -46,6 +47,8 @@ interface PortalSessionData {
   authenticated: boolean;
   isSpecialAccount?: boolean;
   vaultViewMode?: "3d" | "classic";
+  phonePromptMode?: "optional" | "required" | "off";
+  showPhonePrompt?: boolean;
   eventGroups?: PortalEventGroup[];
   student: {
     id: number;
@@ -125,6 +128,11 @@ export default function PortalPage() {
   const [vaultMode, setVaultMode] = useState<"3d" | "classic">("3d");
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [rateModalOpen, setRateModalOpen] = useState(false);
+  const [phoneModalOpen, setPhoneModalOpen] = useState(false);
+  const [promptPhoneVal, setPromptPhoneVal] = useState("");
+  const [phoneSaving, setPhoneSaving] = useState(false);
+  const [zipBusy, setZipBusy] = useState(false);
+  const [zipStatus, setZipStatus] = useState("");
   const [folderTab, setFolderTab] = useState<"personal" | "details" | "honors">("personal");
   const [mediaFilter, setMediaFilter] = useState<"all" | "photo" | "video">("all");
   const [visibleCount, setVisibleCount] = useState(24);
@@ -147,6 +155,7 @@ export default function PortalPage() {
         const data = (await res.json()) as PortalSessionData;
         setSession(data);
         setVaultMode(data.vaultViewMode === "classic" ? "classic" : "3d");
+        setPhoneModalOpen(Boolean(data.showPhonePrompt));
         if (data.isSpecialAccount && data.eventGroups && data.eventGroups.length > 0) {
           const first = data.eventGroups[0];
           setSelectedEventId(first.groupKey || `${first.archiveId}-${first.folderId}`);
@@ -163,6 +172,13 @@ export default function PortalPage() {
 
   useEffect(() => {
     void fetchSession();
+    if (typeof window !== "undefined") {
+      const codeParam = new URLSearchParams(window.location.search).get("code");
+      if (codeParam && codeParam.trim()) {
+        setAccessCode(codeParam.trim().toUpperCase());
+        setAuthTab("login");
+      }
+    }
     fetch("/api/portal/face-candidates?archiveId=all", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d: { archives?: Array<{ id: number; title: string; category: string }> } | null) => {
@@ -333,6 +349,95 @@ export default function PortalPage() {
     });
     const d = (await res.json()) as { message?: string; error?: string };
     showToast(d.message || d.error || "تم إرسال الطلب");
+  }
+
+  async function handleSavePromptPhone(e: React.FormEvent) {
+    e.preventDefault();
+    if (!promptPhoneVal.trim()) return;
+    setPhoneSaving(true);
+    try {
+      const res = await fetch("/api/portal/me", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone: promptPhoneVal.trim() }),
+      });
+      const d = (await res.json()) as { message?: string; error?: string };
+      if (res.ok) {
+        setPhoneModalOpen(false);
+        showToast(d.message || "تم حفظ رقم واتسابك بنجاح!");
+      } else {
+        showToast(d.error || "تعذر حفظ الرقم.");
+      }
+    } finally {
+      setPhoneSaving(false);
+    }
+  }
+
+  async function handleDownloadAllZip() {
+    if (!session || zipBusy) return;
+    const foldersToZip: Array<{ folderName: string; files: DriveFile[] }> = [];
+    if (session.isSpecialAccount && session.eventGroups?.length) {
+      for (const eg of session.eventGroups) {
+        if (eg.files.length > 0) {
+          foldersToZip.push({ folderName: eg.archiveTitle, files: eg.files });
+        }
+      }
+    } else {
+      if (session.folders.personal.files.length > 0) {
+        foldersToZip.push({ folderName: "ملفاتي الخاصة", files: session.folders.personal.files });
+      }
+      if (session.student.can_access_details && session.folders.details?.files?.length) {
+        foldersToZip.push({ folderName: "مجلد التفاصيل", files: session.folders.details.files });
+      }
+      if (session.student.can_access_honors && session.folders.honors?.files?.length) {
+        foldersToZip.push({ folderName: "تكريم عام ومشترك", files: session.folders.honors.files });
+      }
+    }
+
+    const total = foldersToZip.reduce((acc, f) => acc + f.files.length, 0);
+    if (total === 0) {
+      showToast("لا توجد ملفات متاحة للتنزيل حالياً.");
+      return;
+    }
+
+    setZipBusy(true);
+    let done = 0;
+    const entries: ZipEntryInput[] = [];
+    try {
+      for (const grp of foldersToZip) {
+        const cleanFolder = grp.folderName.replace(/[\\/:*?"<>|]+/g, "-").trim();
+        for (const f of grp.files) {
+          done++;
+          setZipStatus(`${done}/${total}`);
+          try {
+            const url = getDirectDownloadUrl(f);
+            const res = await fetch(url);
+            if (!res.ok) continue;
+            const buf = new Uint8Array(await res.arrayBuffer());
+            const cleanName = f.name.replace(/[\\/:*?"<>|]+/g, "_").trim();
+            entries.push({ path: `${cleanFolder}/${cleanName}`, data: buf });
+          } catch {
+            // skip unreachable file
+          }
+        }
+      }
+
+      if (entries.length === 0) {
+        showToast("تعذر جلب الملفات لضغطها حالياً.");
+        return;
+      }
+
+      const blob = buildZipBlob(entries);
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `${session.student.full_name.replace(/[\\/:*?"<>|]+/g, "-")}-photomedia.zip`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast(`تم تنزيل الأرشيف المضغوط (${entries.length} ملف) بنجاح!`);
+    } finally {
+      setZipBusy(false);
+      setZipStatus("");
+    }
   }
 
   const activeEventGroup = useMemo(() => {
@@ -1144,6 +1249,9 @@ export default function PortalPage() {
             canAccessHonors={session.student.can_access_honors}
             currentFiles={currentFiles}
             favoritesCount={favorites.length}
+            zipBusy={zipBusy}
+            zipStatus={zipStatus}
+            onDownloadAllZip={() => void handleDownloadAllZip()}
             onSubmitFavorites={() => void submitFavorites()}
             onRequestSharedFolder={(which) => void requestSharedFolder(which)}
             onOpenLightbox={(file) => setLightbox(file)}
@@ -1166,6 +1274,15 @@ export default function PortalPage() {
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={zipBusy}
+                  onClick={() => void handleDownloadAllZip()}
+                  className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[var(--primary)] bg-[var(--accent)] px-4 text-xs font-bold text-[var(--primary)] disabled:opacity-60"
+                >
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{zipBusy ? `جارٍ الضغط (${zipStatus})…` : "تنزيل الكل ZIP"}</span>
+                </button>
                 <button
                   type="button"
                   onClick={submitFavorites}
@@ -1567,6 +1684,65 @@ export default function PortalPage() {
             >
               إرسال التقييم والملاحظات
             </button>
+          </form>
+        </div>
+      )}
+
+      {/* Phone Notification Prompt Modal (after first login if missing) */}
+      {session && phoneModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 grid place-items-center bg-black/75 p-4 backdrop-blur-sm"
+        >
+          <form
+            onSubmit={handleSavePromptPhone}
+            className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 shadow-2xl space-y-4"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-extrabold">أضف رقم واتسابك ليصلك كل جديد</h3>
+              {session.phonePromptMode !== "required" && (
+                <button
+                  type="button"
+                  onClick={() => setPhoneModalOpen(false)}
+                  aria-label="إغلاق"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border)]"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+            <p className="text-xs leading-relaxed text-[var(--muted-fg)]">
+              سجّل رقم هاتفك (واتساب) لنرسل لك إشعاراً فور إضافة صور أو حفلات جديدة أو عروض حصرية من فريق فوتوميديا.
+            </p>
+            <input
+              type="tel"
+              inputMode="tel"
+              dir="ltr"
+              required
+              value={promptPhoneVal}
+              onChange={(e) => setPromptPhoneVal(e.target.value)}
+              placeholder="77xxxxxxx…"
+              className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 font-mono text-sm"
+            />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <button
+                type="submit"
+                disabled={phoneSaving}
+                className="inline-flex h-10 items-center rounded-full bg-[var(--primary)] px-6 text-xs font-bold text-white disabled:opacity-60"
+              >
+                {phoneSaving ? "جارٍ الحفظ…" : "حفظ رقم الواتساب"}
+              </button>
+              {session.phonePromptMode !== "required" && (
+                <button
+                  type="button"
+                  onClick={() => setPhoneModalOpen(false)}
+                  className="text-xs font-bold text-[var(--muted-fg)] hover:underline"
+                >
+                  تخطي الآن
+                </button>
+              )}
+            </div>
           </form>
         </div>
       )}

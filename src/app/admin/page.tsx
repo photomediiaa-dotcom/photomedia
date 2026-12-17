@@ -181,6 +181,7 @@ export default function AdminPage() {
   const [splashEnabled, setSplashEnabled] = useState(true);
   const [vaultViewMode, setVaultViewMode] = useState<"3d" | "classic">("3d");
   const [portalLoginMode, setPortalLoginMode] = useState<"identity_students_code_specials" | "code_only" | "code_and_identity">("identity_students_code_specials");
+  const [portalPhonePromptMode, setPortalPhonePromptMode] = useState<"optional" | "required" | "off">("optional");
   const [reviewsVisible, setReviewsVisible] = useState(true);
   const [themeConfig, setThemeConfig] = useState<DualThemeConfig>(DEFAULT_THEME_CONFIG);
 
@@ -230,7 +231,7 @@ export default function AdminPage() {
   const [genderFilter, setGenderFilter] = useState<"all" | "boys" | "girls" | "artists">("all");
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [copiedId, setCopiedId] = useState<number | null>(null);
-  const [qrStudent, setQrStudent] = useState<AdminStudent | null>(null);
+  const [qrStudent, setQrStudent] = useState<{ full_name: string; access_code: string; phone: string | null } | null>(null);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -271,6 +272,13 @@ export default function AdminPage() {
         st.portal_login_mode === "identity_students_code_specials"
       ) {
         setPortalLoginMode(st.portal_login_mode);
+      }
+      if (
+        st.portal_phone_prompt_mode === "off" ||
+        st.portal_phone_prompt_mode === "required" ||
+        st.portal_phone_prompt_mode === "optional"
+      ) {
+        setPortalPhonePromptMode(st.portal_phone_prompt_mode);
       }
       setReviewsVisible(st.reviews_visible !== "0");
       setThemeConfig(normalizeThemeConfig(st.theme_json, st.primary_color));
@@ -828,6 +836,44 @@ export default function AdminPage() {
                             portalLoginMode === opt.id
                               ? "bg-[var(--primary)] text-white"
                               : "border border-[var(--border)] bg-[var(--card)] text-[var(--muted-fg)] hover:text-[var(--foreground)]"
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Phone Prompt After Login Control */}
+                  <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--border)] bg-[var(--muted)] p-4">
+                    <div>
+                      <div className="text-sm font-bold">خانة إضافة رقم الواتساب بعد الدخول الأول (للإشعارات والعروض)</div>
+                      <div className="text-xs text-[var(--muted-fg)]">
+                        تظهر تلقائياً للفنانين أو العملاء الذين لم يُسجّل رقم هاتفهم بعد.
+                      </div>
+                    </div>
+                    <div className="inline-flex gap-1 rounded-full border border-[var(--border)] bg-[var(--card)] p-1">
+                      {(
+                        [
+                          { id: "optional" as const, label: "اختياري" },
+                          { id: "required" as const, label: "إلزامي" },
+                          { id: "off" as const, label: "مخفي" },
+                        ]
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => {
+                            setPortalPhonePromptMode(opt.id);
+                            void saveCmsSettings(
+                              { portal_phone_prompt_mode: opt.id },
+                              "تم تحديث إعداد خانة رقم الهاتف بعد الدخول."
+                            );
+                          }}
+                          className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
+                            portalPhonePromptMode === opt.id
+                              ? "bg-[var(--primary)] text-white"
+                              : "text-[var(--muted-fg)] hover:text-[var(--foreground)]"
                           }`}
                         >
                           {opt.label}
@@ -1727,8 +1773,23 @@ export default function AdminPage() {
                                 <LogIn className="h-3.5 w-3.5" />
                                 <span>دخول للأرشيف</span>
                               </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setQrStudent({
+                                    full_name: acc.name,
+                                    access_code: acc.access_code,
+                                    phone: acc.phone,
+                                  })
+                                }
+                                title="بطاقة QR ورابط الدخول المباشر"
+                                className="inline-flex h-9 items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--card)] px-3 text-xs font-bold hover:border-[var(--primary)]"
+                              >
+                                <QrCode className="h-3.5 w-3.5" />
+                                <span>QR</span>
+                              </button>
                               <a
-                                href={`https://wa.me/${acc.phone ? "967" + acc.phone.replace(/\D/g, "") : ""}?text=${encodeURIComponent(`مرحباً ${acc.name}، رمز دخولك الموحّد لأرشيف فوتوميديا (مفروز حسب كل حفل): ${acc.access_code}`)}`}
+                                href={`https://wa.me/${acc.phone ? "967" + acc.phone.replace(/\D/g, "") : ""}?text=${encodeURIComponent(`مرحباً ${acc.name}،\nرمز دخولك لأرشيف فوتوميديا: ${acc.access_code}\nرابط الدخول المباشر:\n${typeof window !== "undefined" ? window.location.origin : ""}/portal?code=${encodeURIComponent(acc.access_code)}`)}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--card)] px-3.5 text-xs font-bold"
@@ -2224,16 +2285,20 @@ export default function AdminPage() {
             <h3 className="mt-3 text-lg font-extrabold">{qrStudent.full_name}</h3>
             <p className="mt-1 font-mono text-lg font-bold text-[var(--primary)]">{qrStudent.access_code}</p>
             <p className="mt-2 text-xs text-[var(--muted-fg)]">
-              رابط الدخول: <span dir="ltr">/portal</span>
+              رابط الدخول المباشر:{" "}
+              <span dir="ltr" className="font-mono">
+                /portal?code={qrStudent.access_code}
+              </span>
             </p>
-            <div className="mt-5 flex justify-center gap-2">
+            <div className="mt-5 flex flex-wrap justify-center gap-2">
               <a
-                href={`https://wa.me/967${(qrStudent.phone || "").replace(/\D/g, "")}?text=${encodeURIComponent(`مرحباً ${qrStudent.full_name}، رمز دخولك إلى أرشيف فوتوميديا هو: ${qrStudent.access_code}`)}`}
+                href={`https://wa.me/${qrStudent.phone ? "967" + qrStudent.phone.replace(/\D/g, "") : ""}?text=${encodeURIComponent(`مرحباً ${qrStudent.full_name}،\nرمز دخولك إلى أرشيف فوتوميديا هو: ${qrStudent.access_code}\nرابط الدخول المباشر:\n${typeof window !== "undefined" ? window.location.origin : ""}/portal?code=${encodeURIComponent(qrStudent.access_code)}`)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-10 items-center rounded-full bg-[var(--primary)] px-5 text-xs font-bold text-white"
+                className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[var(--primary)] px-5 text-xs font-bold text-white"
               >
-                إرسال عبر واتساب
+                <MessageCircle className="h-3.5 w-3.5" />
+                <span>إرسال عبر واتساب</span>
               </a>
               <button type="button" onClick={() => setQrStudent(null)} className="inline-flex h-10 items-center rounded-full border border-[var(--border)] px-4 text-xs font-bold">
                 إغلاق

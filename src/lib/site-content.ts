@@ -28,6 +28,42 @@ export interface WorkCardItem {
   img: string;
 }
 
+export interface CalcCrewOption {
+  id: string;
+  nameAr: string;
+  nameEn: string;
+  unitPrice: number;
+  maxQty: number;
+}
+
+export interface CalcPackageItem {
+  id: string;
+  badgeAr: string;
+  badgeEn: string;
+  nameAr: string;
+  nameEn: string;
+  descAr: string;
+  descEn: string;
+  price: number;
+}
+
+export interface CalcAddonItem {
+  id: string;
+  nameAr: string;
+  nameEn: string;
+  price: number;
+}
+
+export interface CalculatorConfig {
+  currency: string;
+  discountPercent: number;
+  offerBannerAr: string;
+  offerBannerEn: string;
+  crewOptions: CalcCrewOption[];
+  packages: CalcPackageItem[];
+  addons: CalcAddonItem[];
+}
+
 export interface SiteContentConfig {
   hero: {
     brandAr: string;
@@ -101,7 +137,59 @@ export interface SiteContentConfig {
     locationAr: string;
     locationEn: string;
   };
+  calculator?: CalculatorConfig;
 }
+
+export const DEFAULT_CALCULATOR: CalculatorConfig = {
+  currency: "$",
+  discountPercent: 0,
+  offerBannerAr: "عرض الموسم: اطلب باقتك الآن واحصل على استشارة إنتاجية مجانية",
+  offerBannerEn: "Season Offer: Book now and get a free production consultation",
+  crewOptions: [
+    { id: "video_static", nameAr: "مصور فيديو ثابت (كاميرا 4K)", nameEn: "Static Video Camera (4K)", unitPrice: 120, maxQty: 6 },
+    { id: "video_gimbal", nameAr: "مصور فيديو متحرك (جيمبل)", nameEn: "Gimbal Moving Video Operator", unitPrice: 150, maxQty: 6 },
+    { id: "drone", nameAr: "مصور درون (تصوير جوي 4K)", nameEn: "4K Aerial Drone Operator", unitPrice: 180, maxQty: 4 },
+    { id: "reels", nameAr: "مصور ريلز وسوشل ميديا", nameEn: "Social Reels Videographer", unitPrice: 100, maxQty: 5 },
+    { id: "photo", nameAr: "مصور فوتوغرافي", nameEn: "Still Photographer", unitPrice: 90, maxQty: 8 },
+  ],
+  packages: [
+    {
+      id: "pkg_silver",
+      badgeAr: "الأكثر طلباً",
+      badgeEn: "Popular",
+      nameAr: "الباقة الفضية للتغطية",
+      nameEn: "Silver Coverage Package",
+      descAr: "1 مصور فيديو متحرك (جيمبل) + 1 مصور فوتوغرافي + مونتاج ملخص احترافي",
+      descEn: "1 Gimbal Videographer + 1 Photographer + Highlight Edit",
+      price: 290,
+    },
+    {
+      id: "pkg_gold",
+      badgeAr: "VIP متكاملة",
+      badgeEn: "VIP Full",
+      nameAr: "الباقة الذهبية VIP",
+      nameEn: "Golden VIP Package",
+      descAr: "2 فيديو (ثابت + جيمبل) + مصور درون 4K + مصور ريلز + 2 فوتوغراف + بوابة أرشيف",
+      descEn: "2 Video (Static + Gimbal) + 4K Drone + Reels + 2 Photo + Cloud Portal",
+      price: 650,
+    },
+    {
+      id: "pkg_grad",
+      badgeAr: "لحفلات التخرج",
+      badgeEn: "Graduations",
+      nameAr: "باقة التخرج والأرشيف الذكي",
+      nameEn: "Graduation & Smart Vault",
+      descAr: "تغطية متعددة الكاميرات + فرز مجلد لكل خريج + رموز دخول + تحقق بالسيلفي AI",
+      descEn: "Multi-cam coverage + per-student folders + QR codes + AI Selfie portal",
+      price: 520,
+    },
+  ],
+  addons: [
+    { id: "portal_qr", nameAr: "بوابة أرشيف سحابي + رموز QR", nameEn: "Cloud Vault + QR Codes", price: 80 },
+    { id: "fast_reels", nameAr: "تسليم ريلز سريع خلال 24 ساعة", nameEn: "24h Express Reels Delivery", price: 60 },
+    { id: "album_print", nameAr: "ألبوم مطبوع فاخر", nameEn: "Luxury Printed Album", price: 110 },
+  ],
+};
 
 export const DEFAULT_SITE_CONTENT: SiteContentConfig = {
   hero: {
@@ -329,6 +417,7 @@ export const DEFAULT_SITE_CONTENT: SiteContentConfig = {
     locationAr: "عدن · اليمن",
     locationEn: "ADEN · YEMEN",
   },
+  calculator: DEFAULT_CALCULATOR,
 };
 
 export function normalizeSiteContent(raw?: string): SiteContentConfig {
@@ -383,6 +472,22 @@ export function normalizeSiteContent(raw?: string): SiteContentConfig {
       footer: {
         ...DEFAULT_SITE_CONTENT.footer,
         ...(p.footer || {}),
+      },
+      calculator: {
+        ...DEFAULT_CALCULATOR,
+        ...(p.calculator || {}),
+        crewOptions:
+          Array.isArray(p.calculator?.crewOptions) && p.calculator.crewOptions.length > 0
+            ? p.calculator.crewOptions
+            : DEFAULT_CALCULATOR.crewOptions,
+        packages:
+          Array.isArray(p.calculator?.packages) && p.calculator.packages.length > 0
+            ? p.calculator.packages
+            : DEFAULT_CALCULATOR.packages,
+        addons:
+          Array.isArray(p.calculator?.addons) && p.calculator.addons.length > 0
+            ? p.calculator.addons
+            : DEFAULT_CALCULATOR.addons,
       },
     };
   } catch {
