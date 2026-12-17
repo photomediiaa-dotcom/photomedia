@@ -32,8 +32,10 @@ interface DriveFile {
 }
 
 interface PortalEventGroup {
+  groupKey?: string;
   archiveId: number;
   archiveTitle: string;
+  isJoint?: boolean;
   eventDate: string;
   folderId: string;
   driveUrl: string;
@@ -120,7 +122,7 @@ export default function PortalPage() {
 
   // Authenticated Vault state
   const [vaultMode, setVaultMode] = useState<"3d" | "classic">("3d");
-  const [selectedEventId, setSelectedEventId] = useState<number | null>(null);
+  const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [rateModalOpen, setRateModalOpen] = useState(false);
   const [folderTab, setFolderTab] = useState<"personal" | "details" | "honors">("personal");
   const [mediaFilter, setMediaFilter] = useState<"all" | "photo" | "video">("all");
@@ -145,7 +147,8 @@ export default function PortalPage() {
         setSession(data);
         setVaultMode(data.vaultViewMode === "classic" ? "classic" : "3d");
         if (data.isSpecialAccount && data.eventGroups && data.eventGroups.length > 0) {
-          setSelectedEventId(data.eventGroups[0].archiveId);
+          const first = data.eventGroups[0];
+          setSelectedEventId(first.groupKey || `${first.archiveId}-${first.folderId}`);
         }
       } else {
         setSession(null);
@@ -322,8 +325,9 @@ export default function PortalPage() {
   const activeEventGroup = useMemo(() => {
     if (!session?.isSpecialAccount || !session.eventGroups?.length) return null;
     return (
-      session.eventGroups.find((g) => g.archiveId === selectedEventId) ??
-      session.eventGroups[0]
+      session.eventGroups.find(
+        (g) => (g.groupKey || `${g.archiveId}-${g.folderId}`) === selectedEventId
+      ) ?? session.eventGroups[0]
     );
   }, [session, selectedEventId]);
 
@@ -1077,9 +1081,13 @@ export default function PortalPage() {
             }
             isSpecialAccount={session.isSpecialAccount}
             eventGroups={session.eventGroups}
-            selectedEventId={activeEventGroup?.archiveId ?? null}
-            onSelectEvent={(id) => {
-              setSelectedEventId(id);
+            selectedEventId={
+              activeEventGroup
+                ? activeEventGroup.groupKey || `${activeEventGroup.archiveId}-${activeEventGroup.folderId}`
+                : null
+            }
+            onSelectEvent={(gKey) => {
+              setSelectedEventId(gKey);
               setVisibleCount(24);
             }}
             folderTab={folderTab}
@@ -1161,13 +1169,16 @@ export default function PortalPage() {
                 </div>
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                   {session.eventGroups.map((eg) => {
-                    const active = activeEventGroup?.archiveId === eg.archiveId;
+                    const gKey = eg.groupKey || `${eg.archiveId}-${eg.folderId}`;
+                    const active =
+                      (activeEventGroup?.groupKey ||
+                        `${activeEventGroup?.archiveId}-${activeEventGroup?.folderId}`) === gKey;
                     return (
                       <button
-                        key={eg.archiveId}
+                        key={gKey}
                         type="button"
                         onClick={() => {
-                          setSelectedEventId(eg.archiveId);
+                          setSelectedEventId(gKey);
                           setVisibleCount(24);
                         }}
                         className={`flex items-center justify-between gap-3 rounded-2xl border p-4 text-right transition-all ${

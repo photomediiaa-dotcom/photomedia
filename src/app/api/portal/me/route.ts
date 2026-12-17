@@ -120,16 +120,21 @@ export async function GET() {
     }
 
     const linkedFolders = await queryAll<{
+      student_id: number;
       archive_id: number;
       archive_title: string;
       event_date: string | null;
       drive_folder_id: string;
+      folder_name: string;
+      is_joint: number;
     }>(
-      `SELECT s.archive_id, a.title AS archive_title, a.event_date, s.drive_folder_id
-       FROM students s
+      `SELECT s.id AS student_id, s.archive_id, a.title AS archive_title, a.event_date,
+              s.drive_folder_id, s.full_name AS folder_name, saf.is_joint
+       FROM special_account_folders saf
+       JOIN students s ON s.id = saf.student_id
        JOIN archives a ON a.id = s.archive_id
-       WHERE s.special_account_id = ?
-       ORDER BY a.id DESC`,
+       WHERE saf.special_account_id = ?
+       ORDER BY a.id DESC, saf.is_joint ASC`,
       [Number(acc.id)]
     );
 
@@ -137,8 +142,13 @@ export async function GET() {
       linkedFolders.map(async (lf) => {
         const media = await listFolderMedia(lf.drive_folder_id);
         return {
+          groupKey: `${lf.archive_id}-${lf.student_id}`,
           archiveId: Number(lf.archive_id),
-          archiveTitle: lf.archive_title,
+          archiveTitle: lf.is_joint
+            ? `${lf.archive_title} (مشترك: ${lf.folder_name})`
+            : lf.archive_title,
+          isJoint: Boolean(lf.is_joint),
+          folderName: lf.folder_name,
           eventDate: lf.event_date || "",
           folderId: lf.drive_folder_id,
           driveUrl: `https://drive.google.com/drive/folders/${lf.drive_folder_id}`,

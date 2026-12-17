@@ -20,6 +20,7 @@ interface LinkedFolderRow {
   event_date: string | null;
   drive_folder_id: string;
   folder_name: string;
+  is_joint: number;
 }
 
 function genSpecialCode(cat: string): string {
@@ -39,12 +40,12 @@ export async function GET() {
   );
 
   const links = await queryAll<LinkedFolderRow>(
-    `SELECT s.id AS student_id, s.special_account_id, s.archive_id, a.title AS archive_title,
-            a.event_date, s.drive_folder_id, s.full_name AS folder_name
-     FROM students s
+    `SELECT s.id AS student_id, saf.special_account_id, s.archive_id, a.title AS archive_title,
+            a.event_date, s.drive_folder_id, s.full_name AS folder_name, saf.is_joint
+     FROM special_account_folders saf
+     JOIN students s ON s.id = saf.student_id
      JOIN archives a ON a.id = s.archive_id
-     WHERE s.special_account_id IS NOT NULL
-     ORDER BY a.id DESC`
+     ORDER BY a.id DESC, saf.is_joint ASC`
   );
 
   const byAcc = new Map<number, LinkedFolderRow[]>();

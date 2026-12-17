@@ -280,6 +280,15 @@ async function initSchemaAndSeed() {
       is_active INTEGER NOT NULL DEFAULT 1,
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     )`,
+    `CREATE TABLE IF NOT EXISTS special_account_folders (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      special_account_id INTEGER NOT NULL,
+      student_id INTEGER NOT NULL,
+      is_joint INTEGER NOT NULL DEFAULT 0,
+      UNIQUE(special_account_id, student_id),
+      FOREIGN KEY (special_account_id) REFERENCES special_accounts(id) ON DELETE CASCADE,
+      FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
+    )`,
   ];
 
   for (const sql of statements) {
@@ -609,6 +618,29 @@ function detectSpecialCategory(name: string, currentType?: string): "artist" | "
   return "segment";
 }
 
+function stripRolePrefix(normName: string): string {
+  return normName
+    .replace(/^(الفنان|المقدم|المنسق|الدكتور|الاستاذ|الشيخ|المهندس)\s+/g, "")
+    .trim();
+}
+
+function isLikelyJointPersonName(name: string): boolean {
+  const norm = normalizeSpecialName(name);
+  // Joint person names like "الفنان سامي سهيم وماجد باشماخ" or "المقدم هشام عيسى ويزيد الربيعي"
+  // Exclude natural single groups like "الضيوف والحضور", "فقرة الكلمات والتكريم", "فريق التصوير والتنظيم"
+  if (
+    norm.includes("الضيوف") ||
+    norm.includes("الحضور") ||
+    norm.includes("التكريم") ||
+    norm.includes("التصوير") ||
+    norm.includes("التنظيم") ||
+    norm.includes("الاعلام")
+  ) {
+    return false;
+  }
+  return /\s+و(?=[ا-ي])/.test(norm) || /\s*&\s*|\s*\+\s*/.test(norm);
+}
+
 export async function syncSpecialAccountsInternal(client: Client): Promise<number> {
   const rows = await client.execute(
     `SELECT id, full_name, member_type FROM students
@@ -616,41 +648,117 @@ export async function syncSpecialAccountsInternal(client: Client): Promise<numbe
      ORDER BY id ASC`
   );
 
-  let createdCount = 0;
-  for (const r of rows.rows) {
-    const sid = Number(r.id);
-    const fullName = String(r.full_name || "").trim();
-    if (!fullName) continue;
-    const norm = normalizeSpecialName(fullName);
-    const cat = detectSpecialCategory(fullName, String(r.member_type || ""));
+  const folders = rows.rows.map((r) => ({
+    sid: Number(r.id),
+    fullName: String(r.full_name || "").trim(),
+    norm: normalizeSpecialName(String(r.full_name || "")),
+    cat: detectSpecialCategory(String(r.full_name || ""), String(r.member_type || "")),
+  })).filter((x) => x.fullName.length > 0);
 
+  let createdCount = 0;
+
+  const ensureAccount = async (fullName: string, norm: string, cat: "artist" | "crew" | "segment" | "guest") => {
     const existing = await client.execute({
       sql: "SELECT id FROM special_accounts WHERE norm_name = ?",
       args: [norm],
     });
+    if (existing.rows.length > 0) return Number(existing.rows[0].id);
 
-    let accId = 0;
-    if (existing.rows.length > 0) {
-      accId = Number(existing.rows[0].id);
-    } else {
-      const prefix =
-        cat === "crew" ? "CRW" : cat === "artist" ? "ART" : cat === "guest" ? "GST" : "SEG";
-      const rand = Math.random().toString(36).slice(2, 6).toUpperCase();
-      const code = `PM-${prefix}-${Math.floor(100 + Math.random() * 900)}-${rand}`;
-      const ins = await client.execute({
-        sql: `INSERT INTO special_accounts (name, norm_name, role_category, access_code)
-              VALUES (?, ?, ?, ?)`,
-        args: [fullName, norm, cat, code],
-      });
-      accId = Number(ins.lastInsertRowid);
-      createdCount++;
+    const prefix =
+      cat === "crew" ? "CRW" : cat === "artist" ? "ART" : cat === "guest" ? "GST" : "SEG";
+    const rand = Math.random().toString(36).slice(2, 6).toUpperCase();
+    const code = `PM-${prefix}-${Math.floor(100 + Math.random() * 900)}-${rand}`;
+    const ins = await client.execute({
+      sql: `INSERT INTO special_accounts (name, norm_name, role_category, access_code)
+            VALUES (?, ?, ?, ?)`,
+      args: [fullName, norm, cat, code],
+    });
+    createdCount++;
+    return Number(ins.lastInsertRowid);
+  };
+
+  // Pass 1: Create solo accounts first (non-joint names)
+  for (const f of folders) {
+    if (!isLikelyJointPersonName(f.fullName)) {
+      await ensureAccount(f.fullName, f.norm, f.cat);
     }
+  }
+
+  // Load all current accounts with their stripped core names for smart matching
+  const loadAccounts = async () => {
+    const res = await client.execute("SELECT id, name, norm_name, role_category FROM special_accounts");
+    return res.rows.map((r) => {
+      const norm = String(r.norm_name);
+      return {
+        id: Number(r.id),
+        name: String(r.name),
+        norm,
+        core: stripRolePrefix(norm),
+        cat: String(r.role_category) as "artist" | "crew" | "segment" | "guest",
+      };
+    });
+  };
+
+  let allAccounts = await loadAccounts();
+
+  // Pass 2: Link every folder (solo & joint) to all matching special_accounts via M2M table
+  for (const f of folders) {
+    // Find exact match first, plus any solo core-name matches inside joint names
+    const exact = allAccounts.find((a) => a.norm === f.norm && !isLikelyJointPersonName(a.name));
+    const matchedIds = new Set<number>();
+
+    if (exact) {
+      matchedIds.add(exact.id);
+    } else if (isLikelyJointPersonName(f.fullName)) {
+      for (const acc of allAccounts) {
+        if (isLikelyJointPersonName(acc.name)) continue;
+        if (acc.core.length >= 5 && f.norm.includes(acc.core)) {
+          matchedIds.add(acc.id);
+        }
+      }
+    }
+
+    // Fallback: if still no match (e.g. brand-new folder), create an account for it
+    if (matchedIds.size === 0) {
+      const newId = await ensureAccount(f.fullName, f.norm, f.cat);
+      matchedIds.add(newId);
+      allAccounts = await loadAccounts();
+    }
+
+    const isJoint = matchedIds.size > 1 ? 1 : 0;
+    const firstAccId = Array.from(matchedIds)[0];
 
     await client.execute({
       sql: "UPDATE students SET special_account_id = ?, member_type = ? WHERE id = ?",
-      args: [accId, cat, sid],
+      args: [firstAccId, f.cat, f.sid],
     });
+
+    for (const accId of matchedIds) {
+      await client.execute({
+        sql: `INSERT INTO special_account_folders (special_account_id, student_id, is_joint)
+              VALUES (?, ?, ?)
+              ON CONFLICT(special_account_id, student_id) DO UPDATE SET is_joint = excluded.is_joint`,
+        args: [accId, f.sid, isJoint],
+      });
+    }
   }
+
+  // Pass 3: Remove any redundant joint-only special_accounts that now belong to merged solo accounts
+  const staleCheck = await client.execute("SELECT id, name FROM special_accounts");
+  for (const row of staleCheck.rows) {
+    const accId = Number(row.id);
+    const accName = String(row.name || "");
+    if (!isLikelyJointPersonName(accName)) continue;
+    // If this joint account has no exclusive solo folders, remove the duplicate account
+    const linksRes = await client.execute({
+      sql: "SELECT COUNT(*) AS c FROM special_account_folders WHERE special_account_id = ? AND is_joint = 0",
+      args: [accId],
+    });
+    if (Number(linksRes.rows[0]?.c ?? 0) === 0) {
+      await client.execute({ sql: "DELETE FROM special_accounts WHERE id = ?", args: [accId] });
+    }
+  }
+
   return createdCount;
 }
 

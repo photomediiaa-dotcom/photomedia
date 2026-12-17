@@ -136,6 +136,7 @@ interface SpecialAccountItem {
     event_date: string | null;
     drive_folder_id: string;
     folder_name: string;
+    is_joint?: number;
   }>;
 }
 
@@ -1633,6 +1634,11 @@ export default function AdminPage() {
                                 >
                                   <FolderOpen className="h-3 w-3 text-[var(--primary)]" />
                                   <span>{fl.archive_title}</span>
+                                  {fl.is_joint === 1 && (
+                                    <span className="rounded bg-[var(--accent)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--primary)]">
+                                      مشترك ({fl.folder_name})
+                                    </span>
+                                  )}
                                   <ExternalLink className="h-2.5 w-2.5 opacity-60" />
                                 </a>
                               ))}

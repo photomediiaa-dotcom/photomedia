@@ -27,8 +27,10 @@ export interface VaultDriveFile {
 }
 
 export interface VaultEventGroup {
+  groupKey?: string;
   archiveId: number;
   archiveTitle: string;
+  isJoint?: boolean;
   eventDate: string;
   folderId: string;
   driveUrl: string;
@@ -42,8 +44,8 @@ interface PortalVault3DProps {
   personalDriveUrl: string;
   isSpecialAccount?: boolean;
   eventGroups?: VaultEventGroup[];
-  selectedEventId?: number | null;
-  onSelectEvent?: (archiveId: number) => void;
+  selectedEventId?: string | null;
+  onSelectEvent?: (groupKey: string) => void;
   folderTab: "personal" | "details" | "honors";
   setFolderTab: (tab: "personal" | "details" | "honors") => void;
   mediaFilter: "all" | "photo" | "video";
@@ -864,23 +866,26 @@ export function PortalVault3D({
       <div className="fixed inset-x-3 bottom-3 z-40 mx-auto flex max-w-[1360px] flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-white/15 bg-[#100e15]/80 px-4 py-2.5 backdrop-blur-xl sm:inset-x-6 sm:bottom-5">
         {isSpecialAccount && eventGroups.length > 0 ? (
           <div className="flex max-w-full flex-wrap gap-1.5 overflow-x-auto">
-            {eventGroups.map((eg) => (
-              <button
-                key={eg.archiveId}
-                type="button"
-                onClick={() => onSelectEvent?.(eg.archiveId)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
-                  selectedEventId === eg.archiveId
-                    ? "bg-gradient-to-l from-[#ff6b00] to-[#8b35f6] text-white"
-                    : "bg-white/5 text-white/75 hover:bg-white/15 hover:text-white"
-                }`}
-              >
-                <span>{eg.archiveTitle}</span>
-                <span className="rounded-full bg-black/30 px-1.5 py-0.5 font-mono text-[10px]">
-                  {eg.files.length}
-                </span>
-              </button>
-            ))}
+            {eventGroups.map((eg) => {
+              const gKey = eg.groupKey || `${eg.archiveId}-${eg.folderId}`;
+              return (
+                <button
+                  key={gKey}
+                  type="button"
+                  onClick={() => onSelectEvent?.(gKey)}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
+                    selectedEventId === gKey
+                      ? "bg-gradient-to-l from-[#ff6b00] to-[#8b35f6] text-white"
+                      : "bg-white/5 text-white/75 hover:bg-white/15 hover:text-white"
+                  }`}
+                >
+                  <span>{eg.archiveTitle}</span>
+                  <span className="rounded-full bg-black/30 px-1.5 py-0.5 font-mono text-[10px]">
+                    {eg.files.length}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         ) : (
           <div className="inline-flex flex-wrap gap-1 rounded-full bg-white/5 p-1">
