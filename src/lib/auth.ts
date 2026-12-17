@@ -42,6 +42,7 @@ export async function getStudentSession(): Promise<{
   studentId: number;
   archiveId: number;
   code: string;
+  specialAccountId?: number;
 } | null> {
   const store = await cookies();
   const token = store.get(STUDENT_COOKIE)?.value;
@@ -49,6 +50,7 @@ export async function getStudentSession(): Promise<{
     studentId: number;
     archiveId: number;
     code: string;
+    specialAccountId?: number;
   }>(token);
   if (!parsed || typeof parsed.studentId !== "number") return null;
   return parsed;

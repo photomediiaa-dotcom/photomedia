@@ -59,6 +59,54 @@ export async function POST(request: Request) {
       return response;
     }
 
+    // Check unified Special Accounts (Artists / Crew / Segments / Guests across all ceremonies)
+    const specialAcc = await queryOne<{
+      id: number;
+      name: string;
+      role_category: string;
+      access_code: string;
+    }>("SELECT id, name, role_category, access_code FROM special_accounts WHERE UPPER(access_code) = ?", [
+      code,
+    ]);
+
+    if (specialAcc) {
+      const normInput = normalizeArabic(fullName);
+      const normStored = normalizeArabic(specialAcc.name);
+      const tokens = normStored.split(" ").filter((t) => t.length >= 2);
+      const matchesSpecial =
+        normStored.includes(normInput) ||
+        normInput.includes(normStored) ||
+        tokens.some((t) => t.length >= 3 && normInput.includes(t));
+
+      if (!matchesSpecial) {
+        return NextResponse.json(
+          { error: "الاسم المدخل لا يطابق اسم الفنان أو الفريق صاحب الرمز." },
+          { status: 401 }
+        );
+      }
+
+      await execSql(
+        "UPDATE special_accounts SET phone = COALESCE(NULLIF(?, ''), phone) WHERE id = ?",
+        [phone, Number(specialAcc.id)]
+      );
+
+      const token = createSignedToken({
+        studentId: -2,
+        archiveId: 0,
+        specialAccountId: Number(specialAcc.id),
+        code: specialAcc.access_code,
+        iat: Date.now(),
+      });
+      const response = NextResponse.json({ ok: true, special: true });
+      response.cookies.set(STUDENT_COOKIE, token, {
+        httpOnly: true,
+        sameSite: "lax",
+        path: "/",
+        maxAge: 60 * 60 * 24 * 7,
+      });
+      return response;
+    }
+
     const student = await queryOne<StudentRecord>(
       "SELECT * FROM students WHERE UPPER(access_code) = ?",
       [code]

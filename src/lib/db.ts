@@ -270,6 +270,16 @@ async function initSchemaAndSeed() {
       last_active TEXT NOT NULL DEFAULT (datetime('now')),
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     )`,
+    `CREATE TABLE IF NOT EXISTS special_accounts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      norm_name TEXT UNIQUE NOT NULL,
+      role_category TEXT NOT NULL DEFAULT 'artist' CHECK (role_category IN ('artist', 'crew', 'segment', 'guest')),
+      access_code TEXT UNIQUE NOT NULL,
+      phone TEXT,
+      is_active INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )`,
   ];
 
   for (const sql of statements) {
@@ -282,6 +292,7 @@ async function initSchemaAndSeed() {
   await safeAlter(client, "ALTER TABLE students ADD COLUMN activated_name TEXT");
   await safeAlter(client, "ALTER TABLE students ADD COLUMN activated_at TEXT");
   await safeAlter(client, "ALTER TABLE students ADD COLUMN member_type TEXT NOT NULL DEFAULT 'student'");
+  await safeAlter(client, "ALTER TABLE students ADD COLUMN special_account_id INTEGER");
   await safeAlter(client, "ALTER TABLE verification_requests ADD COLUMN batch_name TEXT");
   await safeAlter(client, "ALTER TABLE verification_requests ADD COLUMN major TEXT");
   await safeAlter(client, "ALTER TABLE verification_requests ADD COLUMN university TEXT");
@@ -337,21 +348,32 @@ async function initSchemaAndSeed() {
   }
 
   // Seed graduation archives from data/seed-drive*.json idempotently by slug
-  const seedFilenames = ["seed-drive.json", "seed-drive-community.json"];
+  const seedFilenames = ["seed-drive.json", "seed-drive-community.json", "seed-drive-batches.json"];
+  type SeedBatchItem = {
+    archive?: SeedFile["archive"];
+    boys?: SeedDriveItem[] | { value?: SeedDriveItem[] };
+    girls?: SeedDriveItem[] | { value?: SeedDriveItem[] };
+    details?: SeedDriveItem[] | { value?: SeedDriveItem[] };
+    detailSubfolders?: Array<{ id: string; name: string; files?: SeedDriveItem[] }>;
+  };
 
-  for (let seedIdx = 0; seedIdx < seedFilenames.length; seedIdx++) {
+  const seedItems: SeedBatchItem[] = [];
+  for (const fname of seedFilenames) {
     try {
-      const seedFile = path.join(process.cwd(), "data", seedFilenames[seedIdx]);
+      const seedFile = path.join(process.cwd(), "data", fname);
       if (!fs.existsSync(seedFile)) continue;
-
       const rawText = fs.readFileSync(seedFile, "utf8").replace(/^\uFEFF/, "");
-      const seed = JSON.parse(rawText) as {
-        archive?: SeedFile["archive"];
-        boys?: SeedDriveItem[] | { value?: SeedDriveItem[] };
-        girls?: SeedDriveItem[] | { value?: SeedDriveItem[] };
-        details?: SeedDriveItem[] | { value?: SeedDriveItem[] };
-        detailSubfolders?: Array<{ id: string; name: string; files?: SeedDriveItem[] }>;
-      };
+      const parsed = JSON.parse(rawText) as SeedBatchItem | SeedBatchItem[];
+      if (Array.isArray(parsed)) seedItems.push(...parsed);
+      else seedItems.push(parsed);
+    } catch (e) {
+      console.error("Failed reading seed file:", fname, e);
+    }
+  }
+
+  for (let seedIdx = 0; seedIdx < seedItems.length; seedIdx++) {
+    try {
+      const seed = seedItems[seedIdx];
       if (!seed.archive?.slug) continue;
 
       const boysList: SeedDriveItem[] = Array.isArray(seed.boys)
@@ -489,6 +511,12 @@ async function initSchemaAndSeed() {
           });
           if (existsSub.rows.length === 0) {
             const nm = sf.name.trim();
+            const isCrew =
+              nm.includes("فريق التصوير") ||
+              nm.includes("فريق التنظيم") ||
+              nm.includes("فوتوميديا") ||
+              nm.includes("المنسق") ||
+              nm.includes("بسام");
             const isArtist =
               nm.includes("فنان") ||
               nm.includes("مقدم") ||
@@ -497,10 +525,10 @@ async function initSchemaAndSeed() {
               nm.includes("غنائي");
             const isGuest =
               nm.includes("ضيوف") || nm.includes("حضور") || nm.includes("أهالي");
-            const mType = isArtist ? "artist" : isGuest ? "guest" : "segment";
+            const mType = isCrew ? "crew" : isArtist ? "artist" : isGuest ? "guest" : "segment";
             const code = generateDeterministicCode(500 + seedIdx * 100 + sIdx, "boys").replace(
               "PM-B",
-              isArtist ? "PM-ART" : isGuest ? "PM-GST" : "PM-SEG"
+              isCrew ? "PM-CRW" : isArtist ? "PM-ART" : isGuest ? "PM-GST" : "PM-SEG"
             );
             subBatch.push({
               sql: `INSERT OR IGNORE INTO students (
@@ -538,6 +566,92 @@ async function initSchemaAndSeed() {
       console.error("Archive seed skipped due to error:", seedErr);
     }
   }
+
+  // Group non-graduate folders into unified special_accounts
+  await syncSpecialAccountsInternal(client);
+}
+
+function normalizeSpecialName(name: string): string {
+  return name
+    .trim()
+    .replace(/[أإآ]/g, "ا")
+    .replace(/ة/g, "ه")
+    .replace(/ى/g, "ي")
+    .replace(/\s+/g, " ")
+    .toLowerCase();
+}
+
+function detectSpecialCategory(name: string, currentType?: string): "artist" | "crew" | "segment" | "guest" {
+  const nm = name.trim();
+  if (
+    nm.includes("فريق التصوير") ||
+    nm.includes("فريق التنظيم") ||
+    nm.includes("فوتوميديا") ||
+    nm.includes("المنسق") ||
+    nm.includes("بسام") ||
+    currentType === "crew"
+  ) {
+    return "crew";
+  }
+  if (
+    nm.includes("فنان") ||
+    nm.includes("مقدم") ||
+    nm.includes("عازف") ||
+    nm.includes("فرقة") ||
+    nm.includes("غنائي") ||
+    currentType === "artist"
+  ) {
+    return "artist";
+  }
+  if (nm.includes("ضيوف") || nm.includes("حضور") || nm.includes("أهالي") || currentType === "guest") {
+    return "guest";
+  }
+  return "segment";
+}
+
+export async function syncSpecialAccountsInternal(client: Client): Promise<number> {
+  const rows = await client.execute(
+    `SELECT id, full_name, member_type FROM students
+     WHERE member_type != 'student' AND full_name != 'تفاصيل الخريجين'
+     ORDER BY id ASC`
+  );
+
+  let createdCount = 0;
+  for (const r of rows.rows) {
+    const sid = Number(r.id);
+    const fullName = String(r.full_name || "").trim();
+    if (!fullName) continue;
+    const norm = normalizeSpecialName(fullName);
+    const cat = detectSpecialCategory(fullName, String(r.member_type || ""));
+
+    const existing = await client.execute({
+      sql: "SELECT id FROM special_accounts WHERE norm_name = ?",
+      args: [norm],
+    });
+
+    let accId = 0;
+    if (existing.rows.length > 0) {
+      accId = Number(existing.rows[0].id);
+    } else {
+      const prefix =
+        cat === "crew" ? "CRW" : cat === "artist" ? "ART" : cat === "guest" ? "GST" : "SEG";
+      const rand = Math.random().toString(36).slice(2, 6).toUpperCase();
+      const code = `PM-${prefix}-${Math.floor(100 + Math.random() * 900)}-${rand}`;
+      const ins = await client.execute({
+        sql: `INSERT INTO special_accounts (name, norm_name, role_category, access_code)
+              VALUES (?, ?, ?, ?)`,
+        args: [fullName, norm, cat, code],
+      });
+      accId = Number(ins.lastInsertRowid);
+      createdCount++;
+    }
+
+    await client.execute({
+      sql: "UPDATE students SET special_account_id = ?, member_type = ? WHERE id = ?",
+      args: [accId, cat, sid],
+    });
+  }
+  return createdCount;
 }
 
 export async function ensureDb(): Promise<Client> {

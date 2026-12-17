@@ -9,7 +9,33 @@ export async function POST(request: Request) {
   }
 
   try {
-    const body = (await request.json()) as { studentId?: number };
+    const body = (await request.json()) as { studentId?: number; specialAccountId?: number };
+
+    if (body.specialAccountId) {
+      const acc = await queryOne<{ id: number; access_code: string }>(
+        "SELECT id, access_code FROM special_accounts WHERE id = ?",
+        [Number(body.specialAccountId)]
+      );
+      if (!acc) {
+        return NextResponse.json({ error: "الحساب غير موجود." }, { status: 404 });
+      }
+      const token = createSignedToken({
+        studentId: -2,
+        archiveId: 0,
+        specialAccountId: Number(acc.id),
+        code: acc.access_code,
+        iat: Date.now(),
+      });
+      const response = NextResponse.json({ ok: true, redirect: "/portal" });
+      response.cookies.set(STUDENT_COOKIE, token, {
+        httpOnly: true,
+        sameSite: "lax",
+        path: "/",
+        maxAge: 60 * 60 * 12,
+      });
+      return response;
+    }
+
     if (!body.studentId) {
       return NextResponse.json({ error: "معرّف الشخص مطلوب." }, { status: 400 });
     }

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getStudentSession } from "@/lib/auth";
-import { execSql, getSiteSettings, queryOne, type ArchiveRecord, type StudentRecord } from "@/lib/db";
+import { execSql, getSiteSettings, queryAll, queryOne, type ArchiveRecord, type StudentRecord } from "@/lib/db";
 import { listFolderMedia } from "@/lib/drive";
 
 export async function GET() {
@@ -100,6 +100,86 @@ export async function GET() {
       folders: {
         personal: { folderId: "demo", source: "cache", files: demoPersonal },
         details: { folderId: "demo-details", source: "cache", files: demoDetails },
+        honors: null,
+      },
+    });
+  }
+
+  // Unified Special Account (Artist / Crew / Segment / Guest across multiple ceremonies)
+  if (session.specialAccountId) {
+    const acc = await queryOne<{
+      id: number;
+      name: string;
+      role_category: string;
+      access_code: string;
+      phone: string | null;
+    }>("SELECT * FROM special_accounts WHERE id = ?", [Number(session.specialAccountId)]);
+
+    if (!acc) {
+      return NextResponse.json({ authenticated: false }, { status: 401 });
+    }
+
+    const linkedFolders = await queryAll<{
+      archive_id: number;
+      archive_title: string;
+      event_date: string | null;
+      drive_folder_id: string;
+    }>(
+      `SELECT s.archive_id, a.title AS archive_title, a.event_date, s.drive_folder_id
+       FROM students s
+       JOIN archives a ON a.id = s.archive_id
+       WHERE s.special_account_id = ?
+       ORDER BY a.id DESC`,
+      [Number(acc.id)]
+    );
+
+    const eventGroups = await Promise.all(
+      linkedFolders.map(async (lf) => {
+        const media = await listFolderMedia(lf.drive_folder_id);
+        return {
+          archiveId: Number(lf.archive_id),
+          archiveTitle: lf.archive_title,
+          eventDate: lf.event_date || "",
+          folderId: lf.drive_folder_id,
+          driveUrl: `https://drive.google.com/drive/folders/${lf.drive_folder_id}`,
+          files: media.files,
+        };
+      })
+    );
+
+    const firstGroup = eventGroups[0];
+    return NextResponse.json({
+      authenticated: true,
+      isSpecialAccount: true,
+      vaultViewMode,
+      student: {
+        id: -2,
+        full_name: acc.name,
+        gender: "boys",
+        access_code: acc.access_code,
+        university_id: acc.role_category,
+        phone: acc.phone,
+        verified: true,
+        can_access_details: true,
+        can_access_honors: false,
+        personalDriveUrl: firstGroup?.driveUrl || "#",
+      },
+      archive: {
+        id: firstGroup?.archiveId || 0,
+        title: `أرشيف ${acc.name} (${eventGroups.length} حفلات / فعاليات)`,
+        event_date: firstGroup?.eventDate || "",
+        location: "عدن",
+        detailsDriveUrl: null,
+        honorsDriveUrl: null,
+      },
+      eventGroups,
+      folders: {
+        personal: {
+          folderId: firstGroup?.folderId || "",
+          source: "cache",
+          files: firstGroup?.files || [],
+        },
+        details: null,
         honors: null,
       },
     });

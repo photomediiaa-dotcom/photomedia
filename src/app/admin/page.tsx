@@ -31,6 +31,7 @@ import {
   Sun,
   Trash2,
   UserCheck,
+  Users,
   XCircle,
 } from "lucide-react";
 import { Navbar, type NavSectionItem } from "@/components/Navbar";
@@ -122,6 +123,22 @@ interface ContactItem {
   url: string;
 }
 
+interface SpecialAccountItem {
+  id: number;
+  name: string;
+  role_category: "artist" | "crew" | "segment" | "guest";
+  access_code: string;
+  phone: string | null;
+  folders: Array<{
+    student_id: number;
+    archive_id: number;
+    archive_title: string;
+    event_date: string | null;
+    drive_folder_id: string;
+    folder_name: string;
+  }>;
+}
+
 export default function AdminPage() {
   const { logoVariant, setLogoVariant, logoSrc } = useLang();
   const [checked, setChecked] = useState(false);
@@ -130,7 +147,7 @@ export default function AdminPage() {
   const [authError, setAuthError] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
 
-  const [tab, setTab] = useState<"cms" | "content" | "archives" | "requests" | "reviews" | "theme" | "sessions">("cms");
+  const [tab, setTab] = useState<"cms" | "content" | "archives" | "specials" | "requests" | "reviews" | "theme" | "sessions">("cms");
   const [siteContent, setSiteContent] = useState<SiteContentConfig>(DEFAULT_SITE_CONTENT);
   const [toast, setToast] = useState("");
 
@@ -148,6 +165,14 @@ export default function AdminPage() {
   const [reviews, setReviews] = useState<ReviewItem[]>([]);
   const [favorites, setFavorites] = useState<FavoriteItem[]>([]);
   const [sessions, setSessions] = useState<AdminSessionItem[]>([]);
+  const [specialAccounts, setSpecialAccounts] = useState<SpecialAccountItem[]>([]);
+  const [specialFilter, setSpecialFilter] = useState<"all" | "artist" | "crew" | "segment" | "guest">("all");
+  const [specialQuery, setSpecialQuery] = useState("");
+  const [specialBusy, setSpecialBusy] = useState(false);
+  const [newSpName, setNewSpName] = useState("");
+  const [newSpCat, setNewSpCat] = useState<"artist" | "crew" | "segment" | "guest">("artist");
+  const [newSpCode, setNewSpCode] = useState("");
+  const [newSpPhone, setNewSpPhone] = useState("");
 
   // CMS Settings
   const [splashEnabled, setSplashEnabled] = useState(true);
@@ -209,16 +234,18 @@ export default function AdminPage() {
   };
 
   const loadAll = useCallback(async () => {
-    const [aRes, sRes, vRes, eRes, setRes] = await Promise.all([
+    const [aRes, sRes, vRes, eRes, setRes, spRes] = await Promise.all([
       fetch("/api/admin/archives", { cache: "no-store" }),
       fetch("/api/admin/students", { cache: "no-store" }),
       fetch("/api/admin/verifications", { cache: "no-store" }),
       fetch("/api/admin/extras", { cache: "no-store" }),
       fetch("/api/admin/settings", { cache: "no-store" }),
+      fetch("/api/admin/specials", { cache: "no-store" }),
     ]);
 
     if (aRes.ok) setArchives(((await aRes.json()) as { archives: ArchiveInfo[] }).archives);
     if (sRes.ok) setStudents(((await sRes.json()) as { students: AdminStudent[] }).students);
+    if (spRes.ok) setSpecialAccounts(((await spRes.json()) as { accounts: SpecialAccountItem[] }).accounts);
     if (vRes.ok) setRequests(((await vRes.json()) as { requests: VerificationReq[] }).requests);
     if (eRes.ok) {
       const ex = (await eRes.json()) as {
@@ -643,6 +670,7 @@ export default function AdminPage() {
                   { id: "cms", label: "الافتتاحية والقوائم", icon: Sliders },
                   { id: "content", label: "تحرير بيانات الموقع", icon: FileEdit },
                   { id: "archives", label: `الأرشيف بالمجلد (${archives.length})`, icon: FolderOpen },
+                  { id: "specials", label: `الفنانون والطاقم (${specialAccounts.length})`, icon: Users },
                   { id: "requests", label: `التوثيق والمختارات (${pendingReqCount})`, icon: UserCheck },
                   { id: "reviews", label: `تقييمات العملاء (${reviews.length})`, icon: Star },
                   { id: "theme", label: "الألوان والتواصل", icon: Palette },
@@ -1337,6 +1365,282 @@ export default function AdminPage() {
                       </div>
                     </div>
                   )}
+                </div>
+              )}
+
+              {/* TAB 2B: SPECIAL ACCOUNTS (ARTISTS, CREW, SEGMENTS, GUESTS) */}
+              {tab === "specials" && (
+                <div className="space-y-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h2 className="text-xl font-extrabold">
+                        قسم الفنانين والفقرات وفريق التصوير والتنظيم
+                      </h2>
+                      <p className="mt-1 text-xs text-[var(--muted-fg)]">
+                        فرز موحّد لجميع المجلدات غير المرتبطة بالخريجين برمز دخول واحد لكل فنان أو فريق، مع ترتيب صوره داخل البوابة حسب كل حفل تخرج.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={specialBusy}
+                      onClick={async () => {
+                        setSpecialBusy(true);
+                        try {
+                          const res = await fetch("/api/admin/specials", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ action: "sync" }),
+                          });
+                          const d = (await res.json()) as { message?: string };
+                          await loadAll();
+                          showToast(d.message || "تمت المزامنة بنجاح.");
+                        } finally {
+                          setSpecialBusy(false);
+                        }
+                      }}
+                      className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[var(--primary)] px-5 text-xs font-bold text-white disabled:opacity-60"
+                    >
+                      <RefreshCw className={`h-3.5 w-3.5 ${specialBusy ? "animate-spin" : ""}`} />
+                      <span>فرز ومزامنة تلقائية من الأرشيفات</span>
+                    </button>
+                  </div>
+
+                  {/* Create New Special Account */}
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      if (!newSpName.trim()) return;
+                      setSpecialBusy(true);
+                      try {
+                        const res = await fetch("/api/admin/specials", {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({
+                            action: "create",
+                            name: newSpName.trim(),
+                            role_category: newSpCat,
+                            customCode: newSpCode.trim(),
+                            phone: newSpPhone.trim(),
+                          }),
+                        });
+                        const d = (await res.json()) as { message?: string; error?: string };
+                        if (res.ok) {
+                          setNewSpName("");
+                          setNewSpCode("");
+                          setNewSpPhone("");
+                          await loadAll();
+                          showToast(d.message || "تم إنشاء الحساب.");
+                        } else {
+                          showToast(d.error || "تعذر الإنشاء.");
+                        }
+                      } finally {
+                        setSpecialBusy(false);
+                      }
+                    }}
+                    className="rounded-2xl border border-[var(--border)] bg-[var(--muted)] p-4 space-y-3"
+                  >
+                    <div className="text-xs font-extrabold">+ إضافة فنان / فريق / فقرة برمز موحّد</div>
+                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+                      <input
+                        required
+                        value={newSpName}
+                        onChange={(e) => setNewSpName(e.target.value)}
+                        placeholder="الاسم (مثال: الفنان ماجد باشماخ)"
+                        className="h-10 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 text-xs"
+                      />
+                      <select
+                        value={newSpCat}
+                        onChange={(e) => setNewSpCat(e.target.value as typeof newSpCat)}
+                        className="h-10 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 text-xs font-bold"
+                      >
+                        <option value="artist">فنان / مقدم / فرقة</option>
+                        <option value="crew">فريق التصوير / التنظيم</option>
+                        <option value="segment">فقرة حفل</option>
+                        <option value="guest">ضيوف وحضور</option>
+                      </select>
+                      <input
+                        dir="ltr"
+                        value={newSpCode}
+                        onChange={(e) => setNewSpCode(e.target.value)}
+                        placeholder="رمز مخصص (اختياري)"
+                        className="h-10 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 font-mono text-xs"
+                      />
+                      <div className="flex gap-2">
+                        <input
+                          dir="ltr"
+                          value={newSpPhone}
+                          onChange={(e) => setNewSpPhone(e.target.value)}
+                          placeholder="واتساب (اختياري)"
+                          className="h-10 flex-1 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 font-mono text-xs"
+                        />
+                        <button
+                          type="submit"
+                          disabled={specialBusy}
+                          className="gradient-btn h-10 rounded-xl px-4 text-xs font-bold text-white"
+                        >
+                          إضافة
+                        </button>
+                      </div>
+                    </div>
+                  </form>
+
+                  {/* Filter & Search */}
+                  <div className="flex flex-wrap items-center gap-3">
+                    <div className="relative flex-1 min-w-[200px]">
+                      <Search className="pointer-events-none absolute top-3 right-3 h-4 w-4 text-[var(--muted-fg)]" />
+                      <input
+                        type="search"
+                        value={specialQuery}
+                        onChange={(e) => setSpecialQuery(e.target.value)}
+                        placeholder="ابحث باسم الفنان أو الفريق أو الرمز…"
+                        className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] pr-9 pl-3 text-xs"
+                      />
+                    </div>
+                    <div className="inline-flex flex-wrap gap-1 rounded-full bg-[var(--muted)] p-1">
+                      {(
+                        [
+                          { id: "all", label: "الكل" },
+                          { id: "artist", label: "الفنانون والمقدمون" },
+                          { id: "crew", label: "فريق التصوير والتنظيم" },
+                          { id: "segment", label: "الفقرات والفرق" },
+                          { id: "guest", label: "الضيوف والحضور" },
+                        ] as const
+                      ).map((f) => (
+                        <button
+                          key={f.id}
+                          type="button"
+                          onClick={() => setSpecialFilter(f.id)}
+                          className={`rounded-full px-3 py-1 text-xs font-bold ${
+                            specialFilter === f.id
+                              ? "bg-[var(--primary)] text-white"
+                              : "text-[var(--muted-fg)]"
+                          }`}
+                        >
+                          {f.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Special Accounts Cards */}
+                  <div className="space-y-3">
+                    {specialAccounts
+                      .filter((a) => {
+                        if (specialFilter !== "all" && a.role_category !== specialFilter) return false;
+                        const q = specialQuery.trim().toLowerCase();
+                        if (!q) return true;
+                        return (
+                          a.name.toLowerCase().includes(q) ||
+                          a.access_code.toLowerCase().includes(q)
+                        );
+                      })
+                      .map((acc) => (
+                        <div
+                          key={acc.id}
+                          className="rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] p-4 space-y-3"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-base font-extrabold">{acc.name}</span>
+                                <span className="rounded-full bg-[var(--accent)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--primary)]">
+                                  {acc.role_category === "crew"
+                                    ? "فريق التصوير / التنظيم"
+                                    : acc.role_category === "artist"
+                                      ? "فنان / مقدم / فرقة"
+                                      : acc.role_category === "guest"
+                                        ? "ضيوف وحضور"
+                                        : "فقرة حفل"}
+                                </span>
+                                <span className="text-[11px] text-[var(--muted-fg)]">
+                                  ({acc.folders.length} حفل / فعالية)
+                                </span>
+                              </div>
+                              <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
+                                <code className="rounded bg-[var(--card)] px-2.5 py-1 font-mono font-bold text-[var(--primary)] border border-[var(--border)]">
+                                  {acc.access_code}
+                                </code>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    void navigator.clipboard.writeText(acc.access_code);
+                                    showToast(`تم نسخ رمز ${acc.name}`);
+                                  }}
+                                  className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--card)] px-2 py-1 text-[11px] font-bold"
+                                >
+                                  <Copy className="h-3 w-3" /> نسخ
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    const res = await fetch("/api/admin/specials", {
+                                      method: "PATCH",
+                                      headers: { "Content-Type": "application/json" },
+                                      body: JSON.stringify({ id: acc.id, regenerateCode: true }),
+                                    });
+                                    if (res.ok) {
+                                      await loadAll();
+                                      showToast("تم تجديد الرمز الموحّد.");
+                                    }
+                                  }}
+                                  className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--card)] px-2 py-1 text-[11px] font-bold"
+                                >
+                                  <RefreshCw className="h-3 w-3" /> تجديد
+                                </button>
+                              </div>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  const res = await fetch("/api/admin/enter-portal", {
+                                    method: "POST",
+                                    headers: { "Content-Type": "application/json" },
+                                    body: JSON.stringify({ specialAccountId: acc.id }),
+                                  });
+                                  if (res.ok) {
+                                    window.open("/portal", "_blank", "noopener,noreferrer");
+                                    showToast(`تم فتح أرشيف ${acc.name} مفروزاً حسب الحفل.`);
+                                  }
+                                }}
+                                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--primary)] px-4 text-xs font-bold text-white"
+                              >
+                                <LogIn className="h-3.5 w-3.5" />
+                                <span>دخول للأرشيف</span>
+                              </button>
+                              <a
+                                href={`https://wa.me/${acc.phone ? "967" + acc.phone.replace(/\D/g, "") : ""}?text=${encodeURIComponent(`مرحباً ${acc.name}، رمز دخولك الموحّد لأرشيف فوتوميديا (مفروز حسب كل حفل): ${acc.access_code}`)}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--card)] px-3.5 text-xs font-bold"
+                              >
+                                <MessageCircle className="h-3.5 w-3.5 text-emerald-500" />
+                                <span>واتساب</span>
+                              </a>
+                            </div>
+                          </div>
+
+                          {acc.folders.length > 0 && (
+                            <div className="flex flex-wrap gap-2 border-t border-[var(--border)] pt-2.5">
+                              {acc.folders.map((fl) => (
+                                <a
+                                  key={`${acc.id}-${fl.student_id}`}
+                                  href={`https://drive.google.com/drive/folders/${fl.drive_folder_id}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1 text-[11px] font-semibold hover:border-[var(--primary)]"
+                                >
+                                  <FolderOpen className="h-3 w-3 text-[var(--primary)]" />
+                                  <span>{fl.archive_title}</span>
+                                  <ExternalLink className="h-2.5 w-2.5 opacity-60" />
+                                </a>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                  </div>
                 </div>
               )}
 

@@ -31,9 +31,20 @@ interface DriveFile {
   isVideo: boolean;
 }
 
+interface PortalEventGroup {
+  archiveId: number;
+  archiveTitle: string;
+  eventDate: string;
+  folderId: string;
+  driveUrl: string;
+  files: DriveFile[];
+}
+
 interface PortalSessionData {
   authenticated: boolean;
+  isSpecialAccount?: boolean;
   vaultViewMode?: "3d" | "classic";
+  eventGroups?: PortalEventGroup[];
   student: {
     id: number;
     full_name: string;
@@ -109,6 +120,7 @@ export default function PortalPage() {
 
   // Authenticated Vault state
   const [vaultMode, setVaultMode] = useState<"3d" | "classic">("3d");
+  const [selectedEventId, setSelectedEventId] = useState<number | null>(null);
   const [rateModalOpen, setRateModalOpen] = useState(false);
   const [folderTab, setFolderTab] = useState<"personal" | "details" | "honors">("personal");
   const [mediaFilter, setMediaFilter] = useState<"all" | "photo" | "video">("all");
@@ -132,6 +144,9 @@ export default function PortalPage() {
         const data = (await res.json()) as PortalSessionData;
         setSession(data);
         setVaultMode(data.vaultViewMode === "classic" ? "classic" : "3d");
+        if (data.isSpecialAccount && data.eventGroups && data.eventGroups.length > 0) {
+          setSelectedEventId(data.eventGroups[0].archiveId);
+        }
       } else {
         setSession(null);
       }
@@ -304,10 +319,19 @@ export default function PortalPage() {
     showToast(d.message || d.error || "تم إرسال الطلب");
   }
 
+  const activeEventGroup = useMemo(() => {
+    if (!session?.isSpecialAccount || !session.eventGroups?.length) return null;
+    return (
+      session.eventGroups.find((g) => g.archiveId === selectedEventId) ??
+      session.eventGroups[0]
+    );
+  }, [session, selectedEventId]);
+
   const currentFiles = useMemo(() => {
     if (!session) return [];
-    const list =
-      folderTab === "personal"
+    const list = session.isSpecialAccount
+      ? (activeEventGroup?.files ?? [])
+      : folderTab === "personal"
         ? session.folders.personal.files
         : folderTab === "details"
           ? session.folders.details?.files ?? []
@@ -316,7 +340,7 @@ export default function PortalPage() {
     if (mediaFilter === "photo") return list.filter((f) => !f.isVideo);
     if (mediaFilter === "video") return list.filter((f) => f.isVideo);
     return list;
-  }, [session, folderTab, mediaFilter]);
+  }, [session, activeEventGroup, folderTab, mediaFilter]);
 
   return (
     <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)]">
@@ -1040,9 +1064,24 @@ export default function PortalPage() {
         ) : vaultMode === "3d" ? (
           <PortalVault3D
             studentName={session.student.full_name}
-            archiveTitle={session.archive.title}
+            archiveTitle={
+              session.isSpecialAccount && activeEventGroup
+                ? activeEventGroup.archiveTitle
+                : session.archive.title
+            }
             accessCode={session.student.access_code}
-            personalDriveUrl={session.student.personalDriveUrl}
+            personalDriveUrl={
+              session.isSpecialAccount && activeEventGroup
+                ? activeEventGroup.driveUrl
+                : session.student.personalDriveUrl
+            }
+            isSpecialAccount={session.isSpecialAccount}
+            eventGroups={session.eventGroups}
+            selectedEventId={activeEventGroup?.archiveId ?? null}
+            onSelectEvent={(id) => {
+              setSelectedEventId(id);
+              setVisibleCount(24);
+            }}
             folderTab={folderTab}
             setFolderTab={(t) => {
               setFolderTab(t);
@@ -1114,34 +1153,84 @@ export default function PortalPage() {
               </div>
             </div>
 
-            {/* Folder & Media Filter Tabs */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="inline-flex flex-wrap gap-1 rounded-full bg-[var(--muted)] p-1">
-                {[
-                  { id: "personal", label: "ملفاتي الخاصة", unlocked: true },
-                  { id: "details", label: "مجلد التفاصيل", unlocked: session.student.can_access_details },
-                  { id: "honors", label: "تكريم عام ومشترك", unlocked: session.student.can_access_honors },
-                ].map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => {
-                      setFolderTab(t.id as typeof folderTab);
-                      setVisibleCount(24);
-                    }}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold ${
-                      folderTab === t.id ? "bg-[var(--primary)] text-white" : "text-[var(--muted-fg)]"
-                    }`}
-                  >
-                    <span>{t.label}</span>
-                    {t.unlocked ? (
-                      <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    ) : (
-                      <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                    )}
-                  </button>
-                ))}
+            {/* Folder (or Event Groups for Special Accounts) & Media Filter Tabs */}
+            {session.isSpecialAccount && session.eventGroups && session.eventGroups.length > 0 && (
+              <div className="space-y-2">
+                <div className="text-xs font-extrabold text-[var(--muted-fg)]">
+                  اختر حفل التخرج أو الفعالية لعرض صورك ومقاطعك:
+                </div>
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                  {session.eventGroups.map((eg) => {
+                    const active = activeEventGroup?.archiveId === eg.archiveId;
+                    return (
+                      <button
+                        key={eg.archiveId}
+                        type="button"
+                        onClick={() => {
+                          setSelectedEventId(eg.archiveId);
+                          setVisibleCount(24);
+                        }}
+                        className={`flex items-center justify-between gap-3 rounded-2xl border p-4 text-right transition-all ${
+                          active
+                            ? "border-[var(--primary)] bg-[var(--accent)] shadow-sm"
+                            : "border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)]"
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="truncate text-sm font-extrabold">{eg.archiveTitle}</div>
+                          <div className="mt-0.5 text-[11px] text-[var(--muted-fg)]">
+                            {eg.files.length} ملف متاح
+                          </div>
+                        </div>
+                        <span
+                          className={`rounded-full px-3 py-1 text-[11px] font-bold ${
+                            active
+                              ? "bg-[var(--primary)] text-white"
+                              : "bg-[var(--muted)] text-[var(--muted-fg)]"
+                          }`}
+                        >
+                          {active ? "مفتوح" : "عرض"}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              {!session.isSpecialAccount ? (
+                <div className="inline-flex flex-wrap gap-1 rounded-full bg-[var(--muted)] p-1">
+                  {[
+                    { id: "personal", label: "ملفاتي الخاصة", unlocked: true },
+                    { id: "details", label: "مجلد التفاصيل", unlocked: session.student.can_access_details },
+                    { id: "honors", label: "تكريم عام ومشترك", unlocked: session.student.can_access_honors },
+                  ].map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => {
+                        setFolderTab(t.id as typeof folderTab);
+                        setVisibleCount(24);
+                      }}
+                      className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold ${
+                        folderTab === t.id ? "bg-[var(--primary)] text-white" : "text-[var(--muted-fg)]"
+                      }`}
+                    >
+                      <span>{t.label}</span>
+                      {t.unlocked ? (
+                        <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      ) : (
+                        <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-sm font-extrabold text-[var(--primary)]">
+                  {activeEventGroup?.archiveTitle}
+                </div>
+              )}
 
               <div className="inline-flex gap-1 rounded-full bg-[var(--muted)] p-1">
                 {[
