@@ -296,6 +296,7 @@ async function initSchemaAndSeed() {
     ["primary_color", "#ff6b00"],
     ["logo_variant", "new"],
     ["splash_enabled", "1"],
+    ["vault_view_mode", "3d"],
     ["sections_json", JSON.stringify(DEFAULT_SECTIONS)],
     ["contacts_json", JSON.stringify(DEFAULT_CONTACTS)],
   ];

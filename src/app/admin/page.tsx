@@ -151,6 +151,7 @@ export default function AdminPage() {
 
   // CMS Settings
   const [splashEnabled, setSplashEnabled] = useState(true);
+  const [vaultViewMode, setVaultViewMode] = useState<"3d" | "classic">("3d");
   const [reviewsVisible, setReviewsVisible] = useState(true);
   const [themeConfig, setThemeConfig] = useState<DualThemeConfig>(DEFAULT_THEME_CONFIG);
 
@@ -232,6 +233,7 @@ export default function AdminPage() {
     if (setRes.ok) {
       const st = ((await setRes.json()) as { settings: Record<string, string> }).settings;
       setSplashEnabled(st.splash_enabled !== "0");
+      setVaultViewMode(st.vault_view_mode === "classic" ? "classic" : "3d");
       setReviewsVisible(st.reviews_visible !== "0");
       setThemeConfig(normalizeThemeConfig(st.theme_json, st.primary_color));
       if (st.logo_variant === "old" || st.logo_variant === "new") {
@@ -698,6 +700,54 @@ export default function AdminPage() {
                     >
                       {splashEnabled ? "ظاهرة (اضغط للإخفاء)" : "مخفية (اضغط للإظهار)"}
                     </button>
+                  </div>
+
+                  {/* Client Portal Vault View Switcher (3D Corridor vs Classic Grid) */}
+                  <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--border)] bg-[var(--muted)] p-4">
+                    <div>
+                      <div className="text-sm font-bold">نمط عرض أرشيف العميل بعد تسجيل الدخول (/portal)</div>
+                      <div className="text-xs text-[var(--muted-fg)]">
+                        {vaultViewMode === "3d"
+                          ? "الممر ثلاثي الأبعاد (3D Vault) — تعرض صور العميل ومقاطعه على جداري ممر سينمائي تفاعلي"
+                          : "الواجهة الكلاسيكية الشبكية — عرض الصور والمجلدات بنظام البطاقات الشبكي التقليدي"}
+                      </div>
+                    </div>
+                    <div className="inline-flex gap-1 rounded-full border border-[var(--border)] bg-[var(--card)] p-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setVaultViewMode("3d");
+                          void saveCmsSettings(
+                            { vault_view_mode: "3d" },
+                            "تم اعتماد عرض الممر ثلاثي الأبعاد (3D Vault) لأرشيف العملاء."
+                          );
+                        }}
+                        className={`rounded-full px-4 py-1.5 text-xs font-bold transition-colors ${
+                          vaultViewMode === "3d"
+                            ? "bg-[var(--primary)] text-white"
+                            : "text-[var(--muted-fg)] hover:text-[var(--foreground)]"
+                        }`}
+                      >
+                        الممر ثلاثي الأبعاد (3D)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setVaultViewMode("classic");
+                          void saveCmsSettings(
+                            { vault_view_mode: "classic" },
+                            "تم اعتماد العرض الكلاسيكي الشبكي لأرشيف العملاء."
+                          );
+                        }}
+                        className={`rounded-full px-4 py-1.5 text-xs font-bold transition-colors ${
+                          vaultViewMode === "classic"
+                            ? "bg-[var(--primary)] text-white"
+                            : "text-[var(--muted-fg)] hover:text-[var(--foreground)]"
+                        }`}
+                      >
+                        العرض الكلاسيكي (شبكي)
+                      </button>
+                    </div>
                   </div>
 
                   <div className="space-y-2.5">

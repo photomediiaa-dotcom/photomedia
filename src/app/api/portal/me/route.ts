@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getStudentSession } from "@/lib/auth";
-import { execSql, queryOne, type ArchiveRecord, type StudentRecord } from "@/lib/db";
+import { execSql, getSiteSettings, queryOne, type ArchiveRecord, type StudentRecord } from "@/lib/db";
 import { listFolderMedia } from "@/lib/drive";
 
 export async function GET() {
@@ -8,6 +8,9 @@ export async function GET() {
   if (!session) {
     return NextResponse.json({ authenticated: false }, { status: 401 });
   }
+
+  const settings = await getSiteSettings();
+  const vaultViewMode = settings.vault_view_mode === "classic" ? "classic" : "3d";
 
   // Fictional Demo Preview response with local sample images only (no real student data!)
   if (session.studentId === -1 || session.code === "PM-DEMO-2026") {
@@ -73,6 +76,7 @@ export async function GET() {
     return NextResponse.json({
       authenticated: true,
       isDemo: true,
+      vaultViewMode,
       student: {
         id: -1,
         full_name: "مستخدم تجريبي للمعاينة",
@@ -132,6 +136,7 @@ export async function GET() {
 
   return NextResponse.json({
     authenticated: true,
+    vaultViewMode,
     student: {
       id: Number(student.id),
       full_name: student.full_name,

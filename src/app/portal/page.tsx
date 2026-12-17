@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  Box,
   CheckCircle2,
   Download,
   ExternalLink,
@@ -16,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
+import { PortalVault3D } from "@/components/PortalVault3D";
 import { SelfieFaceVerify } from "@/components/SelfieFaceVerify";
 
 interface DriveFile {
@@ -31,6 +33,7 @@ interface DriveFile {
 
 interface PortalSessionData {
   authenticated: boolean;
+  vaultViewMode?: "3d" | "classic";
   student: {
     id: number;
     full_name: string;
@@ -105,6 +108,8 @@ export default function PortalPage() {
   };
 
   // Authenticated Vault state
+  const [vaultMode, setVaultMode] = useState<"3d" | "classic">("3d");
+  const [rateModalOpen, setRateModalOpen] = useState(false);
   const [folderTab, setFolderTab] = useState<"personal" | "details" | "honors">("personal");
   const [mediaFilter, setMediaFilter] = useState<"all" | "photo" | "video">("all");
   const [visibleCount, setVisibleCount] = useState(24);
@@ -124,7 +129,9 @@ export default function PortalPage() {
     try {
       const res = await fetch("/api/portal/me", { cache: "no-store" });
       if (res.ok) {
-        setSession((await res.json()) as PortalSessionData);
+        const data = (await res.json()) as PortalSessionData;
+        setSession(data);
+        setVaultMode(data.vaultViewMode === "classic" ? "classic" : "3d");
       } else {
         setSession(null);
       }
@@ -276,9 +283,12 @@ export default function PortalPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ type: "review", stars, comment: reviewComment }),
     });
-    const d = (await res.json()) as { message?: string; error?: string };
-    if (res.ok) setReviewComment("");
-    showToast(d.message || d.error || "تم إرسال التقييم");
+      const d = (await res.json()) as { message?: string; error?: string };
+      if (res.ok) {
+        setReviewComment("");
+        setRateModalOpen(false);
+      }
+      showToast(d.message || d.error || "تم إرسال التقييم");
   }
 
   async function requestSharedFolder(which: "details" | "honors") {
@@ -1027,8 +1037,32 @@ export default function PortalPage() {
               </form>
             )}
           </div>
+        ) : vaultMode === "3d" ? (
+          <PortalVault3D
+            studentName={session.student.full_name}
+            archiveTitle={session.archive.title}
+            accessCode={session.student.access_code}
+            personalDriveUrl={session.student.personalDriveUrl}
+            folderTab={folderTab}
+            setFolderTab={(t) => {
+              setFolderTab(t);
+              setVisibleCount(24);
+            }}
+            mediaFilter={mediaFilter}
+            setMediaFilter={setMediaFilter}
+            canAccessDetails={session.student.can_access_details}
+            canAccessHonors={session.student.can_access_honors}
+            currentFiles={currentFiles}
+            favoritesCount={favorites.length}
+            onSubmitFavorites={() => void submitFavorites()}
+            onRequestSharedFolder={(which) => void requestSharedFolder(which)}
+            onOpenLightbox={(file) => setLightbox(file)}
+            onOpenRating={() => setRateModalOpen(true)}
+            onSwitchToClassic={() => setVaultMode("classic")}
+            onLogout={() => void handleLogout()}
+          />
         ) : (
-          /* AUTHENTICATED CLIENT VAULT */
+          /* AUTHENTICATED CLIENT VAULT (CLASSIC GRID) */
           <div className="space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 shadow-xs">
               <div>
@@ -1049,6 +1083,14 @@ export default function PortalPage() {
                 >
                   <Heart className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>إرسال المختارات للألبوم ({favorites.length})</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setVaultMode("3d")}
+                  className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[var(--primary)] bg-[var(--accent)] px-4 text-xs font-bold text-[var(--primary)]"
+                >
+                  <Box className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>الممر 3D</span>
                 </button>
                 {session.student.personalDriveUrl && session.student.personalDriveUrl !== "#" && (
                   <a
@@ -1296,6 +1338,28 @@ export default function PortalPage() {
             <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-3">
               <span className="truncate text-sm font-bold">{lightbox.name}</span>
               <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setFavorites((prev) =>
+                      prev.includes(lightbox.name)
+                        ? prev.filter((x) => x !== lightbox.name)
+                        : [...prev, lightbox.name]
+                    )
+                  }
+                  className={`inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-xs font-bold transition-colors ${
+                    favorites.includes(lightbox.name)
+                      ? "bg-rose-600 text-white"
+                      : "border border-[var(--border)] text-[var(--foreground)] hover:border-rose-500"
+                  }`}
+                >
+                  <Heart
+                    className="h-3.5 w-3.5"
+                    fill={favorites.includes(lightbox.name) ? "currentColor" : "none"}
+                    aria-hidden="true"
+                  />
+                  <span>{favorites.includes(lightbox.name) ? "بالمفضلة" : "مفضلة"}</span>
+                </button>
                 <a
                   href={getDirectDownloadUrl(lightbox)}
                   download={lightbox.name}
@@ -1331,6 +1395,60 @@ export default function PortalPage() {
               )}
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Rating Modal (from 3D Vault) */}
+      {rateModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setRateModalOpen(false)}
+          className="fixed inset-0 z-50 grid place-items-center bg-black/80 p-4 backdrop-blur-sm"
+        >
+          <form
+            onSubmit={submitReview}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 shadow-2xl"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-extrabold">قيّم تجربتك مع فريق فوتوميديا</h3>
+              <button
+                type="button"
+                onClick={() => setRateModalOpen(false)}
+                aria-label="إغلاق"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border)]"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+            <div className="my-3 flex gap-1.5">
+              {[1, 2, 3, 4, 5].map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  aria-label={`${n} نجوم`}
+                  onClick={() => setStars(n)}
+                  className={`p-1 ${n <= stars ? "text-amber-500" : "text-[var(--border-strong)]"}`}
+                >
+                  <Star className="h-6 w-6" fill={n <= stars ? "currentColor" : "none"} aria-hidden="true" />
+                </button>
+              ))}
+            </div>
+            <textarea
+              value={reviewComment}
+              onChange={(e) => setReviewComment(e.target.value)}
+              rows={3}
+              placeholder="اكتب رأيك أو ملاحظاتك حول التصوير وسرعة التسليم…"
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-3 text-sm"
+            />
+            <button
+              type="submit"
+              className="mt-4 inline-flex h-10 items-center rounded-full bg-[var(--primary)] px-6 text-xs font-bold text-white"
+            >
+              إرسال التقييم والملاحظات
+            </button>
+          </form>
         </div>
       )}
 
