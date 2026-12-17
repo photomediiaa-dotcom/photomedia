@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  ExternalLink,
   Heart,
   LayoutGrid,
   Lock,
@@ -199,7 +198,6 @@ export function PortalVault3D({
   studentName,
   archiveTitle,
   accessCode,
-  personalDriveUrl,
   isSpecialAccount = false,
   eventGroups = [],
   selectedEventId = null,
@@ -764,13 +762,13 @@ export function PortalVault3D({
         تكبير الصورة
       </div>
 
-      {/* Navigation Arrows */}
-      <div className="fixed top-1/2 left-4 z-40 flex -translate-y-1/2 flex-col gap-2.5 sm:left-6">
+      {/* Navigation Arrows (Desktop: mid-left, Mobile: bottom-left above dock) */}
+      <div className="fixed bottom-[112px] left-3 z-40 flex flex-row gap-2 sm:top-1/2 sm:bottom-auto sm:left-5 sm:-translate-y-1/2 sm:flex-col">
         <button
           type="button"
           onClick={() => snapRef.current(-1)}
           aria-label="السابق"
-          className="flex h-11 w-11 items-center justify-center rounded-full border border-white/40 bg-black/45 text-white backdrop-blur-md transition-colors hover:bg-white hover:text-[#14111a]"
+          className="flex h-10 w-10 items-center justify-center rounded-full border border-white/30 bg-[#100e15]/75 text-white backdrop-blur-md transition-colors hover:bg-white hover:text-[#14111a] sm:h-11 sm:w-11"
         >
           <ChevronRight className="h-5 w-5" />
         </button>
@@ -778,166 +776,155 @@ export function PortalVault3D({
           type="button"
           onClick={() => snapRef.current(1)}
           aria-label="التالي"
-          className="flex h-11 w-11 items-center justify-center rounded-full border border-white/40 bg-black/45 text-white backdrop-blur-md transition-colors hover:bg-white hover:text-[#14111a]"
+          className="flex h-10 w-10 items-center justify-center rounded-full border border-white/30 bg-[#100e15]/75 text-white backdrop-blur-md transition-colors hover:bg-white hover:text-[#14111a] sm:h-11 sm:w-11"
         >
           <ChevronLeft className="h-5 w-5" />
         </button>
       </div>
 
-      {/* Hint Badge */}
+      {/* Hint Badge (Desktop only, cleanly tucked above bottom dock) */}
       <div
         dir="ltr"
-        className="pointer-events-none fixed bottom-24 left-4 z-40 hidden rounded-xl border border-white/15 bg-[#100e15]/75 px-3.5 py-2 font-mono text-[10px] uppercase tracking-wider text-white/75 backdrop-blur-md sm:block"
+        className="pointer-events-none fixed bottom-24 left-5 z-40 hidden rounded-xl border border-white/10 bg-[#100e15]/70 px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider text-white/70 backdrop-blur-md lg:block"
       >
-        {focusedMode ? (
-          <>
-            <div>Click the photo to enlarge it</div>
-            <div>Esc or click away to step back</div>
-          </>
-        ) : (
-          <>
-            <div>Scroll or drag to walk through your photos</div>
-            <div>Click a photo to look closer</div>
-          </>
-        )}
+        {focusedMode
+          ? "Click photo to enlarge · Esc to step back"
+          : "Scroll or drag to walk · Click a photo"}
       </div>
 
-      {/* Top Floating HUD */}
-      <div className="fixed inset-x-3 top-3 z-40 mx-auto flex max-w-[1360px] flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/15 bg-[#100e15]/80 px-4 py-3 backdrop-blur-xl sm:inset-x-6 sm:top-5 sm:px-6">
-        <div>
-          <div className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-400">
-            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>تم تأكيد الهوية · الممر ثلاثي الأبعاد</span>
+      {/* Top Compact Header Bar */}
+      <header className="fixed inset-x-0 top-0 z-40 border-b border-white/10 bg-[#100e15]/82 px-3 py-2.5 backdrop-blur-xl sm:px-6 sm:py-3">
+        <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5 text-[10px] font-bold text-emerald-400 sm:text-[11px]">
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="truncate">{studentName}</span>
+            </div>
+            <p className="mt-0.5 truncate font-mono text-[10px] text-white/60 sm:text-[11px]">
+              {archiveTitle} · {accessCode}
+            </p>
           </div>
-          <h2 className="text-base font-extrabold sm:text-xl">{studentName}</h2>
-          <p className="font-mono text-[11px] text-white/60">
-            {archiveTitle} · {accessCode}
-          </p>
-        </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={onSubmitFavorites}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-gradient-to-l from-[#ff6b00] to-[#8b35f6] px-4 text-xs font-bold text-white shadow-md"
-          >
-            <Heart className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>إرسال المختارات ({favoritesCount})</span>
-          </button>
-          <button
-            type="button"
-            onClick={onOpenRating}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/25 bg-white/5 px-3.5 text-xs font-bold text-white hover:bg-white/15"
-          >
-            <Star className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
-            <span>قيّم تجربتك</span>
-          </button>
-          <button
-            type="button"
-            onClick={onSwitchToClassic}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/25 bg-white/5 px-3.5 text-xs font-bold text-white hover:bg-white/15"
-          >
-            <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>العرض الشبكي</span>
-          </button>
-          {personalDriveUrl && personalDriveUrl !== "#" && (
-            <a
-              href={personalDriveUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hidden h-9 items-center gap-1.5 rounded-full border border-white/25 bg-white/5 px-3.5 text-xs font-bold text-white hover:bg-white/15 md:inline-flex"
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <button
+              type="button"
+              onClick={onSubmitFavorites}
+              title="إرسال المختارات للألبوم"
+              className="inline-flex h-8 items-center gap-1 rounded-full bg-gradient-to-l from-[#ff6b00] to-[#8b35f6] px-2.5 text-[11px] font-bold text-white shadow-md sm:h-9 sm:px-4 sm:text-xs"
             >
-              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>درايف</span>
-            </a>
-          )}
-          <button
-            type="button"
-            onClick={onLogout}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/25 px-3.5 text-xs font-bold text-white hover:bg-white/15"
-          >
-            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>خروج</span>
-          </button>
+              <Heart className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="hidden md:inline">إرسال المختارات</span>
+              <span>({favoritesCount})</span>
+            </button>
+            <button
+              type="button"
+              onClick={onOpenRating}
+              title="قيّم تجربتك"
+              className="inline-flex h-8 items-center gap-1 rounded-full border border-white/20 bg-white/5 px-2.5 text-[11px] font-bold text-white hover:bg-white/15 sm:h-9 sm:px-3.5 sm:text-xs"
+            >
+              <Star className="h-3.5 w-3.5 shrink-0 text-amber-400" aria-hidden="true" />
+              <span className="hidden sm:inline">تقييم</span>
+            </button>
+            <button
+              type="button"
+              onClick={onSwitchToClassic}
+              title="التبديل للعرض الشبكي"
+              className="inline-flex h-8 items-center gap-1 rounded-full border border-white/20 bg-white/5 px-2.5 text-[11px] font-bold text-white hover:bg-white/15 sm:h-9 sm:px-3.5 sm:text-xs"
+            >
+              <LayoutGrid className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="hidden sm:inline">شبكي</span>
+            </button>
+            <button
+              type="button"
+              onClick={onLogout}
+              title="خروج"
+              className="inline-flex h-8 items-center gap-1 rounded-full border border-white/20 px-2.5 text-[11px] font-bold text-white hover:bg-white/15 sm:h-9 sm:px-3.5 sm:text-xs"
+            >
+              <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="hidden sm:inline">خروج</span>
+            </button>
+          </div>
         </div>
-      </div>
+      </header>
 
-      {/* Bottom Floating HUD: Folder (or Event Groups for Special Accounts) & Media Filters */}
-      <div className="fixed inset-x-3 bottom-3 z-40 mx-auto flex max-w-[1360px] flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-white/15 bg-[#100e15]/80 px-4 py-2.5 backdrop-blur-xl sm:inset-x-6 sm:bottom-5">
-        {isSpecialAccount && eventGroups.length > 0 ? (
-          <div className="flex max-w-full flex-wrap gap-1.5 overflow-x-auto">
-            {eventGroups.map((eg) => {
-              const gKey = eg.groupKey || `${eg.archiveId}-${eg.folderId}`;
-              return (
+      {/* Bottom Compact Dock: Single-Line Horizontal Scrollable Events/Folders + Media Filter */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#100e15]/85 px-3 py-2.5 backdrop-blur-xl sm:inset-x-6 sm:bottom-4 sm:mx-auto sm:max-w-[1360px] sm:rounded-2xl sm:border">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          {isSpecialAccount && eventGroups.length > 0 ? (
+            <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0">
+              {eventGroups.map((eg) => {
+                const gKey = eg.groupKey || `${eg.archiveId}-${eg.folderId}`;
+                return (
+                  <button
+                    key={gKey}
+                    type="button"
+                    onClick={() => onSelectEvent?.(gKey)}
+                    className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[11px] font-bold transition-colors sm:text-xs ${
+                      selectedEventId === gKey
+                        ? "bg-gradient-to-l from-[#ff6b00] to-[#8b35f6] text-white"
+                        : "bg-white/5 text-white/75 hover:bg-white/15 hover:text-white"
+                    }`}
+                  >
+                    <span>{eg.archiveTitle}</span>
+                    <span className="rounded-full bg-black/30 px-1.5 py-0.5 font-mono text-[10px]">
+                      {eg.files.length}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="flex flex-nowrap items-center gap-1 overflow-x-auto rounded-full bg-white/5 p-1">
+              {(
+                [
+                  { id: "personal", label: "ملفاتي الخاصة", unlocked: true },
+                  { id: "details", label: "مجلد التفاصيل", unlocked: canAccessDetails },
+                  { id: "honors", label: "تكريم عام", unlocked: canAccessHonors },
+                ] as const
+              ).map((t) => (
                 <button
-                  key={gKey}
+                  key={t.id}
                   type="button"
-                  onClick={() => onSelectEvent?.(gKey)}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
-                    selectedEventId === gKey
+                  onClick={() => setFolderTab(t.id)}
+                  className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-[11px] font-bold transition-colors sm:px-3.5 sm:py-1.5 sm:text-xs ${
+                    folderTab === t.id
                       ? "bg-gradient-to-l from-[#ff6b00] to-[#8b35f6] text-white"
-                      : "bg-white/5 text-white/75 hover:bg-white/15 hover:text-white"
+                      : "text-white/70 hover:text-white"
                   }`}
                 >
-                  <span>{eg.archiveTitle}</span>
-                  <span className="rounded-full bg-black/30 px-1.5 py-0.5 font-mono text-[10px]">
-                    {eg.files.length}
-                  </span>
+                  <span>{t.label}</span>
+                  {t.unlocked ? (
+                    <CheckCircle2 className="h-3 w-3 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
+                  ) : (
+                    <Lock className="h-3 w-3 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
+                  )}
                 </button>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="inline-flex flex-wrap gap-1 rounded-full bg-white/5 p-1">
+              ))}
+            </div>
+          )}
+
+          <div className="inline-flex shrink-0 self-start rounded-full bg-white/5 p-1 sm:self-auto">
             {(
               [
-                { id: "personal", label: "ملفاتي الخاصة", unlocked: true },
-                { id: "details", label: "مجلد التفاصيل", unlocked: canAccessDetails },
-                { id: "honors", label: "تكريم عام ومشترك", unlocked: canAccessHonors },
+                { id: "all", label: "الكل" },
+                { id: "photo", label: "صور" },
+                { id: "video", label: "فيديو 4K" },
               ] as const
-            ).map((t) => (
+            ).map((f) => (
               <button
-                key={t.id}
+                key={f.id}
                 type="button"
-                onClick={() => setFolderTab(t.id)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
-                  folderTab === t.id
+                onClick={() => setMediaFilter(f.id)}
+                className={`rounded-full px-3 py-1 text-[11px] font-bold transition-colors sm:px-3.5 sm:py-1.5 sm:text-xs ${
+                  mediaFilter === f.id
                     ? "bg-gradient-to-l from-[#ff6b00] to-[#8b35f6] text-white"
                     : "text-white/70 hover:text-white"
                 }`}
               >
-                <span>{t.label}</span>
-                {t.unlocked ? (
-                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                ) : (
-                  <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                )}
+                {f.label}
               </button>
             ))}
           </div>
-        )}
-
-        <div className="inline-flex gap-1 rounded-full bg-white/5 p-1">
-          {(
-            [
-              { id: "all", label: "الكل" },
-              { id: "photo", label: "صور" },
-              { id: "video", label: "فيديو 4K" },
-            ] as const
-          ).map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              onClick={() => setMediaFilter(f.id)}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
-                mediaFilter === f.id
-                  ? "bg-gradient-to-l from-[#ff6b00] to-[#8b35f6] text-white"
-                  : "text-white/70 hover:text-white"
-              }`}
-            >
-              {f.label}
-            </button>
-          ))}
         </div>
       </div>
 
@@ -974,17 +961,6 @@ export function PortalVault3D({
             <p className="text-sm text-white/80">
               لا توجد ملفات مطابقة لهذا الفلتر داخل الممر حالياً.
             </p>
-            {personalDriveUrl && personalDriveUrl !== "#" && (
-              <a
-                href={personalDriveUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-4 inline-flex h-10 items-center gap-2 rounded-full bg-gradient-to-l from-[#ff6b00] to-[#8b35f6] px-6 text-xs font-bold text-white"
-              >
-                <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                <span>فتح في Google Drive</span>
-              </a>
-            )}
           </div>
         </div>
       )}

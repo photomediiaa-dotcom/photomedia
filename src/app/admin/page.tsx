@@ -174,10 +174,13 @@ export default function AdminPage() {
   const [newSpCat, setNewSpCat] = useState<"artist" | "crew" | "segment" | "guest">("artist");
   const [newSpCode, setNewSpCode] = useState("");
   const [newSpPhone, setNewSpPhone] = useState("");
+  const [editingSpId, setEditingSpId] = useState<number | null>(null);
+  const [editingSpCode, setEditingSpCode] = useState("");
 
   // CMS Settings
   const [splashEnabled, setSplashEnabled] = useState(true);
   const [vaultViewMode, setVaultViewMode] = useState<"3d" | "classic">("3d");
+  const [portalLoginMode, setPortalLoginMode] = useState<"identity_students_code_specials" | "code_only" | "code_and_identity">("identity_students_code_specials");
   const [reviewsVisible, setReviewsVisible] = useState(true);
   const [themeConfig, setThemeConfig] = useState<DualThemeConfig>(DEFAULT_THEME_CONFIG);
 
@@ -262,6 +265,13 @@ export default function AdminPage() {
       const st = ((await setRes.json()) as { settings: Record<string, string> }).settings;
       setSplashEnabled(st.splash_enabled !== "0");
       setVaultViewMode(st.vault_view_mode === "classic" ? "classic" : "3d");
+      if (
+        st.portal_login_mode === "code_only" ||
+        st.portal_login_mode === "code_and_identity" ||
+        st.portal_login_mode === "identity_students_code_specials"
+      ) {
+        setPortalLoginMode(st.portal_login_mode);
+      }
       setReviewsVisible(st.reviews_visible !== "0");
       setThemeConfig(normalizeThemeConfig(st.theme_json, st.primary_color));
       if (st.logo_variant === "old" || st.logo_variant === "new") {
@@ -776,6 +786,53 @@ export default function AdminPage() {
                       >
                         العرض الكلاسيكي (شبكي)
                       </button>
+                    </div>
+                  </div>
+
+                  {/* Portal Login Mode Control */}
+                  <div className="rounded-2xl border border-[var(--border)] bg-[var(--muted)] p-4 space-y-3">
+                    <div>
+                      <div className="text-sm font-bold">خيارات تسجيل الدخول برمز الوصول في بوابة العملاء (/portal)</div>
+                      <div className="text-xs text-[var(--muted-fg)]">
+                        تحكم بما إذا كان الدخول يتطلب رمز الوصول فقط أم يتطلب أيضاً إدخال الاسم ورقم الهاتف.
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {(
+                        [
+                          {
+                            id: "identity_students_code_specials" as const,
+                            label: "بالرمز فقط للفنانين والطاقم + الاسم والرقم للخريجين",
+                          },
+                          {
+                            id: "code_only" as const,
+                            label: "الدخول بالرمز فقط للجميع",
+                          },
+                          {
+                            id: "code_and_identity" as const,
+                            label: "بالرمز والاسم والرقم للجميع",
+                          },
+                        ]
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => {
+                            setPortalLoginMode(opt.id);
+                            void saveCmsSettings(
+                              { portal_login_mode: opt.id },
+                              "تم تحديث خيارات تسجيل الدخول في بوابة العملاء."
+                            );
+                          }}
+                          className={`rounded-full px-4 py-2 text-xs font-bold transition-colors ${
+                            portalLoginMode === opt.id
+                              ? "bg-[var(--primary)] text-white"
+                              : "border border-[var(--border)] bg-[var(--card)] text-[var(--muted-fg)] hover:text-[var(--foreground)]"
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
                     </div>
                   </div>
 
@@ -1588,7 +1645,67 @@ export default function AdminPage() {
                                 >
                                   <RefreshCw className="h-3 w-3" /> تجديد
                                 </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (editingSpId === acc.id) {
+                                      setEditingSpId(null);
+                                    } else {
+                                      setEditingSpId(acc.id);
+                                      setEditingSpCode(acc.access_code);
+                                    }
+                                  }}
+                                  className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--card)] px-2 py-1 text-[11px] font-bold"
+                                >
+                                  <FileEdit className="h-3 w-3" /> تعديل الرمز يدوياً
+                                </button>
                               </div>
+                              {editingSpId === acc.id && (
+                                <form
+                                  onSubmit={async (e) => {
+                                    e.preventDefault();
+                                    if (!editingSpCode.trim()) return;
+                                    const res = await fetch("/api/admin/specials", {
+                                      method: "PATCH",
+                                      headers: { "Content-Type": "application/json" },
+                                      body: JSON.stringify({
+                                        id: acc.id,
+                                        customCode: editingSpCode.trim(),
+                                      }),
+                                    });
+                                    if (res.ok) {
+                                      setEditingSpId(null);
+                                      await loadAll();
+                                      showToast(`تم حفظ الرمز اليدوي لـ ${acc.name}`);
+                                    } else {
+                                      showToast("تعذر حفظ الرمز (قد يكون مستخدماً مسبقاً).");
+                                    }
+                                  }}
+                                  className="mt-2 flex flex-wrap items-center gap-2"
+                                >
+                                  <input
+                                    dir="ltr"
+                                    required
+                                    value={editingSpCode}
+                                    onChange={(e) => setEditingSpCode(e.target.value)}
+                                    placeholder="PM-ART-..."
+                                    className="h-8 w-44 rounded-lg border border-[var(--primary)] bg-[var(--card)] px-2.5 font-mono text-xs uppercase"
+                                  />
+                                  <button
+                                    type="submit"
+                                    className="h-8 rounded-lg bg-[var(--primary)] px-3 text-[11px] font-bold text-white"
+                                  >
+                                    حفظ
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setEditingSpId(null)}
+                                    className="h-8 rounded-lg border border-[var(--border)] px-2.5 text-[11px] font-bold"
+                                  >
+                                    إلغاء
+                                  </button>
+                                </form>
+                              )}
                             </div>
 
                             <div className="flex flex-wrap items-center gap-2">

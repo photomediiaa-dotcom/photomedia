@@ -33,6 +33,8 @@ export interface StudentRecord {
   archive_id: number;
   full_name: string;
   gender: "boys" | "girls";
+  member_type?: string;
+  special_account_id?: number | null;
   drive_folder_id: string;
   access_code: string;
   university_id: string | null;
@@ -317,6 +319,7 @@ async function initSchemaAndSeed() {
     ["logo_variant", "new"],
     ["splash_enabled", "1"],
     ["vault_view_mode", "3d"],
+    ["portal_login_mode", "identity_students_code_specials"],
     ["sections_json", JSON.stringify(DEFAULT_SECTIONS)],
     ["contacts_json", JSON.stringify(DEFAULT_CONTACTS)],
   ];
@@ -620,8 +623,15 @@ function detectSpecialCategory(name: string, currentType?: string): "artist" | "
 
 function stripRolePrefix(normName: string): string {
   return normName
+    .replace(/^\d+\s*[-–—.]\s*/g, "")
+    .replace(/^(الفقره الغنائيه|فقره غنائيه|فقره الكلمات|فقره)\s*[-–—:]\s*/g, "")
     .replace(/^(الفنان|المقدم|المنسق|الدكتور|الاستاذ|الشيخ|المهندس)\s+/g, "")
     .trim();
+}
+
+function isLikelyNumberedOrPrefixedAlias(name: string): boolean {
+  const norm = normalizeSpecialName(name);
+  return /^\d+\s*[-–—.]/.test(norm) || /^(الفقره الغنائيه|فقره)\s*[-–—:]/.test(norm);
 }
 
 function isLikelyJointPersonName(name: string): boolean {
@@ -677,9 +687,9 @@ export async function syncSpecialAccountsInternal(client: Client): Promise<numbe
     return Number(ins.lastInsertRowid);
   };
 
-  // Pass 1: Create solo accounts first (non-joint names)
+  // Pass 1: Create solo accounts first (non-joint and non-numbered-prefixed names)
   for (const f of folders) {
-    if (!isLikelyJointPersonName(f.fullName)) {
+    if (!isLikelyJointPersonName(f.fullName) && !isLikelyNumberedOrPrefixedAlias(f.fullName)) {
       await ensureAccount(f.fullName, f.norm, f.cat);
     }
   }
@@ -709,9 +719,10 @@ export async function syncSpecialAccountsInternal(client: Client): Promise<numbe
 
     if (exact) {
       matchedIds.add(exact.id);
-    } else if (isLikelyJointPersonName(f.fullName)) {
+    } else {
+      // Match solo core names inside joint names OR numbered/prefixed aliases like "03 - المقدم هشام عيسى"
       for (const acc of allAccounts) {
-        if (isLikelyJointPersonName(acc.name)) continue;
+        if (isLikelyJointPersonName(acc.name) || isLikelyNumberedOrPrefixedAlias(acc.name)) continue;
         if (acc.core.length >= 5 && f.norm.includes(acc.core)) {
           matchedIds.add(acc.id);
         }
@@ -743,18 +754,27 @@ export async function syncSpecialAccountsInternal(client: Client): Promise<numbe
     }
   }
 
-  // Pass 3: Remove any redundant joint-only special_accounts that now belong to merged solo accounts
+  // Pass 3: Remove any redundant joint-only or numbered-prefix duplicate special_accounts
   const staleCheck = await client.execute("SELECT id, name FROM special_accounts");
   for (const row of staleCheck.rows) {
     const accId = Number(row.id);
     const accName = String(row.name || "");
-    if (!isLikelyJointPersonName(accName)) continue;
-    // If this joint account has no exclusive solo folders, remove the duplicate account
+    if (!isLikelyJointPersonName(accName) && !isLikelyNumberedOrPrefixedAlias(accName)) continue;
     const linksRes = await client.execute({
       sql: "SELECT COUNT(*) AS c FROM special_account_folders WHERE special_account_id = ? AND is_joint = 0",
       args: [accId],
     });
-    if (Number(linksRes.rows[0]?.c ?? 0) === 0) {
+    // Also remove if all its folders are already linked to another canonical solo account
+    const sharedElsewhere = await client.execute({
+      sql: `SELECT COUNT(*) AS c FROM special_account_folders a
+            WHERE a.special_account_id = ?
+              AND NOT EXISTS (
+                SELECT 1 FROM special_account_folders b
+                WHERE b.student_id = a.student_id AND b.special_account_id != a.special_account_id
+              )`,
+      args: [accId],
+    });
+    if (Number(linksRes.rows[0]?.c ?? 0) === 0 || Number(sharedElsewhere.rows[0]?.c ?? 0) === 0) {
       await client.execute({ sql: "DELETE FROM special_accounts WHERE id = ?", args: [accId] });
     }
   }

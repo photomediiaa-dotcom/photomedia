@@ -87,6 +87,7 @@ export default function PortalPage() {
   const [authTab, setAuthTab] = useState<"login" | "selfie" | "verify">("login");
 
   // First-time activation login
+  const [portalLoginMode, setPortalLoginMode] = useState<"identity_students_code_specials" | "code_only" | "code_and_identity">("identity_students_code_specials");
   const [accessCode, setAccessCode] = useState("");
   const [fullName, setFullName] = useState("");
   const [loginPhone, setLoginPhone] = useState("");
@@ -166,6 +167,18 @@ export default function PortalPage() {
       .then((r) => (r.ok ? r.json() : null))
       .then((d: { archives?: Array<{ id: number; title: string; category: string }> } | null) => {
         if (d?.archives) setArchiveList(d.archives);
+      })
+      .catch(() => {});
+    fetch("/api/portal/demo", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { loginMode?: string } | null) => {
+        if (
+          d?.loginMode === "code_only" ||
+          d?.loginMode === "code_and_identity" ||
+          d?.loginMode === "identity_students_code_specials"
+        ) {
+          setPortalLoginMode(d.loginMode);
+        }
       })
       .catch(() => {});
   }, [fetchSession]);
@@ -411,65 +424,95 @@ export default function PortalPage() {
 
             {authTab === "login" ? (
               <form onSubmit={handleLogin} className="space-y-4">
-                <div className="rounded-xl bg-[var(--accent)] px-4 py-3 text-xs leading-relaxed text-[var(--accent-fg)] sm:text-sm">
-                  <strong>تأكيد الدخول لأول مرة:</strong> أدخل رمز الدخول الخاص بك مع اسمك الثلاثي
-                  أو الرباعي ورقم هاتفك لربط الرمز بحسابك بأمان.
-                </div>
+                {(() => {
+                  const codeUp = accessCode.trim().toUpperCase();
+                  const isSpecialPrefix =
+                    codeUp.startsWith("PM-ART") ||
+                    codeUp.startsWith("PM-CRW") ||
+                    codeUp.startsWith("PM-SEG") ||
+                    codeUp.startsWith("PM-GST");
+                  const codeOnly =
+                    portalLoginMode === "code_only" ||
+                    (portalLoginMode === "identity_students_code_specials" && isSpecialPrefix);
 
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                  <div>
-                    <label htmlFor="pCode" className="mb-1.5 block text-xs font-bold">
-                      رمز الدخول
-                    </label>
-                    <input
-                      id="pCode"
-                      name="accessCode"
-                      type="text"
-                      dir="ltr"
-                      spellCheck={false}
-                      autoComplete="off"
-                      required
-                      value={accessCode}
-                      onChange={(e) => setAccessCode(e.target.value)}
-                      placeholder="PM-B101-..."
-                      className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 font-mono text-sm focus:border-[var(--primary)] focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="pName" className="mb-1.5 block text-xs font-bold">
-                      الاسم الثلاثي أو الرباعي
-                    </label>
-                    <input
-                      id="pName"
-                      name="fullName"
-                      type="text"
-                      autoComplete="name"
-                      required
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      placeholder="أدخل اسمك الكامل…"
-                      className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 text-sm focus:border-[var(--primary)] focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="pPhone" className="mb-1.5 block text-xs font-bold">
-                      رقم الهاتف (واتساب)
-                    </label>
-                    <input
-                      id="pPhone"
-                      name="phone"
-                      type="tel"
-                      inputMode="tel"
-                      dir="ltr"
-                      autoComplete="tel"
-                      required
-                      value={loginPhone}
-                      onChange={(e) => setLoginPhone(e.target.value)}
-                      placeholder="77xxxxxxx…"
-                      className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 font-mono text-sm focus:border-[var(--primary)] focus:outline-none"
-                    />
-                  </div>
-                </div>
+                  return (
+                    <>
+                      <div className="rounded-xl bg-[var(--accent)] px-4 py-3 text-xs leading-relaxed text-[var(--accent-fg)] sm:text-sm">
+                        {codeOnly ? (
+                          <>
+                            <strong>دخول مباشر برمز الوصول:</strong> أدخل رمز الدخول الخاص بك فقط
+                            لفتح أرشيفك مباشرة.
+                          </>
+                        ) : (
+                          <>
+                            <strong>تأكيد الدخول لأول مرة:</strong> أدخل رمز الدخول الخاص بك مع
+                            اسمك الثلاثي أو الرباعي ورقم هاتفك لربط الرمز بحسابك بأمان (رموز الفنانين
+                            والطاقم تفتح بالرمز فقط).
+                          </>
+                        )}
+                      </div>
+
+                      <div className={`grid grid-cols-1 gap-4 ${codeOnly ? "" : "md:grid-cols-3"}`}>
+                        <div>
+                          <label htmlFor="pCode" className="mb-1.5 block text-xs font-bold">
+                            رمز الدخول
+                          </label>
+                          <input
+                            id="pCode"
+                            name="accessCode"
+                            type="text"
+                            dir="ltr"
+                            spellCheck={false}
+                            autoComplete="off"
+                            required
+                            value={accessCode}
+                            onChange={(e) => setAccessCode(e.target.value)}
+                            placeholder="PM-B101-... أو PM-ART-..."
+                            className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 font-mono text-sm focus:border-[var(--primary)] focus:outline-none"
+                          />
+                        </div>
+                        {!codeOnly && (
+                          <>
+                            <div>
+                              <label htmlFor="pName" className="mb-1.5 block text-xs font-bold">
+                                الاسم الثلاثي أو الرباعي
+                              </label>
+                              <input
+                                id="pName"
+                                name="fullName"
+                                type="text"
+                                autoComplete="name"
+                                required
+                                value={fullName}
+                                onChange={(e) => setFullName(e.target.value)}
+                                placeholder="أدخل اسمك الكامل…"
+                                className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 text-sm focus:border-[var(--primary)] focus:outline-none"
+                              />
+                            </div>
+                            <div>
+                              <label htmlFor="pPhone" className="mb-1.5 block text-xs font-bold">
+                                رقم الهاتف (واتساب)
+                              </label>
+                              <input
+                                id="pPhone"
+                                name="phone"
+                                type="tel"
+                                inputMode="tel"
+                                dir="ltr"
+                                autoComplete="tel"
+                                required
+                                value={loginPhone}
+                                onChange={(e) => setLoginPhone(e.target.value)}
+                                placeholder="77xxxxxxx…"
+                                className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 font-mono text-sm focus:border-[var(--primary)] focus:outline-none"
+                              />
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    </>
+                  );
+                })()}
 
                 {loginError && (
                   <p role="alert" className="rounded-xl bg-red-500/10 px-4 py-2.5 text-xs font-semibold text-red-600">
@@ -1139,17 +1182,6 @@ export default function PortalPage() {
                   <Box className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>الممر 3D</span>
                 </button>
-                {session.student.personalDriveUrl && session.student.personalDriveUrl !== "#" && (
-                  <a
-                    href={session.student.personalDriveUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--card)] px-4 text-xs font-bold"
-                  >
-                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>فتح في درايف</span>
-                  </a>
-                )}
                 <button
                   type="button"
                   onClick={handleLogout}
@@ -1291,21 +1323,8 @@ export default function PortalPage() {
             ) : currentFiles.length === 0 ? (
               <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-10 text-center">
                 <p className="text-sm text-[var(--muted-fg)]">
-                  {session.student.personalDriveUrl && session.student.personalDriveUrl !== "#"
-                    ? "لا توجد ملفات مخزنة محلياً لهذا الفلتر — يمكنك فتح المجلد مباشرة في Google Drive."
-                    : "لا توجد ملفات لهذا الفلتر في وضع المعاينة الافتراضي."}
+                  لا توجد ملفات مطابقة لهذا الفلتر حالياً.
                 </p>
-                {session.student.personalDriveUrl && session.student.personalDriveUrl !== "#" && (
-                  <a
-                    href={session.student.personalDriveUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-4 inline-flex h-10 items-center gap-2 rounded-full bg-[var(--primary)] px-6 text-xs font-bold text-white"
-                  >
-                    <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                    <span>فتح في Google Drive</span>
-                  </a>
-                )}
               </div>
             ) : (
               <>

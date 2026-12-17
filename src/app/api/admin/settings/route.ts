@@ -30,6 +30,7 @@ export async function PUT(request: Request) {
       "content_json",
       "splash_enabled",
       "vault_view_mode",
+      "portal_login_mode",
       "reviews_visible",
       "sections_json",
       "contacts_json",

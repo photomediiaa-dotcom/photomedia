@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { execSql, queryOne, type StudentRecord } from "@/lib/db";
+import { execSql, getSiteSettings, queryOne, type StudentRecord } from "@/lib/db";
 import { createSignedToken, STUDENT_COOKIE } from "@/lib/auth";
 
 function normalizeArabic(text: string): string {
@@ -27,18 +27,9 @@ export async function POST(request: Request) {
     if (!code) {
       return NextResponse.json({ error: "يرجى إدخال رمز الدخول الخاص بك." }, { status: 400 });
     }
-    if (!fullName || fullName.length < 2) {
-      return NextResponse.json(
-        { error: "يرجى إدخال اسمك الثلاثي أو الرباعي لتأكيد الهوية." },
-        { status: 400 }
-      );
-    }
-    if (!phone || phone.replace(/\D/g, "").length < 7) {
-      return NextResponse.json(
-        { error: "يرجى إدخال رقم هاتفك الصحيح لتأكيد الدخول." },
-        { status: 400 }
-      );
-    }
+
+    const settings = await getSiteSettings();
+    const loginMode = settings.portal_login_mode || "identity_students_code_specials";
 
     // Special isolated fictional Demo Preview account (zero real student data)
     if (code === "PM-DEMO-2026") {
@@ -46,7 +37,7 @@ export async function POST(request: Request) {
         studentId: -1,
         archiveId: -1,
         code: "PM-DEMO-2026",
-        demoName: fullName,
+        demoName: fullName || "مستخدم تجريبي للمعاينة",
         iat: Date.now(),
       });
       const response = NextResponse.json({ ok: true, demo: true });
@@ -70,25 +61,32 @@ export async function POST(request: Request) {
     ]);
 
     if (specialAcc) {
-      const normInput = normalizeArabic(fullName);
-      const normStored = normalizeArabic(specialAcc.name);
-      const tokens = normStored.split(" ").filter((t) => t.length >= 2);
-      const matchesSpecial =
-        normStored.includes(normInput) ||
-        normInput.includes(normStored) ||
-        tokens.some((t) => t.length >= 3 && normInput.includes(t));
+      if (loginMode === "code_and_identity") {
+        if (!fullName || fullName.length < 2) {
+          return NextResponse.json({ error: "يرجى إدخال الاسم لتأكيد الهوية." }, { status: 400 });
+        }
+        const normInput = normalizeArabic(fullName);
+        const normStored = normalizeArabic(specialAcc.name);
+        const tokens = normStored.split(" ").filter((t) => t.length >= 2);
+        const matchesSpecial =
+          normStored.includes(normInput) ||
+          normInput.includes(normStored) ||
+          tokens.some((t) => t.length >= 3 && normInput.includes(t));
 
-      if (!matchesSpecial) {
-        return NextResponse.json(
-          { error: "الاسم المدخل لا يطابق اسم الفنان أو الفريق صاحب الرمز." },
-          { status: 401 }
-        );
+        if (!matchesSpecial) {
+          return NextResponse.json(
+            { error: "الاسم المدخل لا يطابق اسم الفنان أو الفريق صاحب الرمز." },
+            { status: 401 }
+          );
+        }
       }
 
-      await execSql(
-        "UPDATE special_accounts SET phone = COALESCE(NULLIF(?, ''), phone) WHERE id = ?",
-        [phone, Number(specialAcc.id)]
-      );
+      if (phone && phone.replace(/\D/g, "").length >= 7) {
+        await execSql(
+          "UPDATE special_accounts SET phone = COALESCE(NULLIF(?, ''), phone) WHERE id = ?",
+          [phone, Number(specialAcc.id)]
+        );
+      }
 
       const token = createSignedToken({
         studentId: -2,
@@ -119,25 +117,45 @@ export async function POST(request: Request) {
       );
     }
 
-    const normInput = normalizeArabic(fullName);
-    const normStored = normalizeArabic(student.full_name);
-    const firstToken = normStored.split(" ")[0] || "";
-    const matchesName =
-      normStored.includes(normInput) ||
-      normInput.includes(firstToken) ||
-      normInput.split(" ").some((t) => t.length >= 3 && normStored.includes(t));
+    const isSpecialStudentRow = student.member_type && student.member_type !== "student";
+    const requireIdentity =
+      loginMode === "code_and_identity" ||
+      (loginMode === "identity_students_code_specials" && !isSpecialStudentRow);
 
-    if (!matchesName) {
-      return NextResponse.json(
-        { error: "الاسم المدخل لا يطابق صاحب رمز الدخول. يرجى التحقق من الاسم الثلاثي." },
-        { status: 401 }
-      );
+    if (requireIdentity) {
+      if (!fullName || fullName.length < 2) {
+        return NextResponse.json(
+          { error: "يرجى إدخال اسمك الثلاثي أو الرباعي لتأكيد الهوية." },
+          { status: 400 }
+        );
+      }
+      if (!phone || phone.replace(/\D/g, "").length < 7) {
+        return NextResponse.json(
+          { error: "يرجى إدخال رقم هاتفك الصحيح لتأكيد الدخول." },
+          { status: 400 }
+        );
+      }
+
+      const normInput = normalizeArabic(fullName);
+      const normStored = normalizeArabic(student.full_name);
+      const firstToken = normStored.split(" ")[0] || "";
+      const matchesName =
+        normStored.includes(normInput) ||
+        normInput.includes(firstToken) ||
+        normInput.split(" ").some((t) => t.length >= 3 && normStored.includes(t));
+
+      if (!matchesName) {
+        return NextResponse.json(
+          { error: "الاسم المدخل لا يطابق صاحب رمز الدخول. يرجى التحقق من الاسم الثلاثي." },
+          { status: 401 }
+        );
+      }
     }
 
     if (!student.activated_at) {
       await execSql(
         `UPDATE students
-         SET activated_name = ?, phone = COALESCE(NULLIF(?, ''), phone), activated_at = datetime('now'), verified = 1
+         SET activated_name = COALESCE(NULLIF(?, ''), full_name), phone = COALESCE(NULLIF(?, ''), phone), activated_at = datetime('now'), verified = 1
          WHERE id = ?`,
         [fullName, phone, Number(student.id)]
       );
