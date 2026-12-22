@@ -617,6 +617,7 @@ function detectSpecialCategory(name: string, currentType?: string): "artist" | "
     nm.includes("عازف") ||
     nm.includes("فرقة") ||
     nm.includes("غنائي") ||
+    nm.includes("ديجي") ||
     currentType === "artist"
   ) {
     return "artist";
