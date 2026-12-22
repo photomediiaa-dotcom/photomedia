@@ -173,7 +173,7 @@ interface SeedFile {
   details: SeedDriveItem[];
 }
 
-const CURRENT_SEED_VERSION = "v2026_12_22_14batches";
+const CURRENT_SEED_VERSION = "v2026_12_22_dedup_archives";
 
 async function initSchemaAndSeed() {
   const client = getClient();
@@ -421,8 +421,8 @@ async function initSchemaAndSeed() {
           : [];
 
       const existingArch = await client.execute({
-        sql: "SELECT id FROM archives WHERE slug = ?",
-        args: [seed.archive.slug],
+        sql: "SELECT id FROM archives WHERE slug = ? OR drive_folder_id = ?",
+        args: [seed.archive.slug, seed.archive.driveFolderId],
       });
 
       let archiveId = 0;
@@ -599,6 +599,14 @@ async function initSchemaAndSeed() {
       console.error("Archive seed skipped due to error:", seedErr);
     }
   }
+
+  // Clean up any duplicate archives sharing the same Google Drive folder ID (keep lowest id)
+  await client.execute(
+    `DELETE FROM archives
+     WHERE id NOT IN (
+       SELECT MIN(id) FROM archives GROUP BY drive_folder_id
+     )`
+  );
 
   // Group non-graduate folders into unified special_accounts
   await syncSpecialAccountsInternal(client);
