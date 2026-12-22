@@ -231,6 +231,8 @@ export default function AdminPage() {
   const [genderFilter, setGenderFilter] = useState<"all" | "boys" | "girls" | "artists">("all");
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [copiedId, setCopiedId] = useState<number | null>(null);
+  const [editingStudentCodeId, setEditingStudentCodeId] = useState<number | null>(null);
+  const [editingStudentCodeVal, setEditingStudentCodeVal] = useState("");
   const [qrStudent, setQrStudent] = useState<{ full_name: string; access_code: string; phone: string | null } | null>(null);
 
   const showToast = (msg: string) => {
@@ -539,6 +541,24 @@ export default function AdminPage() {
     }
   }
 
+  async function saveCustomStudentCode(student: AdminStudent) {
+    const clean = editingStudentCodeVal.trim();
+    if (!clean) return;
+    const res = await fetch("/api/admin/students", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ studentId: student.id, customCode: clean }),
+    });
+    const d = (await res.json()) as { student?: AdminStudent; error?: string };
+    if (res.ok && d.student) {
+      setStudents((prev) => prev.map((s) => (s.id === student.id ? d.student! : s)));
+      setEditingStudentCodeId(null);
+      showToast(`تم تعيين الرمز المخصص لـ ${student.full_name}`);
+    } else {
+      showToast(d.error || "تعذر حفظ الرمز المخصص.");
+    }
+  }
+
   async function reviewReq(req: VerificationReq, action: "approve" | "reject") {
     const res = await fetch("/api/admin/verifications", {
       method: "PATCH",
@@ -582,10 +602,11 @@ export default function AdminPage() {
   }
 
   function exportCsv() {
-    const header = ["الاسم", "القسم", "رمز الدخول", "التفاصيل", "التكريم العام", "رابط درايف"];
+    const header = ["الاسم", "القسم", "رقم الجوال", "رمز الدخول", "التفاصيل", "التكريم العام", "رابط درايف"];
     const rows = filteredStudents.map((s) => [
       `"${s.full_name.replace(/"/g, '""')}"`,
       s.gender === "boys" ? "أولاد" : "بنات",
+      s.phone || "",
       s.access_code,
       s.can_access_details ? "نعم" : "لا",
       s.can_access_honors ? "نعم" : "لا",
@@ -1352,7 +1373,8 @@ export default function AdminPage() {
                                   onChange={(e) => setSelectedIds(e.target.checked ? filteredStudents.map((s) => s.id) : [])}
                                 />
                               </th>
-                              <th className="p-3">الطالب</th>
+                              <th className="p-3">الطالب / العميل</th>
+                              <th className="p-3">رقم الجوال</th>
                               <th className="p-3">الرمز</th>
                               <th className="p-3">التفاصيل</th>
                               <th className="p-3">تكريم عام</th>
@@ -1391,11 +1413,27 @@ export default function AdminPage() {
                                   )}
                                 </td>
                                 <td className="p-3">
+                                  {s.phone ? (
+                                    <a
+                                      href={`https://wa.me/967${s.phone.replace(/\D/g, "")}`}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      dir="ltr"
+                                      className="inline-flex items-center gap-1 rounded-lg bg-[var(--muted)] px-2 py-0.5 font-mono text-[11px] font-bold text-emerald-500 hover:underline"
+                                    >
+                                      {s.phone}
+                                    </a>
+                                  ) : (
+                                    <span className="text-[11px] text-[var(--muted-fg)]">—</span>
+                                  )}
+                                </td>
+                                <td className="p-3">
                                   <div className="flex items-center gap-1">
                                     <code className="rounded bg-[var(--muted)] px-2 py-0.5 font-mono text-[var(--primary)]">{s.access_code}</code>
                                     <button
                                       type="button"
                                       aria-label={`نسخ رمز ${s.full_name}`}
+                                      title="نسخ الرمز"
                                       onClick={() => {
                                         void navigator.clipboard.writeText(s.access_code);
                                         setCopiedId(s.id);
@@ -1405,10 +1443,57 @@ export default function AdminPage() {
                                     >
                                       {copiedId === s.id ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
                                     </button>
-                                    <button type="button" aria-label={`تجديد رمز ${s.full_name}`} onClick={() => void regenerateCode(s)} className="p-1">
+                                    <button
+                                      type="button"
+                                      aria-label={`تجديد رمز ${s.full_name}`}
+                                      title="تجديد الرمز تلقائياً"
+                                      onClick={() => void regenerateCode(s)}
+                                      className="p-1"
+                                    >
                                       <RefreshCw className="h-3.5 w-3.5" />
                                     </button>
+                                    <button
+                                      type="button"
+                                      aria-label={`إنشاء رمز مخصص لـ ${s.full_name}`}
+                                      title="إنشاء رمز دخول مخصص"
+                                      onClick={() => {
+                                        if (editingStudentCodeId === s.id) {
+                                          setEditingStudentCodeId(null);
+                                        } else {
+                                          setEditingStudentCodeId(s.id);
+                                          setEditingStudentCodeVal(s.access_code);
+                                        }
+                                      }}
+                                      className="p-1 text-[var(--primary)]"
+                                    >
+                                      <FileEdit className="h-3.5 w-3.5" />
+                                    </button>
                                   </div>
+                                  {editingStudentCodeId === s.id && (
+                                    <div className="mt-1.5 flex items-center gap-1">
+                                      <input
+                                        dir="ltr"
+                                        value={editingStudentCodeVal}
+                                        onChange={(e) => setEditingStudentCodeVal(e.target.value)}
+                                        placeholder="PM-..."
+                                        className="h-7 w-32 rounded-lg border border-[var(--primary)] bg-[var(--card)] px-2 font-mono text-[11px] uppercase"
+                                      />
+                                      <button
+                                        type="button"
+                                        onClick={() => void saveCustomStudentCode(s)}
+                                        className="h-7 rounded-lg bg-[var(--primary)] px-2 text-[10px] font-bold text-white"
+                                      >
+                                        حفظ
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => setEditingStudentCodeId(null)}
+                                        className="h-7 rounded-lg border border-[var(--border)] px-2 text-[10px] font-bold"
+                                      >
+                                        إلغاء
+                                      </button>
+                                    </div>
+                                  )}
                                 </td>
                                 <td className="p-3">
                                   <button

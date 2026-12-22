@@ -133,7 +133,7 @@ export default function PortalPage() {
   const [phoneSaving, setPhoneSaving] = useState(false);
   const [zipBusy, setZipBusy] = useState(false);
   const [zipStatus, setZipStatus] = useState("");
-  const [folderTab, setFolderTab] = useState<"personal" | "details" | "honors">("personal");
+  const [folderTab, setFolderTab] = useState<"all" | "personal" | "details" | "honors">("personal");
   const [mediaFilter, setMediaFilter] = useState<"all" | "photo" | "video">("all");
   const [visibleCount, setVisibleCount] = useState(24);
   const [lightbox, setLightbox] = useState<DriveFile | null>(null);
@@ -442,6 +442,7 @@ export default function PortalPage() {
 
   const activeEventGroup = useMemo(() => {
     if (!session?.isSpecialAccount || !session.eventGroups?.length) return null;
+    if (selectedEventId === "ALL") return null;
     return (
       session.eventGroups.find(
         (g) => (g.groupKey || `${g.archiveId}-${g.folderId}`) === selectedEventId
@@ -451,18 +452,49 @@ export default function PortalPage() {
 
   const currentFiles = useMemo(() => {
     if (!session) return [];
-    const list = session.isSpecialAccount
-      ? (activeEventGroup?.files ?? [])
-      : folderTab === "personal"
-        ? session.folders.personal.files
-        : folderTab === "details"
-          ? session.folders.details?.files ?? []
-          : session.folders.honors?.files ?? [];
+    let list: DriveFile[] = [];
+    if (session.isSpecialAccount) {
+      if (selectedEventId === "ALL" && session.eventGroups?.length) {
+        const seen = new Set<string>();
+        for (const eg of session.eventGroups) {
+          for (const f of eg.files) {
+            if (!seen.has(f.fileId)) {
+              seen.add(f.fileId);
+              list.push(f);
+            }
+          }
+        }
+      } else {
+        list = activeEventGroup?.files ?? [];
+      }
+    } else if (folderTab === "all") {
+      const seen = new Set<string>();
+      const pools = [
+        session.folders.personal.files,
+        session.student.can_access_details ? (session.folders.details?.files ?? []) : [],
+        session.student.can_access_honors ? (session.folders.honors?.files ?? []) : [],
+      ];
+      for (const pool of pools) {
+        for (const f of pool) {
+          if (!seen.has(f.fileId)) {
+            seen.add(f.fileId);
+            list.push(f);
+          }
+        }
+      }
+    } else {
+      list =
+        folderTab === "personal"
+          ? session.folders.personal.files
+          : folderTab === "details"
+            ? session.folders.details?.files ?? []
+            : session.folders.honors?.files ?? [];
+    }
 
     if (mediaFilter === "photo") return list.filter((f) => !f.isVideo);
     if (mediaFilter === "video") return list.filter((f) => f.isVideo);
     return list;
-  }, [session, activeEventGroup, folderTab, mediaFilter]);
+  }, [session, selectedEventId, activeEventGroup, folderTab, mediaFilter]);
 
   return (
     <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)]">
@@ -1217,8 +1249,10 @@ export default function PortalPage() {
           <PortalVault3D
             studentName={session.student.full_name}
             archiveTitle={
-              session.isSpecialAccount && activeEventGroup
-                ? activeEventGroup.archiveTitle
+              session.isSpecialAccount
+                ? selectedEventId === "ALL"
+                  ? "كل الصور (جميع الحفلات والفعاليات)"
+                  : activeEventGroup?.archiveTitle || session.archive.title
                 : session.archive.title
             }
             accessCode={session.student.access_code}
@@ -1230,9 +1264,11 @@ export default function PortalPage() {
             isSpecialAccount={session.isSpecialAccount}
             eventGroups={session.eventGroups}
             selectedEventId={
-              activeEventGroup
-                ? activeEventGroup.groupKey || `${activeEventGroup.archiveId}-${activeEventGroup.folderId}`
-                : null
+              selectedEventId === "ALL"
+                ? "ALL"
+                : activeEventGroup
+                  ? activeEventGroup.groupKey || `${activeEventGroup.archiveId}-${activeEventGroup.folderId}`
+                  : null
             }
             onSelectEvent={(gKey) => {
               setSelectedEventId(gKey);
@@ -1317,6 +1353,34 @@ export default function PortalPage() {
                   اختر حفل التخرج أو الفعالية لعرض صورك ومقاطعك:
                 </div>
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedEventId("ALL");
+                      setVisibleCount(999);
+                    }}
+                    className={`flex items-center justify-between gap-3 rounded-2xl border p-4 text-right transition-all ${
+                      selectedEventId === "ALL"
+                        ? "border-[var(--primary)] bg-[var(--accent)] shadow-sm"
+                        : "border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)]"
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="truncate text-sm font-extrabold">عرض كل الصور (جميع الحفلات)</div>
+                      <div className="mt-0.5 text-[11px] text-[var(--muted-fg)]">
+                        {session.eventGroups.reduce((sum, g) => sum + g.files.length, 0)} ملف إجمالي
+                      </div>
+                    </div>
+                    <span
+                      className={`rounded-full px-3 py-1 text-[11px] font-bold ${
+                        selectedEventId === "ALL"
+                          ? "bg-[var(--primary)] text-white"
+                          : "bg-[var(--muted)] text-[var(--muted-fg)]"
+                      }`}
+                    >
+                      {selectedEventId === "ALL" ? "مفتوح" : "عرض الكل"}
+                    </span>
+                  </button>
                   {session.eventGroups.map((eg) => {
                     const gKey = eg.groupKey || `${eg.archiveId}-${eg.folderId}`;
                     const active =
@@ -1362,6 +1426,7 @@ export default function PortalPage() {
               {!session.isSpecialAccount ? (
                 <div className="inline-flex flex-wrap gap-1 rounded-full bg-[var(--muted)] p-1">
                   {[
+                    { id: "all", label: "عرض كل الصور", unlocked: true },
                     { id: "personal", label: "ملفاتي الخاصة", unlocked: true },
                     { id: "details", label: "مجلد التفاصيل", unlocked: session.student.can_access_details },
                     { id: "honors", label: "تكريم عام ومشترك", unlocked: session.student.can_access_honors },
@@ -1511,13 +1576,20 @@ export default function PortalPage() {
                   })}
                 </div>
                 {visibleCount < currentFiles.length && (
-                  <div className="text-center">
+                  <div className="flex flex-wrap items-center justify-center gap-2.5">
                     <button
                       type="button"
                       onClick={() => setVisibleCount((c) => c + 24)}
                       className="inline-flex h-10 items-center rounded-full border border-[var(--border)] bg-[var(--card)] px-6 text-xs font-bold"
                     >
                       تحميل المزيد ({currentFiles.length - visibleCount})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setVisibleCount(currentFiles.length)}
+                      className="inline-flex h-10 items-center rounded-full bg-[var(--primary)] px-6 text-xs font-bold text-white"
+                    >
+                      عرض كل الصور ({currentFiles.length})
                     </button>
                   </div>
                 )}

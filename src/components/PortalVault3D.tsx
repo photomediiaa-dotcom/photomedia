@@ -46,8 +46,8 @@ interface PortalVault3DProps {
   eventGroups?: VaultEventGroup[];
   selectedEventId?: string | null;
   onSelectEvent?: (groupKey: string) => void;
-  folderTab: "personal" | "details" | "honors";
-  setFolderTab: (tab: "personal" | "details" | "honors") => void;
+  folderTab: "all" | "personal" | "details" | "honors";
+  setFolderTab: (tab: "all" | "personal" | "details" | "honors") => void;
   mediaFilter: "all" | "photo" | "video";
   setMediaFilter: (f: "all" | "photo" | "video") => void;
   canAccessDetails: boolean;
@@ -402,7 +402,7 @@ export function PortalVault3D({
     const disposableTextures: THREE.Texture[] = [];
 
     if (!isLocked && currentFiles.length > 0) {
-      const items = currentFiles.slice(0, 36);
+      const items = currentFiles.slice(0, 60);
       const itemTextures = items.map((f, idx) => {
         const t = makePlaceholderTex(f, idx);
         disposableTextures.push(t);
@@ -800,10 +800,10 @@ export function PortalVault3D({
       </div>
 
       {/* Top Compact Header Bar */}
-      <header className="fixed inset-x-0 top-0 z-40 border-b border-white/10 bg-[#100e15]/82 px-3 py-2.5 backdrop-blur-xl sm:px-6 sm:py-3">
-        <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-2">
+      <header className="fixed inset-x-0 top-0 z-40 border-b border-white/10 bg-[#100e15]/86 px-3 py-2.5 backdrop-blur-xl sm:px-6 sm:py-3">
+        <div className="mx-auto flex max-w-[1400px] flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5 text-[10px] font-bold text-emerald-400 sm:text-[11px]">
+            <div className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-400">
               <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span className="truncate">{studentName}</span>
             </div>
@@ -812,55 +812,49 @@ export function PortalVault3D({
             </p>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             {onDownloadAllZip && (
               <button
                 type="button"
                 disabled={zipBusy}
                 onClick={onDownloadAllZip}
-                title="تنزيل كامل الأرشيف في ملف مضغوط ZIP"
-                className="inline-flex h-8 items-center gap-1 rounded-full border border-[#ff6b00]/60 bg-[#ff6b00]/15 px-2.5 text-[11px] font-bold text-[#ff8533] hover:bg-[#ff6b00] hover:text-white disabled:opacity-60 sm:h-9 sm:px-3.5 sm:text-xs"
+                className="inline-flex h-8 items-center gap-1 rounded-full border border-[#ff6b00]/70 bg-[#ff6b00]/20 px-3 text-[11px] font-bold text-[#ff8533] hover:bg-[#ff6b00] hover:text-white disabled:opacity-60 sm:h-9 sm:px-3.5 sm:text-xs"
               >
                 <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span className="hidden sm:inline">{zipBusy ? zipStatus || "جارٍ الضغط…" : "تنزيل الكل ZIP"}</span>
+                <span>{zipBusy ? zipStatus || "جارٍ الضغط…" : "تنزيل الكل"}</span>
               </button>
             )}
             <button
               type="button"
+              onClick={onSwitchToClassic}
+              className="inline-flex h-8 items-center gap-1 rounded-full border border-white/25 bg-white/10 px-3 text-[11px] font-bold text-white hover:bg-white/20 sm:h-9 sm:px-3.5 sm:text-xs"
+            >
+              <LayoutGrid className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>العرض الشبكي</span>
+            </button>
+            <button
+              type="button"
               onClick={onSubmitFavorites}
-              title="إرسال المختارات للألبوم"
-              className="inline-flex h-8 items-center gap-1 rounded-full bg-gradient-to-l from-[#ff6b00] to-[#8b35f6] px-2.5 text-[11px] font-bold text-white shadow-md sm:h-9 sm:px-4 sm:text-xs"
+              className="inline-flex h-8 items-center gap-1 rounded-full bg-gradient-to-l from-[#ff6b00] to-[#8b35f6] px-3 text-[11px] font-bold text-white shadow-md sm:h-9 sm:px-4 sm:text-xs"
             >
               <Heart className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="hidden md:inline">إرسال المختارات</span>
-              <span>({favoritesCount})</span>
+              <span>المختارات ({favoritesCount})</span>
             </button>
             <button
               type="button"
               onClick={onOpenRating}
-              title="قيّم تجربتك"
               className="inline-flex h-8 items-center gap-1 rounded-full border border-white/20 bg-white/5 px-2.5 text-[11px] font-bold text-white hover:bg-white/15 sm:h-9 sm:px-3.5 sm:text-xs"
             >
               <Star className="h-3.5 w-3.5 shrink-0 text-amber-400" aria-hidden="true" />
-              <span className="hidden sm:inline">تقييم</span>
-            </button>
-            <button
-              type="button"
-              onClick={onSwitchToClassic}
-              title="التبديل للعرض الشبكي"
-              className="inline-flex h-8 items-center gap-1 rounded-full border border-white/20 bg-white/5 px-2.5 text-[11px] font-bold text-white hover:bg-white/15 sm:h-9 sm:px-3.5 sm:text-xs"
-            >
-              <LayoutGrid className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="hidden sm:inline">شبكي</span>
+              <span>تقييم</span>
             </button>
             <button
               type="button"
               onClick={onLogout}
-              title="خروج"
-              className="inline-flex h-8 items-center gap-1 rounded-full border border-white/20 px-2.5 text-[11px] font-bold text-white hover:bg-white/15 sm:h-9 sm:px-3.5 sm:text-xs"
+              className="inline-flex h-8 items-center gap-1 rounded-full border border-red-400/50 bg-red-500/15 px-3 text-[11px] font-bold text-red-200 hover:bg-red-600 hover:text-white sm:h-9 sm:px-3.5 sm:text-xs"
             >
               <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="hidden sm:inline">خروج</span>
+              <span>خروج</span>
             </button>
           </div>
         </div>
@@ -871,6 +865,20 @@ export function PortalVault3D({
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           {isSpecialAccount && eventGroups.length > 0 ? (
             <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0">
+              <button
+                type="button"
+                onClick={() => onSelectEvent?.("ALL")}
+                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[11px] font-bold transition-colors sm:text-xs ${
+                  selectedEventId === "ALL"
+                    ? "bg-gradient-to-l from-[#ff6b00] to-[#8b35f6] text-white"
+                    : "border border-[#ff6b00]/40 bg-[#ff6b00]/10 text-[#ff8533] hover:bg-[#ff6b00]/25"
+                }`}
+              >
+                <span>عرض كل الصور</span>
+                <span className="rounded-full bg-black/30 px-1.5 py-0.5 font-mono text-[10px]">
+                  {eventGroups.reduce((sum, g) => sum + g.files.length, 0)}
+                </span>
+              </button>
               {eventGroups.map((eg) => {
                 const gKey = eg.groupKey || `${eg.archiveId}-${eg.folderId}`;
                 return (
@@ -896,6 +904,7 @@ export function PortalVault3D({
             <div className="flex flex-nowrap items-center gap-1 overflow-x-auto rounded-full bg-white/5 p-1">
               {(
                 [
+                  { id: "all", label: "عرض كل الصور", unlocked: true },
                   { id: "personal", label: "ملفاتي الخاصة", unlocked: true },
                   { id: "details", label: "مجلد التفاصيل", unlocked: canAccessDetails },
                   { id: "honors", label: "تكريم عام", unlocked: canAccessHonors },

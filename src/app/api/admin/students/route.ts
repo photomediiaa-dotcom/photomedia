@@ -159,6 +159,7 @@ export async function PATCH(request: Request) {
       university_id?: string;
       phone?: string;
       regenerateCode?: boolean;
+      customCode?: string;
     };
 
     if (Array.isArray(body.studentIds) && body.studentIds.length > 0) {
@@ -228,6 +229,20 @@ export async function PATCH(request: Request) {
     if (body.regenerateCode) {
       updates.push("access_code = ?");
       values.push(generateRandomAccessCode(existing.gender));
+    } else if (typeof body.customCode === "string" && body.customCode.trim()) {
+      const cleanCode = body.customCode.trim().toUpperCase();
+      const dup = await queryOne<{ id: number }>(
+        "SELECT id FROM students WHERE UPPER(access_code) = ? AND id != ?",
+        [cleanCode, body.studentId]
+      );
+      if (dup) {
+        return NextResponse.json(
+          { error: "رمز الدخول هذا مستخدم مسبقاً لطالب/عميل آخر." },
+          { status: 409 }
+        );
+      }
+      updates.push("access_code = ?");
+      values.push(cleanCode);
     }
 
     if (updates.length === 0) {
