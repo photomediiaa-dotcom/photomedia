@@ -34,35 +34,51 @@ const siteUrl =
       ? `https://${process.env.VERCEL_URL}`
       : "https://photomedia-sgkr.vercel.app");
 
-export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
-  title: "فوتو ميديا | PHOTO MEDIA — الصورة تحكي القصة",
-  description:
-    "فريق فوتوميديا المتكامل في عدن لتغطية الفعاليات والأعراس وحفلات التخرج والمؤتمرات، الإعلانات التجارية، إنتاج الفيديو والموشن جرافيك والصوت، وأرشيف العملاء السحابي الآمن.",
-  openGraph: {
-    type: "website",
-    locale: "ar_YE",
-    siteName: "فوتو ميديا | PHOTO MEDIA",
+export async function generateMetadata(): Promise<Metadata> {
+  let isOld = false;
+  try {
+    const s = await getSiteSettings();
+    if (s.logo_variant === "old") isOld = true;
+  } catch {
+    // fallback default
+  }
+
+  const iconUrl = isOld ? "/brand/photomedia-logo-old.png" : "/brand/photomedia-logo-new.png";
+  const coverUrl = isOld ? "/brand/og-cover-old.png" : "/brand/og-cover.png";
+
+  return {
+    metadataBase: new URL(siteUrl),
     title: "فوتو ميديا | PHOTO MEDIA — الصورة تحكي القصة",
     description:
-      "تغطية سينمائية وإنتاج إبداعي وأرشيف عملاء سحابي آمن في عدن.",
-    images: [
-      {
-        url: "/brand/og-cover.png",
-        width: 1200,
-        height: 630,
-        alt: "واجهة موقع فوتو ميديا | PHOTO MEDIA",
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "فوتو ميديا | PHOTO MEDIA — الصورة تحكي القصة",
-    description:
-      "تغطية سينمائية وإنتاج إبداعي وأرشيف عملاء سحابي آمن في عدن.",
-    images: ["/brand/og-cover.png"],
-  },
-};
+      "فريق فوتوميديا المتكامل في عدن لتغطية الفعاليات والأعراس وحفلات التخرج والمؤتمرات، الإعلانات التجارية، إنتاج الفيديو والموشن جرافيك والصوت، وأرشيف العملاء السحابي الآمن.",
+    icons: {
+      icon: iconUrl,
+      shortcut: iconUrl,
+      apple: iconUrl,
+    },
+    openGraph: {
+      type: "website",
+      locale: "ar_YE",
+      siteName: "فوتو ميديا | PHOTO MEDIA",
+      title: "فوتو ميديا | PHOTO MEDIA — الصورة تحكي القصة",
+      description: "تغطية سينمائية وإنتاج إبداعي وأرشيف عملاء سحابي آمن في عدن.",
+      images: [
+        {
+          url: coverUrl,
+          width: 1200,
+          height: 630,
+          alt: "واجهة موقع فوتو ميديا | PHOTO MEDIA",
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: "فوتو ميديا | PHOTO MEDIA — الصورة تحكي القصة",
+      description: "تغطية سينمائية وإنتاج إبداعي وأرشيف عملاء سحابي آمن في عدن.",
+      images: [coverUrl],
+    },
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: "#ff6b00",

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/auth";
-import { execSql, getSiteSettings } from "@/lib/db";
+import { execSql, getSiteSettings, invalidateSettingsCache } from "@/lib/db";
 
 export async function GET() {
   const session = await getAdminSession();
@@ -50,7 +50,8 @@ export async function PUT(request: Request) {
       }
     }
 
-    return NextResponse.json({ ok: true, settings: await getSiteSettings() });
+    invalidateSettingsCache();
+    return NextResponse.json({ ok: true, settings: await getSiteSettings(true) });
   } catch (err) {
     console.error("Settings update error:", err);
     return NextResponse.json({ error: "تعذر حفظ الإعدادات." }, { status: 500 });

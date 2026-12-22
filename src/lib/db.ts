@@ -173,8 +173,23 @@ interface SeedFile {
   details: SeedDriveItem[];
 }
 
+const CURRENT_SEED_VERSION = "v2026_12_22_14batches";
+
 async function initSchemaAndSeed() {
   const client = getClient();
+
+  // Fast-path: skip ~250 schema/seed queries when this version is already applied
+  try {
+    const ver = await client.execute({
+      sql: "SELECT value FROM site_settings WHERE key = 'schema_seed_version'",
+      args: [],
+    });
+    if (ver.rows[0]?.value === CURRENT_SEED_VERSION) {
+      return;
+    }
+  } catch {
+    // Table does not exist yet on a brand-new DB; continue with full init
+  }
 
   const statements = [
     `CREATE TABLE IF NOT EXISTS archives (
@@ -587,6 +602,13 @@ async function initSchemaAndSeed() {
 
   // Group non-graduate folders into unified special_accounts
   await syncSpecialAccountsInternal(client);
+
+  // Stamp schema_seed_version so future serverless cold starts skip seeding completely
+  await client.execute({
+    sql: `INSERT INTO site_settings (key, value) VALUES ('schema_seed_version', ?)
+          ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+    args: [CURRENT_SEED_VERSION],
+  });
 }
 
 function normalizeSpecialName(name: string): string {
@@ -861,7 +883,17 @@ export async function execSql(sql: string, args: InValue[] = []) {
   return client.execute({ sql, args });
 }
 
-export async function getSiteSettings(): Promise<Record<string, string>> {
+let settingsCache: { data: Record<string, string>; expiresAt: number } | null = null;
+
+export function invalidateSettingsCache() {
+  settingsCache = null;
+}
+
+export async function getSiteSettings(forceFresh = false): Promise<Record<string, string>> {
+  const now = Date.now();
+  if (!forceFresh && settingsCache && settingsCache.expiresAt > now) {
+    return settingsCache.data;
+  }
   const rows = await queryAll<{ key: string; value: string }>(
     "SELECT key, value FROM site_settings"
   );
@@ -869,5 +901,6 @@ export async function getSiteSettings(): Promise<Record<string, string>> {
   for (const row of rows) {
     map[row.key] = row.value;
   }
+  settingsCache = { data: map, expiresAt: now + 15_000 };
   return map;
 }
