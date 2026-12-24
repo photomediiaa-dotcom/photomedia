@@ -15,9 +15,9 @@ interface AdminContentEditorProps {
 }
 
 const inputCls =
-  "h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 text-xs focus:border-[var(--primary)] focus:outline-none";
+  "h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 text-xs focus:border-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]";
 const textAreaCls =
-  "w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-3 text-xs leading-relaxed focus:border-[var(--primary)] focus:outline-none";
+  "w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-3 text-xs leading-relaxed focus:border-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]";
 
 export function AdminContentEditor({ value, onChange, onSave }: AdminContentEditorProps) {
   const [subTab, setSubTab] = useState<"hero" | "services" | "works" | "calculator" | "about">("hero");
@@ -369,7 +369,7 @@ export function AdminContentEditor({ value, onChange, onSave }: AdminContentEdit
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
-                    <img src={svc.img} alt="" className="h-10 w-14 rounded-lg object-cover bg-black" />
+                    <img src={svc.img} alt="" width={56} height={40} loading="lazy" className="h-10 w-14 rounded-lg object-cover bg-black" />
                     <span className="text-xs font-extrabold">{svc.nameAr}</span>
                   </div>
                   <button
@@ -534,10 +534,11 @@ export function AdminContentEditor({ value, onChange, onSave }: AdminContentEdit
                   />
                   <button
                     type="button"
+                    aria-label={`حذف ميزة ${f.titleAr}`}
                     onClick={() => onChange({ ...value, features: value.features.filter((_, i) => i !== idx) })}
                     className="flex h-10 items-center justify-center rounded-xl border border-red-400/40 text-red-500 sm:col-span-1"
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </button>
                 </div>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -622,10 +623,11 @@ export function AdminContentEditor({ value, onChange, onSave }: AdminContentEdit
                   />
                   <button
                     type="button"
+                    aria-label={`حذف عمل ${w.titleAr}`}
                     onClick={() => onChange({ ...value, works: value.works.filter((_, i) => i !== idx) })}
                     className="flex h-10 items-center justify-center rounded-xl border border-red-400/40 text-red-500 sm:col-span-1"
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </button>
                 </div>
               </div>
@@ -742,10 +744,11 @@ export function AdminContentEditor({ value, onChange, onSave }: AdminContentEdit
                 />
                 <button
                   type="button"
+                  aria-label={`حذف خيار ${item.nameAr}`}
                   onClick={() => setCalc({ crewOptions: calc.crewOptions.filter((_, i) => i !== idx) })}
                   className="flex h-10 items-center justify-center rounded-xl border border-red-400/40 text-red-500 sm:col-span-1"
                 >
-                  <Trash2 className="h-4 w-4" />
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
             ))}

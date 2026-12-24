@@ -682,7 +682,9 @@ export default function AdminPage() {
                 </label>
                 <input
                   id="admPw"
+                  name="password"
                   type="password"
+                  autoComplete="current-password"
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -705,7 +707,7 @@ export default function AdminPage() {
           <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
             {/* Sidebar */}
             <aside className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-xs lg:col-span-3">
-              <div className="flex flex-col gap-1.5">
+              <nav aria-label="أقسام لوحة الإدارة" className="flex flex-col gap-1.5">
                 {[
                   { id: "cms", label: "الافتتاحية والقوائم", icon: Sliders },
                   { id: "content", label: "تحرير بيانات الموقع", icon: FileEdit },
@@ -733,7 +735,7 @@ export default function AdminPage() {
                     </button>
                   );
                 })}
-              </div>
+              </nav>
             </aside>
 
             {/* Main Panel */}
@@ -1019,12 +1021,14 @@ export default function AdminPage() {
                         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
                           <input
                             required
+                            aria-label="اسم الدفعة أو المناسبة"
                             value={newArchTitle}
                             onChange={(e) => setNewArchTitle(e.target.value)}
                             placeholder="اسم الدفعة أو المناسبة…"
                             className="h-10 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 text-xs"
                           />
                           <select
+                            aria-label="تصنيف الأرشيف"
                             value={newArchCat}
                             onChange={(e) => setNewArchCat(e.target.value)}
                             className="h-10 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 text-xs font-bold"
@@ -1036,10 +1040,11 @@ export default function AdminPage() {
                           </select>
                           <input
                             required
+                            aria-label="رابط مجلد Google Drive"
                             dir="ltr"
                             value={newArchUrl}
                             onChange={(e) => setNewArchUrl(e.target.value)}
-                            placeholder="https://drive.google.com/drive/folders/..."
+                            placeholder="https://drive.google.com/drive/folders/…"
                             className="h-10 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 font-mono text-xs sm:col-span-2"
                           />
                         </div>
@@ -1136,11 +1141,12 @@ export default function AdminPage() {
                                 <button
                                   type="button"
                                   disabled={archBusy}
+                                  aria-label={`إعادة تحليل مجلد ${a.title} من درايف`}
                                   title="إعادة تحليل المجلد من درايف"
                                   onClick={() => void handleResyncArchive(a)}
                                   className="rounded-lg border border-[var(--border)] bg-[var(--card)] p-1.5 text-xs hover:border-[var(--primary)]"
                                 >
-                                  <RefreshCw className={`h-3.5 w-3.5 ${archBusy ? "animate-spin" : ""}`} />
+                                  <RefreshCw className={`h-3.5 w-3.5 ${archBusy ? "animate-spin" : ""}`} aria-hidden="true" />
                                 </button>
                                 <button
                                   type="button"
@@ -1152,11 +1158,12 @@ export default function AdminPage() {
                                 </button>
                                 <button
                                   type="button"
+                                  aria-label={`حذف مجلد ${a.title}`}
                                   title="حذف المجلد"
                                   onClick={() => void handleDeleteArchive(a)}
                                   className="rounded-lg border border-red-400/40 bg-[var(--card)] p-1.5 text-red-500"
                                 >
-                                  <Trash2 className="h-3.5 w-3.5" />
+                                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                                 </button>
                               </div>
                             </div>
@@ -1261,7 +1268,7 @@ export default function AdminPage() {
                               dir="ltr"
                               value={mCustomCode}
                               onChange={(e) => setMCustomCode(e.target.value)}
-                              placeholder="رمز مخصص (اتركه فارغاً للتوليد التلقائي)"
+                              placeholder="رمز مخصص (اتركه فارغاً للتوليد التلقائي)…"
                               className="h-10 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 font-mono text-xs"
                             />
                             <input
@@ -1314,9 +1321,10 @@ export default function AdminPage() {
 
                       <div className="mt-4 flex flex-wrap items-center gap-3">
                         <div className="relative flex-1 min-w-[220px]">
-                          <Search className="pointer-events-none absolute top-3 right-3 h-4 w-4 text-[var(--muted-fg)]" />
+                          <Search className="pointer-events-none absolute top-3 right-3 h-4 w-4 text-[var(--muted-fg)]" aria-hidden="true" />
                           <input
                             type="search"
+                            aria-label="بحث في الأرشيف بالاسم أو الرمز"
                             value={query}
                             onChange={(e) => setQuery(e.target.value)}
                             placeholder="ابحث بالاسم أو الرمز…"
@@ -1475,7 +1483,7 @@ export default function AdminPage() {
                                         dir="ltr"
                                         value={editingStudentCodeVal}
                                         onChange={(e) => setEditingStudentCodeVal(e.target.value)}
-                                        placeholder="PM-..."
+                                        placeholder="PM-…"
                                         className="h-7 w-32 rounded-lg border border-[var(--primary)] bg-[var(--card)] px-2 font-mono text-[11px] uppercase"
                                       />
                                       <button
@@ -2140,7 +2148,7 @@ export default function AdminPage() {
                                   : "تم اعتماد الشعار القديم الكلاسيكي في كامل الموقع."
                               );
                             }}
-                            className={`flex flex-col items-center gap-3 rounded-2xl border-2 p-4 text-center transition-all ${
+                            className={`flex flex-col items-center gap-3 rounded-2xl border-2 p-4 text-center transition-[border-color,background-color,box-shadow,opacity] ${
                               active
                                 ? "border-[var(--primary)] bg-[var(--card)] shadow-md"
                                 : "border-[var(--border)] bg-[var(--card)]/70 opacity-80 hover:opacity-100"
@@ -2150,6 +2158,8 @@ export default function AdminPage() {
                               <img
                                 src={opt.src}
                                 alt={opt.title}
+                                width={160}
+                                height={56}
                                 className="max-h-14 w-auto object-contain"
                               />
                             </div>

@@ -320,10 +320,10 @@ export function SelfieFaceVerify() {
 
       {/* Step 1: Archive Type Selector */}
       <div className="space-y-4">
-        <div>
-          <label className="mb-2 block text-xs font-extrabold">
+        <fieldset>
+          <legend className="mb-2 block text-xs font-extrabold">
             1. حدد نوع الأرشيف الخاص بك
-          </label>
+          </legend>
           <div className="grid grid-cols-3 gap-2">
             {(
               [
@@ -341,7 +341,7 @@ export function SelfieFaceVerify() {
                   setMatches([]);
                   setScanCompleted(false);
                 }}
-                className={`h-11 rounded-xl border text-xs font-extrabold transition-all sm:text-sm ${
+                className={`h-11 rounded-xl border text-xs font-extrabold transition-[border-color,background-color,box-shadow] sm:text-sm ${
                   archiveType === opt.id
                     ? "border-[var(--primary)] bg-[var(--primary)] text-white shadow-sm"
                     : "border-[var(--border)] bg-[var(--surface-2)] text-[var(--foreground)] hover:border-[var(--primary)]"
@@ -351,7 +351,7 @@ export function SelfieFaceVerify() {
               </button>
             ))}
           </div>
-        </div>
+        </fieldset>
 
         {/* Step 2: Dynamic Sub-Filters based on Archive Type */}
         {archiveType === "graduation" && (
@@ -499,9 +499,9 @@ export function SelfieFaceVerify() {
           </div>
         ) : selfieDataUrl ? (
           <div className="relative w-56 overflow-hidden rounded-3xl border-2 border-[var(--primary)] bg-black shadow-lg">
-            <img src={selfieDataUrl} alt="صورة السيلفي الملتقطة" className="aspect-square w-full object-cover" />
+            <img src={selfieDataUrl} alt="صورة السيلفي الملتقطة" width={224} height={224} className="aspect-square w-full object-cover" />
             <span className="absolute right-2 bottom-2 inline-flex items-center gap-1 rounded-full bg-emerald-600/90 px-2.5 py-0.5 text-[10px] font-bold text-white">
-              <CheckCircle2 className="h-3 w-3" /> جاهز للفحص
+              <CheckCircle2 className="h-3 w-3" aria-hidden="true" /> جاهز للفحص
             </span>
           </div>
         ) : (
@@ -598,7 +598,7 @@ export function SelfieFaceVerify() {
         {scanning && progress.total > 0 && (
           <div className="mt-3 h-2 w-full max-w-md overflow-hidden rounded-full bg-[var(--border)]">
             <div
-              className="h-full bg-gradient-to-l from-[#ff6b00] to-[#8b35f6] transition-all duration-150"
+              className="h-full bg-gradient-to-l from-[#ff6b00] to-[#8b35f6] transition-[width] duration-150"
               style={{ width: `${Math.round((progress.done / progress.total) * 100)}%` }}
             />
           </div>
@@ -618,8 +618,8 @@ export function SelfieFaceVerify() {
                 className="overflow-hidden rounded-2xl border border-[var(--primary)]/40 bg-[var(--card)] shadow-sm"
               >
                 <div className="relative aspect-[4/3] bg-black">
-                  <img src={m.proxyUrl} alt={m.name} className="h-full w-full object-cover" />
-                  <span className="absolute top-2.5 right-2.5 rounded-full bg-emerald-600/90 px-2.5 py-0.5 font-mono text-[11px] font-bold text-white">
+                  <img src={m.proxyUrl} alt={m.name} width={640} height={480} loading="lazy" className="h-full w-full object-cover" />
+                  <span className="absolute top-2.5 right-2.5 rounded-full bg-emerald-600/90 px-2.5 py-0.5 font-mono text-[11px] font-bold text-white tabular-nums">
                     تطابق {m.confidence}%
                   </span>
                 </div>
@@ -633,7 +633,7 @@ export function SelfieFaceVerify() {
                       aria-label={`معاينة ${m.name}`}
                       className="rounded-lg border border-[var(--border)] p-1.5 hover:border-[var(--primary)]"
                     >
-                      <ExternalLink className="h-3.5 w-3.5" />
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                     </a>
                     <a
                       href={m.downloadUrl}
@@ -641,7 +641,7 @@ export function SelfieFaceVerify() {
                       aria-label={`تنزيل ${m.name}`}
                       className="rounded-lg bg-[var(--primary)] p-1.5 text-white"
                     >
-                      <Download className="h-3.5 w-3.5" />
+                      <Download className="h-3.5 w-3.5" aria-hidden="true" />
                     </a>
                   </div>
                 </div>
@@ -657,11 +657,14 @@ export function SelfieFaceVerify() {
           onSubmit={submitSelfieVerification}
           className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--muted)] p-5"
         >
-          <div className="text-sm font-extrabold">
+          <h3 className="text-sm font-extrabold">
             تأكيد هويتك بالسيلفي لإصدار رمز الدخول لمجلدك الكامل
-          </div>
+          </h3>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <input
+              name="fullName"
+              autoComplete="name"
+              aria-label="الاسم الكامل"
               required
               value={subName}
               onChange={(e) => setSubName(e.target.value)}
@@ -669,6 +672,11 @@ export function SelfieFaceVerify() {
               className="h-10 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 text-xs"
             />
             <input
+              name="phone"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              aria-label="رقم الواتساب"
               required
               dir="ltr"
               value={subPhone}
@@ -677,7 +685,10 @@ export function SelfieFaceVerify() {
               className="h-10 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 font-mono text-xs"
             />
             <input
+              name="universityId"
+              aria-label="الرقم الجامعي"
               dir="ltr"
+              spellCheck={false}
               value={subUniId}
               onChange={(e) => setSubUniId(e.target.value)}
               placeholder="الرقم الجامعي (اختياري)…"

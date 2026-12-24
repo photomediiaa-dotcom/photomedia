@@ -553,7 +553,7 @@ export function HomeClient({
               key={item.id}
               href={`#${item.id}`}
               aria-label={isEn ? item.en : item.ar}
-              className="group relative flex w-2.5 items-center justify-center rounded-full transition-all duration-300"
+              className="group relative flex w-2.5 items-center justify-center rounded-full transition-[height,background-color,box-shadow] duration-300"
               style={{
                 height: on ? 24 : 10,
                 background: on ? "linear-gradient(180deg, #ff6b00, #8b35f6)" : "rgba(160,155,180,0.35)",
@@ -574,7 +574,7 @@ export function HomeClient({
           role="dialog"
           aria-modal="true"
           aria-label={isEn ? "PHOTO MEDIA Brand Intro" : "افتتاحية هوية فوتوميديا"}
-          className={`fixed inset-0 z-[200] flex flex-col items-center justify-center overflow-hidden bg-[#111015] text-white transition-all duration-500 ${
+          className={`fixed inset-0 z-[200] flex flex-col items-center justify-center overflow-hidden bg-[#111015] text-white transition-[opacity,transform,filter] duration-500 ${
             splashExiting ? "pointer-events-none -translate-y-5 opacity-0 blur-sm" : "opacity-100"
           }`}
         >
@@ -845,12 +845,24 @@ export function HomeClient({
                   return (
                     <article
                       key={`${s.badge}-${i}`}
+                      role="button"
+                      tabIndex={0}
                       onMouseMove={(e) => handleTiltMove(e, false)}
                       onClick={() => {
                         if (abs !== 0) {
                           goToService(i);
                         } else {
                           setLightbox({ img: s.img, title, desc });
+                        }
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          if (abs !== 0) {
+                            goToService(i);
+                          } else {
+                            setLightbox({ img: s.img, title, desc });
+                          }
                         }
                       }}
                       style={{
@@ -936,7 +948,7 @@ export function HomeClient({
                     key={`${s.badge}-tab-${i}`}
                     type="button"
                     onClick={() => goToService(i)}
-                    className={`shrink-0 rounded-full px-3.5 py-2 text-xs font-bold transition-all ${
+                    className={`shrink-0 rounded-full px-3.5 py-2 text-xs font-bold transition-[transform,opacity,background-color] ${
                       i === activeSvc3d % servicesList.length
                         ? "gradient-btn text-white"
                         : "adaptive-glass opacity-75 hover:opacity-100"
@@ -1031,10 +1043,18 @@ export function HomeClient({
                   return (
                     <article
                       key={`${w.img}-${idx}`}
+                      role="button"
+                      tabIndex={0}
                       onMouseMove={(e) => handleTiltMove(e, true)}
                       onMouseLeave={handleTiltLeave}
                       onClick={() => setLightbox({ img: w.img, title, desc: sub })}
-                      className="adaptive-glass neon-sheen cursor-pointer overflow-hidden rounded-2xl"
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          setLightbox({ img: w.img, title, desc: sub });
+                        }
+                      }}
+                      className="adaptive-glass neon-sheen cursor-pointer overflow-hidden rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
                     >
                       <div className="overflow-hidden">
                         <img
@@ -1211,7 +1231,7 @@ export function HomeClient({
                             <div className="flex shrink-0 items-center gap-2">
                               <button
                                 type="button"
-                                aria-label="إنقاص"
+                                aria-label={isEn ? `Decrease ${opt.nameEn}` : `إنقاص عدد ${opt.nameAr}`}
                                 onClick={() =>
                                   setCrewCounts((prev) => ({
                                     ...prev,
@@ -1222,12 +1242,12 @@ export function HomeClient({
                               >
                                 −
                               </button>
-                              <span className="w-5 text-center font-mono text-sm font-extrabold">
+                              <span className="w-5 text-center font-mono text-sm font-extrabold tabular-nums">
                                 {qty}
                               </span>
                               <button
                                 type="button"
-                                aria-label="زيادة"
+                                aria-label={isEn ? `Increase ${opt.nameEn}` : `زيادة عدد ${opt.nameAr}`}
                                 onClick={() =>
                                   setCrewCounts((prev) => ({
                                     ...prev,
@@ -1252,7 +1272,7 @@ export function HomeClient({
                             key={pkg.id}
                             type="button"
                             onClick={() => setSelectedPkgId(pkg.id)}
-                            className={`rounded-2xl border p-4 text-right transition-all ${
+                            className={`rounded-2xl border p-4 text-right transition-[border-color,background-color,box-shadow] ${
                               active
                                 ? "border-[#ff6b00] bg-[#ff6b00]/10 shadow-md"
                                 : "border-[var(--border)] bg-[var(--surface-2)] hover:border-[#ff6b00]/50"
@@ -1316,12 +1336,12 @@ export function HomeClient({
                       {isEn ? "Estimated Quote Summary" : "ملخص العرض والتكلفة التقديرية"}
                     </div>
                     <div className="mt-2 flex items-baseline gap-2">
-                      <span className="font-mono text-3xl font-extrabold text-gradient-brand">
-                        {finalTotal} {calcCfg.currency}
+                      <span className="font-mono text-3xl font-extrabold text-gradient-brand tabular-nums">
+                        {new Intl.NumberFormat(isEn ? "en-US" : "ar-YE").format(finalTotal)} {calcCfg.currency}
                       </span>
                       {discountVal > 0 && (
-                        <span className="font-mono text-xs text-[var(--muted-fg)] line-through">
-                          {rawTotal} {calcCfg.currency}
+                        <span className="font-mono text-xs text-[var(--muted-fg)] line-through tabular-nums">
+                          {new Intl.NumberFormat(isEn ? "en-US" : "ar-YE").format(rawTotal)} {calcCfg.currency}
                         </span>
                       )}
                     </div>
@@ -1403,7 +1423,7 @@ export function HomeClient({
                       onMouseMove={(e) => handleTiltMove(e, false)}
                       className="adaptive-glass neon-sheen rounded-2xl p-6"
                     >
-                      <div className="text-base text-amber-500" aria-label={`${r.stars} من 5 نجوم`}>
+                      <div className="text-base text-amber-500" role="img" aria-label={`${r.stars} من 5 نجوم`}>
                         {"★".repeat(r.stars)}
                       </div>
                       <p className="mt-2 text-sm leading-relaxed">«{r.comment}»</p>
@@ -1542,19 +1562,23 @@ export function HomeClient({
       <div
         role="dialog"
         aria-modal="true"
+        aria-hidden={!lightbox}
+        aria-label={lightbox?.title || (isEn ? "Media preview" : "معاينة الصورة")}
         onClick={() => setLightbox(null)}
-        className={`fixed inset-0 z-[170] flex items-center justify-center bg-black/85 p-4 backdrop-blur-md transition-opacity duration-300 ${
+        className={`fixed inset-0 z-[170] flex items-center justify-center bg-black/85 p-4 backdrop-blur-md overscroll-contain transition-opacity duration-300 ${
           lightbox ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
         }`}
       >
         {lightbox && (
           <div
             onClick={(e) => e.stopPropagation()}
-            className="adaptive-glass-glow neon-orbit w-full max-w-3xl overflow-hidden rounded-3xl p-3 text-white transition-all duration-300"
+            className="adaptive-glass-glow neon-orbit w-full max-w-3xl overflow-hidden rounded-3xl p-3 text-white transition-[opacity,transform] duration-300"
           >
             <img
               src={lightbox.img}
               alt={lightbox.title}
+              width={1280}
+              height={720}
               className="aspect-video w-full rounded-2xl object-cover"
             />
             <div className="flex flex-wrap items-center justify-between gap-3 p-4">

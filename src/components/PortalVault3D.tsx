@@ -758,7 +758,12 @@ export function PortalVault3D({
         className="absolute inset-0 touch-none select-none"
         style={{ cursor: "grab" }}
       >
-        <canvas ref={canvasRef} className="block h-full w-full" />
+        <canvas
+          ref={canvasRef}
+          role="img"
+          aria-label={`ممر الأرشيف ثلاثي الأبعاد — ${currentFiles.length} ملف متاح`}
+          className="block h-full w-full"
+        />
       </div>
 
       {/* Hover Pill */}
@@ -777,7 +782,7 @@ export function PortalVault3D({
           aria-label="السابق"
           className="flex h-10 w-10 items-center justify-center rounded-full border border-white/30 bg-[#100e15]/75 text-white backdrop-blur-md transition-colors hover:bg-white hover:text-[#14111a] sm:h-11 sm:w-11"
         >
-          <ChevronRight className="h-5 w-5" />
+          <ChevronRight className="h-5 w-5" aria-hidden="true" />
         </button>
         <button
           type="button"
@@ -785,7 +790,7 @@ export function PortalVault3D({
           aria-label="التالي"
           className="flex h-10 w-10 items-center justify-center rounded-full border border-white/30 bg-[#100e15]/75 text-white backdrop-blur-md transition-colors hover:bg-white hover:text-[#14111a] sm:h-11 sm:w-11"
         >
-          <ChevronLeft className="h-5 w-5" />
+          <ChevronLeft className="h-5 w-5" aria-hidden="true" />
         </button>
       </div>
 
@@ -800,7 +805,10 @@ export function PortalVault3D({
       </div>
 
       {/* Top Compact Header Bar */}
-      <header className="fixed inset-x-0 top-0 z-40 border-b border-white/10 bg-[#100e15]/86 px-3 py-2.5 backdrop-blur-xl sm:px-6 sm:py-3">
+      <header
+        className="fixed inset-x-0 top-0 z-40 border-b border-white/10 bg-[#100e15]/86 px-3 py-2.5 backdrop-blur-xl sm:px-6 sm:py-3"
+        style={{ paddingTop: "max(0.625rem, env(safe-area-inset-top))" }}
+      >
         <div className="mx-auto flex max-w-[1400px] flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-400">
@@ -861,7 +869,10 @@ export function PortalVault3D({
       </header>
 
       {/* Bottom Compact Dock: Single-Line Horizontal Scrollable Events/Folders + Media Filter */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#100e15]/85 px-3 py-2.5 backdrop-blur-xl sm:inset-x-6 sm:bottom-4 sm:mx-auto sm:max-w-[1360px] sm:rounded-2xl sm:border">
+      <div
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#100e15]/85 px-3 py-2.5 backdrop-blur-xl sm:inset-x-6 sm:bottom-4 sm:mx-auto sm:max-w-[1360px] sm:rounded-2xl sm:border"
+        style={{ paddingBottom: "max(0.625rem, env(safe-area-inset-bottom))" }}
+      >
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           {isSpecialAccount && eventGroups.length > 0 ? (
             <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0">
@@ -875,7 +886,7 @@ export function PortalVault3D({
                 }`}
               >
                 <span>عرض كل الصور</span>
-                <span className="rounded-full bg-black/30 px-1.5 py-0.5 font-mono text-[10px]">
+                <span className="rounded-full bg-black/30 px-1.5 py-0.5 font-mono text-[10px] tabular-nums">
                   {eventGroups.reduce((sum, g) => sum + g.files.length, 0)}
                 </span>
               </button>
@@ -893,7 +904,7 @@ export function PortalVault3D({
                     }`}
                   >
                     <span>{eg.archiveTitle}</span>
-                    <span className="rounded-full bg-black/30 px-1.5 py-0.5 font-mono text-[10px]">
+                    <span className="rounded-full bg-black/30 px-1.5 py-0.5 font-mono text-[10px] tabular-nums">
                       {eg.files.length}
                     </span>
                   </button>

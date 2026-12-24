@@ -120,7 +120,7 @@ export function Navbar({
             type="button"
             onClick={toggleLang}
             aria-label={isEn ? "Switch to Arabic" : "التبديل إلى الإنجليزية"}
-            className="adaptive-glass inline-flex h-10 items-center gap-1.5 rounded-xl px-3 text-xs font-bold"
+            className="adaptive-glass inline-flex h-10 items-center gap-1.5 rounded-xl px-3 text-xs font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
           >
             <Globe className="h-3.5 w-3.5 text-[#ff6b00]" aria-hidden="true" />
             <span>{lang === "ar" ? "EN" : "عربي"}</span>
@@ -138,7 +138,7 @@ export function Navbar({
                   ? "Switch to dark mode"
                   : "تفعيل الوضع الليلي"
             }
-            className="adaptive-glass inline-flex h-10 w-10 items-center justify-center rounded-xl"
+            className="adaptive-glass inline-flex h-10 w-10 items-center justify-center rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
           >
             {dark ? (
               <Sun className="h-4 w-4 text-[#ff8533]" aria-hidden="true" />
@@ -149,7 +149,7 @@ export function Navbar({
 
           <Link
             href="/portal"
-            className="gradient-btn inline-flex h-10 items-center justify-center rounded-xl px-4 text-xs font-bold text-white sm:px-5 sm:text-sm"
+            className="gradient-btn inline-flex h-10 items-center justify-center rounded-xl px-4 text-xs font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] sm:px-5 sm:text-sm"
           >
             {isEn ? "Client Portal" : "بوابة العملاء"}
           </Link>
@@ -159,7 +159,7 @@ export function Navbar({
             onClick={() => setMenuOpen((v) => !v)}
             aria-expanded={menuOpen}
             aria-label={menuOpen ? "إغلاق القائمة" : "فتح القائمة"}
-            className="adaptive-glass inline-flex h-10 w-10 items-center justify-center rounded-xl lg:hidden"
+            className="adaptive-glass inline-flex h-10 w-10 items-center justify-center rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] lg:hidden"
           >
             {menuOpen ? (
               <X className="h-4 w-4" aria-hidden="true" />
@@ -173,7 +173,7 @@ export function Navbar({
       {/* Optical Gradient Scroll Progress Line */}
       <div className="h-[2px] w-full bg-transparent">
         <div
-          className="h-full bg-gradient-to-l from-[#ff6b00] via-[#e05030] to-[#8b35f6] transition-all duration-75"
+          className="h-full bg-gradient-to-l from-[#ff6b00] via-[#e05030] to-[#8b35f6] transition-[width] duration-75"
           style={{ width: `${scrollPct}%` }}
         />
       </div>

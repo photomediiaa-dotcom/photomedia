@@ -81,7 +81,10 @@ interface MatchStudent {
 function formatBytes(bytes: number): string {
   if (!bytes) return "—";
   const mb = bytes / (1024 * 1024);
-  return mb >= 1 ? `${mb.toFixed(1)} MB` : `${Math.round(bytes / 1024)} KB`;
+  if (mb >= 1) {
+    return `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 }).format(mb)} MB`;
+  }
+  return `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(bytes / 1024)} KB`;
 }
 
 export default function PortalPage() {
@@ -217,11 +220,15 @@ export default function PortalPage() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setLightbox(null);
+      if (e.key === "Escape") {
+        setLightbox(null);
+        setRateModalOpen(false);
+        if (session?.phonePromptMode !== "required") setPhoneModalOpen(false);
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [session?.phonePromptMode]);
 
   // Privacy-first search (only queries API when >= 3 chars)
   async function handleNameInput(val: string) {
@@ -604,8 +611,8 @@ export default function PortalPage() {
                             required
                             value={accessCode}
                             onChange={(e) => setAccessCode(e.target.value)}
-                            placeholder="PM-B101-... أو PM-ART-..."
-                            className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 font-mono text-sm focus:border-[var(--primary)] focus:outline-none"
+                            placeholder="PM-B101-… أو PM-ART-…"
+                            className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 font-mono text-sm focus:border-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
                           />
                         </div>
                         {!codeOnly && (
@@ -623,7 +630,7 @@ export default function PortalPage() {
                                 value={fullName}
                                 onChange={(e) => setFullName(e.target.value)}
                                 placeholder="أدخل اسمك الكامل…"
-                                className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 text-sm focus:border-[var(--primary)] focus:outline-none"
+                                className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 text-sm focus:border-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
                               />
                             </div>
                             <div>
@@ -641,7 +648,7 @@ export default function PortalPage() {
                                 value={loginPhone}
                                 onChange={(e) => setLoginPhone(e.target.value)}
                                 placeholder="77xxxxxxx…"
-                                className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 font-mono text-sm focus:border-[var(--primary)] focus:outline-none"
+                                className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3.5 font-mono text-sm focus:border-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
                               />
                             </div>
                           </>
@@ -694,8 +701,8 @@ export default function PortalPage() {
             ) : (
               <form onSubmit={handleVerifySubmit} className="space-y-4">
                 {/* Occasion Type Selector */}
-                <div>
-                  <label className="mb-2 block text-xs font-extrabold">نوع المناسبة</label>
+                <fieldset>
+                  <legend className="mb-2 block text-xs font-extrabold">نوع المناسبة</legend>
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                     {(
                       [
@@ -714,7 +721,7 @@ export default function PortalPage() {
                           setMatches([]);
                           setShowEventSuggestions(false);
                         }}
-                        className={`h-10 rounded-xl border text-xs font-extrabold transition-all ${
+                        className={`h-10 rounded-xl border text-xs font-extrabold transition-[border-color,background-color,box-shadow] ${
                           occasionType === opt.id
                             ? "border-[var(--primary)] bg-[var(--primary)] text-white shadow-sm"
                             : "border-[var(--border)] bg-[var(--surface-2)] text-[var(--foreground)] hover:border-[var(--primary)]"
@@ -724,7 +731,7 @@ export default function PortalPage() {
                       </button>
                     ))}
                   </div>
-                </div>
+                </fieldset>
 
                 {/* 1. GRADUATION FORM */}
                 {occasionType === "graduation" && (
@@ -1359,7 +1366,7 @@ export default function PortalPage() {
                       setSelectedEventId("ALL");
                       setVisibleCount(999);
                     }}
-                    className={`flex items-center justify-between gap-3 rounded-2xl border p-4 text-right transition-all ${
+                    className={`flex items-center justify-between gap-3 rounded-2xl border p-4 text-right transition-[border-color,background-color,box-shadow] ${
                       selectedEventId === "ALL"
                         ? "border-[var(--primary)] bg-[var(--accent)] shadow-sm"
                         : "border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)]"
@@ -1394,7 +1401,7 @@ export default function PortalPage() {
                           setSelectedEventId(gKey);
                           setVisibleCount(24);
                         }}
-                        className={`flex items-center justify-between gap-3 rounded-2xl border p-4 text-right transition-all ${
+                        className={`flex items-center justify-between gap-3 rounded-2xl border p-4 text-right transition-[border-color,background-color,box-shadow] ${
                           active
                             ? "border-[var(--primary)] bg-[var(--accent)] shadow-sm"
                             : "border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)]"
@@ -1613,6 +1620,7 @@ export default function PortalPage() {
                 ))}
               </div>
               <textarea
+                aria-label="رأيك أو ملاحظاتك حول الخدمة"
                 value={reviewComment}
                 onChange={(e) => setReviewComment(e.target.value)}
                 rows={3}
@@ -1711,8 +1719,9 @@ export default function PortalPage() {
         <div
           role="dialog"
           aria-modal="true"
+          aria-label="قيّم تجربتك مع فريق فوتوميديا"
           onClick={() => setRateModalOpen(false)}
-          className="fixed inset-0 z-50 grid place-items-center bg-black/80 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 grid place-items-center bg-black/80 p-4 backdrop-blur-sm overscroll-contain"
         >
           <form
             onSubmit={submitReview}
@@ -1744,6 +1753,7 @@ export default function PortalPage() {
               ))}
             </div>
             <textarea
+              aria-label="رأيك أو ملاحظاتك حول الخدمة"
               value={reviewComment}
               onChange={(e) => setReviewComment(e.target.value)}
               rows={3}
@@ -1765,7 +1775,8 @@ export default function PortalPage() {
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 grid place-items-center bg-black/75 p-4 backdrop-blur-sm"
+          aria-label="أضف رقم واتسابك ليصلك كل جديد"
+          className="fixed inset-0 z-50 grid place-items-center bg-black/75 p-4 backdrop-blur-sm overscroll-contain"
         >
           <form
             onSubmit={handleSavePromptPhone}
@@ -1788,8 +1799,11 @@ export default function PortalPage() {
               سجّل رقم هاتفك (واتساب) لنرسل لك إشعاراً فور إضافة صور أو حفلات جديدة أو عروض حصرية من فريق فوتوميديا.
             </p>
             <input
+              name="phone"
               type="tel"
               inputMode="tel"
+              autoComplete="tel"
+              aria-label="رقم الواتساب"
               dir="ltr"
               required
               value={promptPhoneVal}
