@@ -173,7 +173,7 @@ interface SeedFile {
   details: SeedDriveItem[];
 }
 
-const CURRENT_SEED_VERSION = "v2026_12_22_dedup_archives";
+const CURRENT_SEED_VERSION = "v2026_12_25_wataniya_health";
 
 async function initSchemaAndSeed() {
   const client = getClient();
